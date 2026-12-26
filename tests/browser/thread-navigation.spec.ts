@@ -282,7 +282,7 @@ for (const javaScriptEnabled of [true, false]) {
           await post.locator('[data-post-menu] [data-post-disclosure-open]').filter({ hasText: 'Edit' }).click();
         } else {
           await post.hover();
-          await post.locator('.post-toolbar > [data-post-disclosure-open]').click();
+          await post.locator('.post-toolbar-quick > [data-post-disclosure-open]').click();
         }
       } else {
         await post.locator(`#post-edit-${own} > summary`).click();
@@ -473,8 +473,7 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('U16 · a hovered post\'s toolbar keeps off the strip, leading the stream or at the divider', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the toolbar rises above a post that a pointer hovers');
+test('U16 · the strip stands clear of the post after it, leading the stream or at the divider', async ({ page }, info) => {
   await signInReader(page);
   // Page 1 first: drawing page 12 would move the read position past page 1's strip.
   const placements = [
@@ -485,34 +484,37 @@ test('U16 · a hovered post\'s toolbar keeps off the strip, leading the stream o
     await page.goto(url);
     const post = page.locator(selector).first();
     await post.scrollIntoViewIfNeeded();
-    await post.hover({ position: { x: 200, y: 40 } });
-    const toolbar = post.locator('.post-toolbar');
-    await expect(toolbar).toBeVisible();
+    if (info.project.name === 'desktop') {
+      // A computer's quick tools appear on the author's line while the post is pointed at.
+      await post.hover({ position: { x: 200, y: 40 } });
+      await expect(post.locator('.post-toolbar-quick')).toHaveCSS('opacity', '1');
+    }
     await expect.poll(() => page.evaluate((postSelector) => {
       const article = document.querySelector(postSelector)!;
-      const strip = article.closest('.post-stream') ? article.closest('.post-stream')!.previousElementSibling! : article.previousElementSibling!;
-      const bar = article.querySelector('.post-toolbar')!.getBoundingClientRect();
-      return Math.round(bar.top - strip.getBoundingClientRect().bottom);
-    }, selector), { message: `space between the strip ${where} and the toolbar` }).toBeGreaterThanOrEqual(0);
+      const strip = article.closest('.post-stream')!.previousElementSibling?.matches('.catch-up')
+        ? article.closest('.post-stream')!.previousElementSibling! : article.previousElementSibling!;
+      const below = (part: Element) => Math.round(part.getBoundingClientRect().top - strip.getBoundingClientRect().bottom);
+      const tools = [...article.querySelectorAll('.post-toolbar-quick, .post-menu > summary')].filter((part) => part.getClientRects().length > 0);
+      return { post: below(article), tools: Math.min(...tools.map(below)) >= 0 };
+    }, selector), { message: `space between the strip ${where} and the post after it` }).toEqual({ post: 16, tools: true });
   }
 });
 
-test('U15 · a new member\'s rank reads Newcomer, in a chip or on the phone line under the name', async ({ page }, info) => {
+test('U15 · a new member\'s rank reads Newcomer, after the name or on the phone line under it', async ({ page }, info) => {
   // Owner decision 7: "New" sat beside the "New since you last read" divider.
   await signInReader(page);
   await page.goto(fixture.short_topic);
   const head = page.locator(`#p${fixture.short_posts[3]} .post-head`);
-  const chip = head.locator('.post-title-chip');
+  // It is said once, with the reputation: in the author's line, and on a phone in the line under it (ADRs 0077, 0078).
   const standing = head.locator('.post-standing');
   if (info.project.name === 'desktop') {
-    await expect(chip).toHaveText('Newcomer');
-    expect((await chip.boundingBox())!.width).toBeGreaterThan(20);
+    await expect(standing).toHaveText(/^Newcomer · \d+ reputation$/);
+    const [name, rank] = [(await head.locator('.post-author').boundingBox())!, (await standing.boundingBox())!];
+    expect(Math.abs(rank.y + rank.height / 2 - name.y - name.height / 2), 'beside the name').toBeLessThanOrEqual(2);
     await shot(page, info, '17-newcomer-rank');
   }
-  // A phone says it once, with the reputation, on the line under the name (ADR 0077).
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 667 });
-    await expect(chip, `${width}px`).toBeHidden();
     await expect(standing, `${width}px`).toHaveText(/^Newcomer · \d+ reputation$/);
     expect((await standing.boundingBox())!.height, `${width}px: one line`).toBeLessThanOrEqual(24);
     if (width === 390 && info.project.name === 'mobile') { await shot(page, info, '17-newcomer-rank'); }
@@ -651,7 +653,7 @@ test.describe('U8 · the opening post\'s first lines on a phone', () => {
           Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)))).toBe(2);
         // The tags follow the opening post instead of taking a row of the head.
         const opening = page.locator(`#p${fixture.tagged_posts[0]}`);
-        await expect(page.locator('.thread-head .thread-study-tags')).toHaveCount(0);
+        await expect(page.locator('.thread-head .thread-study-tags:visible')).toHaveCount(0);
         await expect(page.locator(`#p${fixture.tagged_posts[0]} + .thread-study-tags`).getByRole('link')).toHaveText(['Keyboards', 'Ergonomics']);
         const form = page.locator('form#reply');
         // The lazy editor briefly changes the dock's height while it mounts.

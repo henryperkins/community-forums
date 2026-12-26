@@ -17,7 +17,7 @@ import path from 'node:path';
  *    (gold-200 measured 1.30:1 by day),
  *  - the auth links read on the twilight card (2.86:1 under --brand),
  *  - a primary button hovers within its own hue (it turned green by night),
- *  - the index's guest note marks its link with more than colour.
+ *  - the guest note in the Boards page's sheet marks its link with more than colour.
  */
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -160,7 +160,7 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('an engraved field keeps a 3:1 edge on every surface that uses one', async ({ page }, info) => {
+    test('an engraved field keeps a 3:1 edge on every surface that uses one', async ({ page }) => {
       await page.goto('/login');
       await settle(page);
       const login = await frameOf(page, 'input[name="password"]');
@@ -171,8 +171,8 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const [name, url, selector] of [
         ['settings', '/settings/account', 'input[name="display_name"]'],
         ['appeals', '/appeals', 'textarea.textarea-engraved'],
-        // On a phone To is a line of the page, not a box; the message has one (ADR 0077).
-        ['messages', '/messages/new', info.project.name === 'mobile' ? '.dm-letter .composer-box' : '.dm-to-field.input-engraved'],
+        // To is a line of the page, not a box; the message has one (ADRs 0077, 0078).
+        ['messages', '/messages/new', '.dm-letter .composer-box'],
       ] as const) {
         await page.goto(url);
         await settle(page);
@@ -228,8 +228,11 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('the guest note marks its link with more than colour', async ({ page }) => {
+      // A computer has the same link in its order menu, as a line of its own (ADR 0078).
+      await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/');
       await settle(page);
+      await page.locator('[data-directory-view-sheet] > summary').click();
       const link = page.locator('.directory-guest-note a');
       await expect(link).toHaveCSS('text-decoration-line', 'underline');
       const axe = await new AxeBuilder({ page }).include('.directory-guest-note').withTags(['wcag2a', 'wcag2aa']).analyze();

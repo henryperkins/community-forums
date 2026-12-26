@@ -50,7 +50,7 @@ async function palette(page: Page, preset: string, mode: string, primary: string
   return JSON.parse(execFileSync('php', ['-r', 'require "vendor/autoload.php"; echo json_encode(App\\Support\\BrandPalette::withColours(json_decode($argv[1], true), $argv[2], $argv[3]));', JSON.stringify(bases[preset][mode]), primary, accent], { cwd: root, encoding: 'utf8' }));
 }
 const rgb = (hex: string) => `rgb(${[1,3,5].map(i => parseInt(hex.slice(i,i+2),16)).join(', ')})`;
-/** An element's words and the ground they stand on; `drawn` names the pseudo-element a phone draws that ground in. */
+/** An element's words and the ground they stand on; `drawn` names the pseudo-element that draws that ground. */
 async function pair(locator: Locator, drawn?: '::before') {
   await expect(locator).toBeVisible();
   return locator.evaluate((element, drawn) => {
@@ -64,21 +64,11 @@ async function pair(locator: Locator, drawn?: '::before') {
     return { colour: css.color, background, ratio: (Math.max(a,b)+.05)/(Math.min(a,b)+.05), outline: css.outlineColor, outlineStyle: css.outlineStyle };
   }, drawn);
 }
-/**
- * The chosen feed view with its colours. A phone prints both views beside each
- * other on the page's own surfaces; at computer width the menu fills the chosen
- * one with the brand's primary.
- */
-async function chosenFeedView(page: Page, primary: string) {
-  if ((page.viewportSize()?.width ?? 0) <= 860) {
-    const chosen = page.locator('.feed-toolbar .phone-pair a[aria-current="page"]');
-    await expect(chosen).toHaveText('Following');
-    return pair(chosen, '::before');
-  }
-  await page.locator('.feed-view-menu > summary').click();
-  const chosen = page.locator('.feed-view-menu .inbox-tab.is-active');
-  await expect(chosen).toHaveCSS('background-color', rgb(primary));
-  return pair(chosen);
+/** The chosen feed view with its colours: both views stand beside each other, the chosen one on a ground of its own. */
+async function chosenFeedView(page: Page) {
+  const chosen = page.locator('.feed-toolbar .plain-choices a[aria-current="page"]');
+  await expect(chosen).toHaveText('Following');
+  return pair(chosen, '::before');
 }
 async function noOverflow(page: Page) {
   await page.evaluate(() => document.fonts.ready);
@@ -164,12 +154,10 @@ for (const base of ['classic', 'retro', 'package']) {
         await shot(mp, info, `${base}-${mode}-member-inbox-no-js`);
         await mp.goto('/feed');
         await expect(mp.locator('html')).toHaveAttribute('data-theme', 'system');
-        await mp.locator('.feed-view-menu > summary').click();
-        const selected = mp.locator('.feed-view-menu .inbox-tab.is-active');
-        await expect(selected).toBeVisible();
-        await expect(selected).toHaveCSS('background-color', rgb(primary));
-        expect((await pair(selected)).ratio).toBeGreaterThanOrEqual(4.5);
-        pairs.memberFeed = await pair(selected);
+        const selected = await chosenFeedView(mp);
+        expect(selected.background).toBe(rgb(memberPalette['--brand-subtle']));
+        expect(selected.ratio).toBeGreaterThanOrEqual(4.5);
+        pairs.memberFeed = selected;
         await shot(mp, info, `${base}-${mode}-member-feed-no-js`);
         // The member uses the other mode, but retains the same operator overrides.
         expect(await mp.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-subtle').trim())).toBe(memberPalette['--brand-subtle']);
@@ -228,7 +216,7 @@ test('no-JavaScript admin save and clear restore the public base palette', async
     await page.locator('[name="color_accent"]').fill('');
     await save(page);
     await page.goto('/feed');
-    expect((await chosenFeedView(page, '#1d4ed8')).ratio).toBeGreaterThanOrEqual(4.5);
+    expect((await chosenFeedView(page)).ratio).toBeGreaterThanOrEqual(4.5);
     expect(await page.locator('link[href^="/brand.css"]').count()).toBe(0);
     await shot(page, info, 'cleared-public-defaults-no-js');
   } finally { await context.close(); }
@@ -257,7 +245,7 @@ test('cleared Retro dark and System defaults retain readable selected menus with
       expect.soft((pairs[`${mode} preview`] as any).ratio).toBeGreaterThanOrEqual(4.5);
       await shot(page, info, `cleared-retro-${mode}-preview-no-js`);
       await page.goto('/feed');
-      pairs[`${mode} public`] = await chosenFeedView(page, '#d99b58');
+      pairs[`${mode} public`] = await chosenFeedView(page);
       expect.soft((pairs[`${mode} public`] as any).ratio).toBeGreaterThanOrEqual(4.5);
       await shot(page, info, `cleared-retro-${mode}-feed-no-js`);
     }
@@ -266,7 +254,7 @@ test('cleared Retro dark and System defaults retain readable selected menus with
 });
 
 for (const mode of ['light', 'dark'] as const) {
-  test(`Messages ${mode}: filled selections and new-message hover retain readable labels`, async ({ page, browser, baseURL }, info) => {
+  test(`Messages ${mode}: the chosen filter and new-message hover retain readable labels`, async ({ page, browser, baseURL }, info) => {
     await login(page);
     await page.goto('/admin/branding');
     const primary = mode === 'light' ? '#ffffff' : '#000000';
@@ -278,15 +266,11 @@ for (const mode of ['light', 'dark'] as const) {
       await login(member, 'bob');
       await member.goto('/messages');
       const filter = member.locator('.dm-listpane-filters .pill.is-active');
-      const phone = (info.project.use.viewport?.width ?? 0) <= 860;
-      // A phone draws the chosen filter on the page's own surfaces, away from the brand's colours.
-      if (!phone) await expect(filter).toHaveCSS('background-color', rgb(primary));
-      const selected = await pair(filter, phone ? '::before' : undefined);
+      // The chosen filter is drawn on the page's own surfaces, away from the brand's colours (ADRs 0077, 0078).
+      const selected = await pair(filter, '::before');
       expect.soft(selected.ratio).toBeGreaterThanOrEqual(4.5);
-      if (phone) {
-        const page = await member.locator('body').evaluate(element => getComputedStyle(element).backgroundColor);
-        expect.soft(selected.background, 'the chosen filter has a ground of its own').not.toBe(page);
-      }
+      const ground = await member.locator('body').evaluate(element => getComputedStyle(element).backgroundColor);
+      expect.soft(selected.background, 'the chosen filter has a ground of its own').not.toBe(ground);
       await shot(member, info, `messages-${mode}-selected`);
       const conversation = JSON.parse(fixture('reader-conversation'));
       await member.goto(`/messages/${conversation.conversation_id}`);

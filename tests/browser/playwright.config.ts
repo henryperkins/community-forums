@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * Browser-evidence harness for RetroBoards Gate A.
@@ -46,6 +46,11 @@ const inheritedEnv = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
 );
 
+// The checks measure lines, and on Linux the interface font can be any font, so the
+// browser gets a known one there (fonts.conf). A FONTCONFIG_FILE of your own wins.
+const fontconfig = process.env.FONTCONFIG_FILE
+  ?? (process.platform === 'linux' && existsSync('/etc/fonts/fonts.conf') ? path.join(__dirname, 'fonts.conf') : undefined);
+
 export default defineConfig({
   testDir: __dirname,
   outputDir: process.env.RB_EVIDENCE_DIR
@@ -59,6 +64,7 @@ export default defineConfig({
     baseURL,
     channel: browserChannel,
     colorScheme,
+    launchOptions: fontconfig ? { env: { ...inheritedEnv, FONTCONFIG_FILE: fontconfig } } : undefined,
     // The spec writes its own named screenshots; disable Playwright's automatic ones.
     screenshot: 'off',
     trace: 'off',

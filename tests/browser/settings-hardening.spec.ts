@@ -141,7 +141,7 @@ test.describe('settings resilience with native forms', () => {
     await expect(page.locator('#feed-create-errors')).toBeFocused();
   });
 
-  test('board state and subscription delivery stay operable with 44px labelled targets', async ({ page }, info) => {
+  test('board state and subscription delivery stay operable with labelled targets', async ({ page }, info) => {
     const data = fixture('delivery-on');
     await login(page);
     await page.goto('/settings/boards');
@@ -158,7 +158,8 @@ test.describe('settings resilience with native forms', () => {
     await unfold(subscription);
     await expect(subscription.getByRole('switch', { name: 'Email notifications', exact: true })).not.toBeChecked();
     const sizes = await page.locator('.settings-pane .switchline').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height));
-    expect(sizes.every(height => height >= 44)).toBe(true);
+    // A mouse's line is drawn 36px high, a finger's 44px (ADR 0078).
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 44 : 36);
     for (const register of ['light', 'dark']) {
       await theme(page, register);
       await fits(page);

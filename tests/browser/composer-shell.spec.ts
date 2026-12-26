@@ -222,7 +222,7 @@ test('contained anatomy uses the format row and named action slots', async ({ pa
   expect((await bold.textContent())!.trim()).toBe('');
   const groups = form.locator('.composer-tool-toggle');
   await expect(groups).toHaveText(['Format', 'Insert']);
-  const previewSlot = isMobile ? '[data-composer-actions-end-slot]' : '[data-writing-preview]';
+  const previewSlot = isMobile ? '[data-composer-actions-end-slot]' : '[data-writing-header-submit]';
   await expect(form.locator(previewSlot).locator('.composer-preview-toggle')).toBeVisible();
   const insert = form.getByRole('button', { name: 'Insert', exact: true });
   await insert.click();
@@ -482,7 +482,37 @@ test('an open tool toggle cannot be reopened by WebKit focus ordering', async ({
   await expect(toggle).toBeFocused();
 });
 
-test('draft counter preview and textarea auto-growth stay inside the shell', async ({ page, isMobile }, info) => {
+test('a reply box grows with its text up to its limit', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone keeps the box to what the keyboard leaves');
+  // A lower window has no room for the box to grow: about 40% of it, and never
+  // under 23rem, is the box's from the start.
+  await page.setViewportSize({ width: 1280, height: 1080 });
+  setWysiwygComposer(false);
+  await login(page);
+  const form = await openReplyComposer(page);
+  const textarea = form.locator('textarea.composer-input');
+  await textarea.fill('One line.');
+  const heights = async () => Promise.all([textarea, form.locator('.composer-input-wrap')].map((box) => box.evaluate((element) => element.getBoundingClientRect().height)));
+  const [short] = await heights();
+  await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
+  await expect.poll(async () => (await heights())[0]).toBeGreaterThan(short + 40);
+  const [words, pane] = await heights();
+  expect(words, 'the words have the whole box, which scrolls once').toBeCloseTo(pane, 0);
+  const grown = await textarea.evaluate((element) => ({
+    max: parseFloat(getComputedStyle(element).maxBlockSize),
+    supported: CSS.supports('field-sizing', 'content'),
+    mode: getComputedStyle(element).getPropertyValue('field-sizing'),
+    heightOverride: element.style.height,
+  }));
+  expect(words).toBeLessThanOrEqual(grown.max + 0.5);
+  if (grown.supported) {
+    expect(grown).toMatchObject({ mode: 'content', heightOverride: '' });
+  } else {
+    expect(grown.heightOverride).toMatch(/^\d+px$/);
+  }
+});
+
+test('draft counter preview and long text stay inside the shell', async ({ page, isMobile }, info) => {
   setWysiwygComposer(false);
   setComposingPrefs({ showPreview: true });
   await login(page);
@@ -496,36 +526,13 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   });
   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
   const floor = await textarea.evaluate((element) => parseFloat(getComputedStyle(element).minBlockSize));
-  // The writer opens at its clamp() floor — 37dvh on a phone, 11.6rem for a new
-  // topic — so it grows only once the text is taller than that floor. Eight
-  // lines never are on a phone; the growth contract is exercised above it.
+  // The writing page gives the words all that is left of the screen from the
+  // start, so a longer text scrolls there and the page stays.
   expect(initialHeight).toBeGreaterThanOrEqual(floor - 0.5);
-  if (isMobile) {
-    // The writing page of a phone gives the words all that is left of the
-    // screen from the start, so a longer text scrolls there and the page stays.
-    await textarea.fill(Array.from({ length: 48 }, (_, line) => `Line ${line + 1}`).join('\n'));
-    await expect.poll(() => textarea.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-    expect(await textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(initialHeight);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
-  } else {
-    await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
-    await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
-    const ceiling = await textarea.evaluate((element) => ({
-      height: element.getBoundingClientRect().height,
-      max: parseFloat(getComputedStyle(element).maxBlockSize),
-    }));
-    expect(ceiling.height).toBeLessThanOrEqual(ceiling.max + 0.5);
-    const nativeSizing = await textarea.evaluate((element) => ({
-      supported: CSS.supports('field-sizing', 'content'),
-      mode: getComputedStyle(element).getPropertyValue('field-sizing'),
-      heightOverride: element.style.height,
-    }));
-    if (nativeSizing.supported) {
-      expect(nativeSizing).toMatchObject({ mode: 'content', heightOverride: '' });
-    } else {
-      expect(nativeSizing.heightOverride).toMatch(/^\d+px$/);
-    }
-  }
+  await textarea.fill(Array.from({ length: 48 }, (_, line) => `Line ${line + 1}`).join('\n'));
+  await expect.poll(() => textarea.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  expect(await textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(initialHeight);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
 
   await textarea.fill('a'.repeat(18_000));
   await expect(form.locator('.composer-count')).toBeVisible();
@@ -557,31 +564,16 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await expect(preview.locator('strong')).toHaveText('preview shell', { timeout: 5000 });
   await expect(preview.locator('pre code')).toContainText('preview code block');
 
-  const previewMeasure = await preview.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const probe = document.createElement('span');
-    probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--measure-prose);block-size:1px;';
-    element.append(probe);
-    const proseMeasure = probe.getBoundingClientRect().width;
-    probe.remove();
-    const inlineInsets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-      + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-    const maxContentWidth = parseFloat(style.maxWidth) - inlineInsets;
-    const box = element.getBoundingClientRect();
-    const parentBox = element.parentElement!.getBoundingClientRect();
-    return {
-      maxContentWidth,
-      proseMeasure,
-      contained: box.left >= parentBox.left - 1 && box.right <= parentBox.right + 1,
-    };
+  // A computer shows it under the words and a phone in their place. Its words
+  // break where the typed ones do; code has the whole column, as in a post.
+  const lines = (part: Locator) => part.evaluate((element) => {
+    const box = element.getBoundingClientRect(), style = getComputedStyle(element);
+    return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)].map(Math.round);
   });
-  if (!isMobile) {
-    expect(
-      Math.abs(previewMeasure.maxContentWidth - previewMeasure.proseMeasure),
-      JSON.stringify(previewMeasure),
-    ).toBeLessThanOrEqual(1);
-  }
-  expect(previewMeasure.contained, JSON.stringify(previewMeasure)).toBe(true);
+  const [shell, shown] = [await lines(form.locator('.composer-box')), await lines(preview)];
+  expect(shown[0], 'the preview stays inside the shell').toBeGreaterThanOrEqual(shell[0] - 1);
+  expect(shown[1], 'the preview stays inside the shell').toBeLessThanOrEqual(shell[1] + 1);
+  if (!isMobile) { expect(await lines(preview.locator('p').first())).toEqual(await lines(textarea)); }
 
   for (const theme of ['light', 'dark'] as const) {
     await page.locator('html').evaluate((element, nextTheme) => element.setAttribute('data-theme', nextTheme), theme);
@@ -1792,7 +1784,7 @@ async function quotePost(post: Locator, mobile: boolean): Promise<void> {
     await opener.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await opener.click();
   } else {
-    const head = post.locator('.post-head');
+    const head = post.locator('.post-byline');
     await head.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await head.hover();
   }

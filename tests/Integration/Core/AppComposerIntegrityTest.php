@@ -344,6 +344,44 @@ final class AppComposerIntegrityTest extends TestCase
         $this->assertRedirect($this->post('/threads', $input));
     }
 
+    public function test_new_in_a_board_names_it_so_that_a_draft_for_another_board_is_asked_about(): void
+    {
+        $other = $this->makeBoard($this->makeCategory());
+        $board = (string) $this->board['id'];
+        $named = fn (Response $page): string => $this->xpath($page)->evaluate('string(//form[@action="/threads"]/@data-compose-named-board)');
+        self::assertSame($board, $named($this->get('/compose', ['board' => $this->board['slug']])));
+        self::assertSame($board, $named($this->get('/compose', ['board' => $board])), 'an older link that gives its number');
+
+        $saved = $this->post('/api/drafts/~2Fthreads', ['body' => 'Other draft body', 'metadata' => json_encode(['state' => ['version' => 1, 'fields' => ['board_id' => (string) $other['id']]]])]);
+        $draft = json_decode($saved->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
+        $entry = $this->get('/compose', ['board' => $this->board['slug'], 'return' => '/inbox']);
+        $this->assertStatus(200, $entry);
+        $native = $this->xpath($entry);
+        self::assertSame($board, $named($entry));
+        self::assertSame(1, $native->query('//fieldset[@data-compose-draft-gate and @disabled]//form[@action="/threads"]')->length);
+        self::assertSame(1, $native->query('//section[@data-compose-cross-board-draft]//a[@href="/compose?draft=' . $draft['id'] . '"]')->length);
+        self::assertSame(1, $native->query('//section[@data-compose-cross-board-draft]//a[@href="/inbox"]')->length);
+        self::assertSame(iso_datetime($draft['updated_at']), $native->evaluate('string(//section[@data-compose-cross-board-draft]//time/@datetime)'));
+        $discard = '//form[@action="/drafts/' . $draft['id'] . '/discard"]';
+        self::assertSame((string) $draft['revision'], $native->evaluate('string(' . $discard . '/input[@name="revision"]/@value)'));
+        self::assertSame('/compose?board=' . $this->board['slug'] . '&origin=board&return=%2Finbox', $native->evaluate('string(' . $discard . '/input[@name="return"]/@value)'));
+        $this->assertDontSeeText($this->get('/compose', ['board' => $other['slug']]), 'data-compose-draft-gate');
+        foreach ([
+            'no board was open' => [],
+            'the board is not there, so another is chosen' => ['board' => 'no-such-board'],
+            'the form asks by itself' => ['board' => $this->board['slug'], 'origin' => 'board'],
+            'the draft was asked for' => ['draft' => (string) $draft['id']],
+            'the copy on the device was asked for' => ['board' => $this->board['slug'], 'resume' => 'local'],
+        ] as $why => $query) {
+            $page = $this->get('/compose', $query);
+            $this->assertStatus(200, $page);
+            self::assertSame('', $named($page), $why);
+        }
+        $rejected = $this->post('/threads', ['board_id' => $board, 'title' => '', 'body' => 'Typed here']);
+        $this->assertStatus(422, $rejected);
+        self::assertSame('', $named($rejected), 'what was typed stays in the form');
+    }
+
     public function test_unavailable_draft_destination_discloses_no_private_preview_and_cannot_be_resumed(): void
     {
         $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private', 'name' => 'Private draft board sentinel']);
@@ -352,9 +390,13 @@ final class AppComposerIntegrityTest extends TestCase
         $draft = json_decode($saved->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
         $entry = $this->fixedBoardComposer($this->board['slug']);
         $this->assertSeeText($entry, 'data-compose-cross-board-draft');
+        self::assertSame(0, $this->xpath($entry)->query('//section[@data-compose-cross-board-draft]//time')->length);
         foreach (['Private draft board sentinel', 'Sensitive draft title', 'Sensitive draft text', 'href="/compose?draft=' . $draft['id'] . '"'] as $protected) {
             $this->assertDontSeeText($entry, $protected);
         }
+        $named = $this->get('/compose', ['board' => $this->board['slug']]);
+        $this->assertDontSeeText($named, 'data-compose-draft-gate');
+        $this->assertDontSeeText($named, 'Sensitive draft title');
         $this->assertStatus(404, $this->get('/compose', ['draft' => (string) $draft['id']]));
     }
 

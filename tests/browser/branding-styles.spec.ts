@@ -87,9 +87,8 @@ async function noOverflow(page: Page) {
 
 /**
  * Surfaces still painted with Classic's grounds while another preset serves.
- * Constant-ground regions (the twilight auth stage and profile cover) and
- * identity tints (monograms, avatars, samples, thumbnails) keep their colours
- * by design and are skipped.
+ * The constant ground of the twilight auth stage and identity tints (monograms,
+ * avatars, samples, thumbnails) keep their colours by design and are skipped.
  */
 async function classicLeaks(page: Page, mode: Mode) {
   const classic = palettes.classic[mode];
@@ -98,7 +97,7 @@ async function classicLeaks(page: Page, mode: Mode) {
   return page.evaluate(({ colours }) => {
     // Status chips keep the application's status families (the pending wash
     // can equal Classic's sunken ground) and are not surfaces.
-    const skip = '.auth-stage, .profile-cover, .brand-preview, .theme-thumb, .monogram, .avatar, [class*="mono-"], .presence-dot, [class*="chip"], [class*="status"], .badge';
+    const skip = '.auth-stage, .brand-preview, .theme-thumb, .monogram, .avatar, [class*="mono-"], .presence-dot, [class*="chip"], [class*="status"], .badge';
     const leaks: string[] = [];
     for (const element of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
       if (element.closest(skip)) continue;
@@ -122,7 +121,7 @@ async function checkPage(page: Page, preset: string, mode: Mode, label: string) 
   const expectAttr = async (name: string, value: string, fallback: string) => value === fallback
     ? expect(html).not.toHaveAttribute(name, /.+/)
     : expect(html).toHaveAttribute(name, value);
-  await expectAttr('data-rail', parts.rail, 'sunken');
+  await expectAttr('data-rail', parts.rail, 'flush');
   await expectAttr('data-type-pairing', parts.type, 'imladris');
   await expectAttr('data-corners', parts.corners, 'imladris');
   const rail = page.locator('.board-rail').first();
@@ -262,7 +261,8 @@ test('without JavaScript the style controls publish and the sample shows the sav
     const gp = await guest.newPage();
     await gp.goto('/');
     await expect(gp.locator('html')).toHaveAttribute('data-corners', 'soft');
-    await expect(gp.locator('html')).toHaveAttribute('data-rail', 'flush');
+    // A sidebar flush with the page is the default, so the page says nothing about it.
+    await expect(gp.locator('html')).not.toHaveAttribute('data-rail', /.+/);
     await expect(gp.locator('html')).toHaveAttribute('data-density', 'compact');
   } finally { await guest.close(); }
 });

@@ -16,8 +16,6 @@ use Tests\Support\TestCase;
 
 final class AppAccountConsoleTest extends TestCase
 {
-    private const INTRO = 'Manage your profile, preferences, and account security.';
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -157,7 +155,7 @@ final class AppAccountConsoleTest extends TestCase
     }
 
     #[DataProvider('accountRoutes')]
-    public function test_all_account_routes_render_one_common_head_and_explicit_active_destination(
+    public function test_all_account_routes_are_named_after_their_section_beside_the_others(
         string $path,
         string $active,
     ): void {
@@ -171,16 +169,16 @@ final class AppAccountConsoleTest extends TestCase
         @$document->loadHTML($body);
         $dom = new \DOMXPath($document);
         self::assertSame(1, $dom->query('//main//h1')->length, $path);
-        self::assertSame(1, $dom->query('//*[@data-subheader]//h1/span[@class="wide-label"][normalize-space(.)="Account settings"]')->length, $path);
-        self::assertSame(0, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//h1')->length, $path);
-        self::assertSame(1, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//p[normalize-space(.)="' . self::INTRO . '"]')->length, $path);
+        $here = trim((string) $dom->evaluate('string(//nav[contains(@class, "settings-rail-desktop")]//a[@aria-current="page"])'));
+        self::assertNotSame('', $here, $path);
+        self::assertSame($here, trim((string) $dom->evaluate('string(//*[@data-subheader]//h1)')), $path);
+        $said = (string) $dom->evaluate('string(//main)');
+        foreach (['Account settings', 'Manage your profile, preferences'] as $over) {
+            self::assertStringNotContainsString($over, $said, $path . ': the page is its section, and nothing stands over it');
+        }
         self::assertSame(0, substr_count($body, '<span class="eyebrow">Account</span>'));
-        self::assertSame(1, substr_count($body, self::INTRO));
         self::assertSame(2, substr_count($body, 'aria-label="Settings sections"'));
         self::assertStringContainsString('data-settings-mobile-nav>', $body);
-        if ($path === '/drafts') {
-            self::assertStringNotContainsString('<h1>Drafts</h1>', $body);
-        }
 
         $this->assertActiveRail($response, $active);
     }
@@ -319,8 +317,7 @@ final class AppAccountConsoleTest extends TestCase
         $this->assertStatus(200, $appeals);
         self::assertStringContainsString('aria-label="Settings sections"', $appeals->body());
         $this->assertActiveRail($appeals, 'appeals');
-        self::assertStringContainsString('Settings: Appeals', $appeals->body());
-        self::assertStringNotContainsString('<h1>Account settings</h1>', $appeals->body());
+        self::assertStringContainsString('<h1 class="forum-page-title">Appeals</h1>', $appeals->body());
     }
 
     /** @return iterable<string,array{string,array<string,string>,string,string}> */
@@ -490,7 +487,7 @@ final class AppAccountConsoleTest extends TestCase
         $this->actingAs($this->makeUser());
         $this->setFeatureFlags(['drafts' => false, 'oauth' => false, 'account_lifecycle' => false, 'appeals' => false]);
         $response = $this->get('/settings/security');
-        self::assertSame(1, preg_match('~<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary><span class="wide-label">Settings: Security</span><span class="phone-label">All settings<svg[^>]*>.*?</svg>\s*</span></summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
+        self::assertSame(1, preg_match('~<details class="settings-mobile-nav plain-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary>All settings<svg[^>]*>.*?</svg>\s*</summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
         self::assertSame(trim($this->settingsNav($response)), trim($matches[1]));
         self::assertStringNotContainsString('href="/appeals"', $matches[1]);
         self::assertStringNotContainsString('href="/drafts"', $matches[1]);

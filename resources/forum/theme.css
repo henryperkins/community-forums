@@ -29,7 +29,7 @@ p { text-wrap-style: pretty; }
 a { text-underline-offset: .18em; text-decoration-thickness: .08em; text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
-:is(.forum-directory__hero, .forum-directory__about) a, .forum-directory__peek a, .presence-all { text-decoration: underline; }
+:is(.forum-directory__hero, .forum-directory__about) a { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
 /* Your own reaction keeps its 2px edge (U14) while it has focus. */
 .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2); }
@@ -44,10 +44,10 @@ a:hover { text-decoration-color: currentColor; }
    smallest size are tokens instead: --font-mono, --font-meta, --text-floor. */
 :where(body) { text-transform: none; letter-spacing: normal; }
 :where(body *), :where(body *)::before, :where(body *)::after { text-transform: inherit; letter-spacing: inherit; }
-:where(td, th, time, .reaction-n, .regard-n, [class*="-count"], [class*="-number"], [class*="-num"]) { font-variant-numeric: tabular-nums; }
+:where(td, th, time, .reaction-n, [class*="-count"], [class*="-number"], [class*="-num"]) { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--text-faint); opacity: 1; }
 .eyebrow, [class$="-eyebrow"], .chip, .state,
-.board-rail-cat, .forum-directory__group h2, .presence-title, .directory-viewbar__label,
+.board-rail-cat, .forum-directory__group h2, .directory-viewbar__label,
 .admin-pane label, .account-pane label, .auth-form .field > span:first-child {
     font-family: var(--font-label); font-size: var(--text-fine); font-weight: 600;
     letter-spacing: normal; text-transform: none; font-variant-caps: normal;
@@ -78,7 +78,7 @@ a:hover { text-decoration-color: currentColor; }
 /* A disabled button keeps its fill under the pointer. */
 .btn:hover:where(:not(:disabled)), .btn-primary:hover:where(:not(:disabled)) { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
 .btn-secondary, .btn-ghost, .btn.btn-ghost, .btn.secondary, .star-btn,
-.topic-tools-open, .thread-watch-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
+.create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
 .btn-danger, .btn.btn-danger, .btn.danger { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
 .btn-danger:hover:where(:not(:disabled)), .btn.btn-danger:hover:where(:not(:disabled)), .btn.danger:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
@@ -107,40 +107,20 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     gap: var(--space-2); min-block-size: 44px; overflow-wrap: anywhere; cursor: pointer;
 }
 
-/* Member navigation retains route semantics, account state and mobile drawer. */
-.forum-bar { min-height: 72px; background: var(--surface-raised); backdrop-filter: none; column-gap: 1rem; }
-.forum-bar-wordmark { font-size: 1.125rem; font-weight: 700; letter-spacing: -.015em; }
-.forum-bar-brand { min-height: 44px; }
+/* Member navigation retains route semantics, account state and mobile drawer.
+   Its measures, for a computer and a phone, are at the end of this file. */
+.forum-bar { background: var(--surface-raised); backdrop-filter: none; }
+.forum-bar-wordmark { font-weight: 700; letter-spacing: -.015em; }
 .forum-bar-mark { color: var(--text); }
-.forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: 1rem; font-weight: 500; letter-spacing: normal; }
+.forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: .9375rem; font-weight: 500; letter-spacing: normal; }
 .forum-bar-surface.is-active { color: var(--accent); background: transparent; font-weight: 600; }
-.forum-bar-surface.is-active::after { background: var(--accent); height: 3px; }
-/* Spend optional spacing before sacrificing a name or a control. */
-@media (min-width: 861px) and (max-width: 1359px) {
-    .forum-bar, .forum-bar-right { column-gap: var(--space-2); }
-}
-@media (min-width: 861px) and (max-width: 1023px) {
-    .forum-bar { padding-inline: var(--space-3); }
-    .forum-bar-wordmark { font-size: 1rem; }
-    .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: 6px; }
-}
-.forum-bar-search { min-height: 44px; height: auto; border: 1px solid var(--field-rule); border-radius: var(--radius-md); font-size: .9375rem; background: var(--surface-raised); }
+.forum-bar-surface.is-active::after { background: var(--accent); height: 2px; }
+.forum-bar-search { border: 1px solid var(--field-rule); border-radius: var(--radius-md); }
 .forum-bar-kbd { font-size: .875rem; }
-.forum-bar-signin, .forum-bar-signup, .forum-bar-user { min-height: 44px; font-size: .9375rem; letter-spacing: normal; }
-.forum-bar-railtoggle, .forum-bar-bell, .forum-bar [data-bell] { min-width: 44px; min-height: 44px; }
+.forum-bar-signin, .forum-bar-signup { font-size: .9375rem; letter-spacing: normal; }
 .forum-bar-count, .bell-count, .notification-count { font-size: .875rem; line-height: 1.5; }
-/* A poll or a read action can change any count while someone is pointing
-   at a neighboring control. Keep slots for 99+ even when no badge exists. */
-.forum-bar [data-bell] { min-width: calc(26px + 2.5rem); padding-inline: 0; }
-.forum-bar .bell-count { height: auto; min-height: 16px; line-height: 1.15; }
-.forum-bar-surface[data-count-name] {
-    display: inline-grid;
-    grid-template-columns: max-content 2.5rem;
-    justify-items: center;
-}
-.board-rail { background: var(--rail-ground, var(--surface-soft)); padding-inline: .75rem; border-inline-end: 1px solid var(--border-hair); }
-.board-rail-cat { padding-block: 1.25rem .375rem; font-size: .875rem; color: var(--text-body); }
-.board-rail-item, .board-rail-route { min-height: 44px; padding: .625rem .75rem; color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
+.board-rail { background: var(--rail-ground, var(--surface-page)); }
+.board-rail-item, .board-rail-route { color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
 .board-rail-route-label { font-size: 1rem; letter-spacing: normal; }
 .board-rail-name { white-space: normal; overflow-wrap: break-word; min-width: 0; }
 /* Do not remap writer aliases here: that would override complete brand and
@@ -195,20 +175,19 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
 .compose-board-switch-native[hidden] { display: none; }
 
-/* The composer's board picker states its choice beneath the name, so a name
-   never breaks mid-word to make room for the note. The board's mark leads the
-   name in a column of its own (ADR 0072). */
-.compose-board-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-items: start; gap: .125rem var(--space-2); }
-.compose-board-picker > :not(.label-mark) { grid-column: 2; }
-.compose-board-picker .board-rail-name { flex: none; max-width: 100%; }
-.board-rail-item.is-active, .board-rail-route.is-active { border-inline-start-color: var(--accent); background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
-.board-rail-route-sub, .board-rail-count, .presence-count, .presence-note,
-.presence-person-meta, .presence-person-name, .presence-all, .presence-sub, .presence-staff, .presence-you, .presence-empty, .presence-more { font-size: .875rem; }
-.presence-title { color: var(--text-strong); font-size: 1rem; }
-.presence-title a { color: var(--accent); }
-/* The name gives way to an ellipsis; the You and Staff tags stay whole. */
-.presence-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.board-rail-item.is-active, .board-rail-route.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
+.board-rail-route-sub, .board-rail-count { font-size: .875rem; }
 .monogram { font-family: var(--font-ui); font-weight: 600; background: var(--brand-subtle); color: var(--on-brand-subtle); box-shadow: none; }
+/* Keep the ten existing username buckets, including the single neutral
+   empty seed used by mask_author. Photos never receive a palette class. */
+@supports (color: light-dark(white, black)) {
+    .monogram:is(.mono-0, .mono-6) { background: var(--avatar-periwinkle); color: var(--on-avatar-periwinkle); }
+    .monogram:is(.mono-1, .mono-8) { background: var(--avatar-sage); color: var(--on-avatar-sage); }
+    .monogram.mono-2 { background: var(--avatar-amber); color: var(--on-avatar-amber); }
+    .monogram.mono-3 { background: var(--avatar-slate); color: var(--on-avatar-slate); }
+    .monogram:is(.mono-4, .mono-9) { background: var(--avatar-teal); color: var(--on-avatar-teal); }
+    .monogram:is(.mono-5, .mono-7) { background: var(--avatar-rose); color: var(--on-avatar-rose); }
+}
 .monogram--gilt { box-shadow: none; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
@@ -220,17 +199,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
 }
 
-/* Native rooms share the viewport with the actual heading, including wrapped
-   Messages text. The conversation keeps its readable message-history floor. */
-@media (width > 860px) and (scripting: none) {
-    .main:has(> :is(.dm-shell, .inbox-shell)) {
-        display: flex;
-        flex-direction: column;
-        height: calc(100dvh - var(--topbar-h));
-    }
-    .main > :is(.dm-shell, .inbox-shell) { flex: 1; height: auto; min-height: 0; }
-    .main > .dm-shell[data-dm-conversation] { flex: 1 0 auto; min-height: 0; }
-}
+/* Without scripts a phone's rooms share the window with the rail over them. The
+   conversation keeps its readable message-history floor. */
 @media (max-width: 860px) and (scripting: none) {
     /* Contain the rail's screen-reader labels inside its scroll area. Let it
        give up height when the conversation composer needs an additional line. */
@@ -248,79 +218,24 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .main > .inbox-shell,
 .main > .dm-shell:not([data-dm-conversation]):has(.dm-list, .dm-compose) { min-height: 8rem; }
 
-/* Board directory: labels above descriptions, with quiet topic previews. */
-.board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
-.forum-directory { max-inline-size: 1120px; margin-inline: auto; }
-.forum-directory__hero h1 { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
-.directory-heading { min-inline-size: 0; overflow-wrap: anywhere; }
-.directory-heading .forum-directory__tagline { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--text-floor); }
-.forum-directory__hero > p:not(.forum-directory__stats) { max-inline-size: 70ch; font-size: 1.0625rem; line-height: 1.6; }
-.forum-directory__stats, .forum-directory__board-facts { font-family: var(--font-label); font-size: .875rem; color: var(--text-muted); }
-.forum-directory .directory-viewbar { padding-block: .75rem; border-block: 0; gap: .75rem; }
-.directory-viewbar__choices { flex: 1 1 auto; gap: .375rem; }
-.directory-viewbar__peek { gap: .375rem; }
-:is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(.directory-viewbar__choices, .directory-viewbar__peek) :is(a, button) {
+/* Boards: the choices in the phone's sheet. The page itself is in layout.css. */
+.directory-viewbar-mobile-panel :is(.directory-viewbar__choices, .directory-viewbar__peek) :is(a, button) {
     min-height: 44px; min-width: 44px; padding: .5rem .625rem;
     border: 1px solid var(--border-strong); border-radius: var(--radius-md);
     background: var(--surface-raised); color: var(--text-body);
     font-family: var(--font-label); font-size: .875rem; line-height: 1.4;
 }
-:is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(.directory-viewbar__choices, .directory-viewbar__peek) :is([aria-pressed="true"], [aria-current="true"]) {
+.directory-viewbar-mobile-panel :is(.directory-viewbar__choices, .directory-viewbar__peek) :is([aria-pressed="true"], [aria-current="true"]) {
     background: var(--accent); color: var(--accent-contrast); border-color: var(--accent);
     font-weight: 600; box-shadow: none;
 }
-.directory-viewbar__peek > span { font-size: .875rem; }
-.directory-viewbar__density { font-size: .875rem; }
-.directory-viewbar__density a { text-decoration: underline; }
 :is(.forum-directory__hero, .forum-directory__about) > p a, .directory-guest-note a { display: inline-block; padding-block: .125rem; }
-.forum-directory__groups { gap: 1.75rem; margin-top: 1.25rem; }
-.forum-directory__group h2 { font-size: 1.125rem; font-weight: 600; color: var(--text); margin: 0; padding-block: .5rem; border-bottom: 1px solid var(--border-hair); }
-.forum-directory__group h2::after { content: none; }
-.forum-directory__board { border-bottom: 1px solid var(--border-hair); }
-.forum-directory__board-row { display: block; padding-block: 1rem .5rem; }
-.forum-directory__board-row > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem; }
-.forum-directory__board-name { grid-column: 1; color: var(--accent); font-family: var(--font-label); font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
-.forum-directory__board-description { grid-column: 1; grid-row: 2; font-size: 1rem; line-height: 1.6; color: var(--text-body); }
-.forum-directory__board-facts { grid-column: 2; grid-row: 1 / span 2; align-self: start; padding-block-start: .125rem; white-space: normal; }
-.forum-directory__peek { padding: .25rem 1rem 1rem; margin-block: 0; }
-.forum-directory__peek li { line-height: 1.5; }
-.forum-directory__peek a { font-size: 1rem; }
-.forum-directory__peek li > span:last-child, .forum-directory__peek-empty { color: var(--text-muted); font-family: var(--font-label); font-size: .875rem; font-style: normal; }
 .directory-viewbar-mobile-panel .directory-viewbar__peek { border: 0; background: transparent; padding: 0; }
 .directory-viewbar-mobile-settings { color: var(--accent); text-decoration: underline; font-family: var(--font-label); font-size: var(--text-fine); }
 
-/* Board headers use the same neutral surfaces as the directory. */
-.board-identity-condensed [data-board-new-topic-sticky][hidden] { display: none; }
-/* Let the board name ellipsize before New topic wraps over the sticky
-   Topics heading. The # needs its full width when text is enlarged. */
-.board-identity-condensed [data-board-new-topic-sticky] { flex-shrink: 0; }
-:is(.board-identity-breadcrumb, .board-identity-condensed) .hash { width: auto; }
-/* At 200% text on small phones, preserve the start of the board name
-   where only the # and an ellipsis would fit beside New topic. */
-.board-identity-sticky { container: board-bar / inline-size; }
-@container board-bar (width < 10rem) {
-    .board-identity-condensed:has([data-board-new-topic-sticky]) { padding-inline: var(--space-1); gap: var(--space-1); }
-    .board-identity-condensed:has([data-board-new-topic-sticky]) h2 { font-size: var(--text-thread); }
-    .board-identity-condensed:has([data-board-new-topic-sticky]) .hash { display: none; }
-}
-.board-view .board-identity, .board-view .board-identity-condensed {
-    background: var(--surface-raised); color: var(--text); border-color: var(--border-hair); box-shadow: none;
-}
-.board-view .board-identity :is(h1, .eyebrow), .board-view .board-identity-condensed h2 { color: var(--text); }
-.board-view .board-identity h1 { font-size: 1.875rem; line-height: 1.25; font-weight: 700; }
-.board-view .board-identity :is(.hash, .board-identity-description),
-.board-view .board-identity-condensed h2 .hash { color: var(--text-muted); }
-.board-view .board-identity-facts :is(dt, dd), .board-view .board-identity-condensed-facts {
-    color: var(--text-body); font-family: var(--font-label); font-size: .875rem;
-    line-height: 1.5; letter-spacing: normal; text-transform: none;
-}
-.board-view .board-identity-facts > div { border-color: var(--border-hair); }
-.board-view .board-identity-follow-note { font-size: .875rem; }
-.board-view .board-identity-actions { flex-wrap: wrap; }
-
 /* Reading stays comfortable in both densities. No display face in prose. */
 .prose, .post-body, .formatted-content, .living-brief-body, .composer-preview {
-    font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+    font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.55;
     max-inline-size: var(--measure-prose); text-align: start; overflow-wrap: anywhere;
 }
 .composer-preview { padding-inline: var(--space-3); max-inline-size: calc(var(--measure-prose) + 2 * var(--space-3) + 2px); }
@@ -342,10 +257,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 :is(.prose, .post-body, .formatted-content) :is(blockquote, li:last-child) > :last-child { margin-block-end: 0; }
 .thread-title, .thread-row .thread-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.5; color: var(--text); white-space: normal; }
 .thread-row .thread-title:hover { color: var(--accent); text-decoration: underline; }
-.thread-snippet { font-size: 1rem; line-height: 1.5; }
 .thread-meta, .thread-row .thread-meta, .thread-row .chip,
 .thread-row-inbox .thread-meta, .post-meta, .post-time, .post-author-meta,
-.post-byline, .post-head, .dm-message-meta, .dm-thread-eyebrow { font-size: .875rem; line-height: 1.5; letter-spacing: normal; }
+.post-head, .dm-message-meta, .dm-thread-eyebrow { font-size: .875rem; line-height: 1.5; letter-spacing: normal; }
 .post-name, .post-author { font-size: 1rem; font-weight: 600; }
 .thread-row .chip, .chip, .state { line-height: 1.5; text-transform: none; letter-spacing: normal; }
 .thread-row { border-radius: 0; box-shadow: none; }
@@ -362,18 +276,17 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .row-count > .icon { align-self: center; }
 .row-count-noun { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Who and where is one item on a phone (phone.css); a wide row sets the two apart. */
+/* Who and where is one item on a phone (layout.css); a wide row sets the two apart. */
 .row-who { display: contents; }
 .thread-marks { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: var(--space-1); vertical-align: -.15em; white-space: nowrap; }
 .thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
 .thread-mark.is-pinned { color: var(--accent); }
 :is(.discussion-headline, .thread-row-chips, .thread-row-status, .brand-preview-content) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
-/* A topic header's pills lead with the same marks, in the pill's own ink (ADR 0072, release 3). */
+/* A topic's states lead with the same marks, in the word's own ink (ADR 0072, release 3). */
 :is(.thread-state-chip, .thread-status-chip) > .icon { flex: none; inline-size: 1em; block-size: 1em; margin-inline-end: var(--space-1); }
 .thread-participants, .thread-context, .thread-status, .dm-ghead .dm-gtime,
 .inbox-preview-byline, .board-topics-order, .board-pager, .thread-row-activity, .board-view .thread-row-activity,
-.profile-stats dt, .profile-cover .profile-stats dt, .profile-rep-label, .profile-badges-label,
-.profile-tier, .profile-meta, .profile-handle { font-size: .875rem; line-height: 1.5; letter-spacing: normal; text-transform: none; }
+.profile-stats dt { font-size: .875rem; line-height: 1.5; letter-spacing: normal; text-transform: none; }
 .post-actions button, .post-actions a, .reaction-picker button,
 .composer-toolbar button { min-height: var(--control-min-size); font-size: .875rem; }
 .pagination a.page, button.reaction, .composer-send, .composer-toolbar-action, .composer-more-toggle,
@@ -440,11 +353,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .packages-block-row > .packages-rule-main { flex: 1 1 18rem; overflow-wrap: anywhere; }
 .packages-block-row > .packages-revoke-form { max-inline-size: 100%; }
 .packages-block-row .packages-secret-input { min-inline-size: 0; max-inline-size: 100%; min-block-size: 44px; }
-.profile-cover { background: #172b4d; background-image: none; color: #ffffff; }
-.profile-cover :is(h1, h2, .profile-name) { color: #ffffff; }
-.profile-cover :focus-visible { outline-color: var(--cover-accent); box-shadow: 0 0 0 2px #172b4d; }
-.profile-cover .dm-menu-pop :focus-visible { outline-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-contrast); }
-.profile-cover::before, .profile-cover::after, .profile-cover-star { display: none; }
 
 /* Conventional marks (ADR 0057): a five-point star for starring and commends,
    a settings mark for topic tools, a sparkle only for generated Living Brief
@@ -483,29 +391,29 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
        The reply or guest dock joins the end of the topic instead of covering
        up to half the screen and the posts that keyboard focus moves to. */
     .forum-bar { position: relative; }
-    .board-view .board-identity-sticky { display: none; }
-    .board-view .board-topics-heading { position: static; }
     html { scroll-padding-block-start: 12px; }
     .thread-dock { position: static; max-block-size: none; }
     /* Nothing is stuck to the topic's viewport now, so reserving the bar's and
        dock's height would leave focus and fragment scrolling no room at all. */
     html:has(body[data-route="thread"]) { scroll-padding-block: 12px; }
 }
+/* A nonzero duration on every element enables implicit transitions on all
+   properties. Firefox can then measure the previous header during resize. */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition: none !important; scroll-behavior: auto !important; }
 }
 html[data-reduced-motion="1"] *, html[data-reduced-motion="1"] *::before,
-html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; transition: none !important; scroll-behavior: auto !important; }
 @media (forced-colors: active) {
-    :focus-visible, .profile-cover :focus-visible, .composer-box:focus-within { outline: 3px solid Highlight; box-shadow: none; }
+    :focus-visible, .composer-box:focus-within { outline: 3px solid Highlight; box-shadow: none; }
     .switch { appearance: auto; width: 24px; height: 24px; border: 1px solid ButtonText; }
     .switch::before { display: none; }
     .btn, .create-trigger, .input, .input-engraved, select, textarea,
-    :is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(a, button), .chip, .state { border: 1px solid ButtonText; }
-    .forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active,
+    .directory-viewbar-mobile-panel :is(a, button), .chip, .state { border: 1px solid ButtonText; }
+    .forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, .inbox-menu-panel > :is(.is-active, [aria-current="true"], [aria-current="page"]),
     [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .prose a, .post-body a, .formatted-content a { text-decoration: underline; }
-    :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+    :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, .inbox-menu-panel > :is(.is-active, [aria-current="true"], [aria-current="page"]), [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
     /* A dot is nothing but its color, which is not drawn here, so its edge draws
        it: a disc for unread or here now, a ring for away. */
     .unread-dot, .dm-unread-dot, .notification-unread-dot { box-sizing: border-box; border: 5px solid Highlight; }
@@ -523,23 +431,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
 
-.board-details { max-inline-size: 48ch; color: var(--text-body); }
-.board-details summary { cursor: pointer; align-content: center; min-block-size: 44px; font-weight: 600; }
-.board-details p { margin: 0 0 var(--space-2); }
-#board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
-.board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
-/* The root scroll padding already clears the global header. Leave room
-   for the board's own two headings when returning to a row or tabbing. */
-@media (min-width: 861px) and (min-height: 481px) {
-    .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
-    .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
-        scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
-    }
-}
-
-.thread-facts .thread-participants-rule { display: block; }
-.thread-head .thread-disclosure-wrap { display: contents; }
-.thread-participants-rule summary { min-block-size: 44px; align-content: center; cursor: pointer; }
+.thread-participants-rule summary { cursor: pointer; }
 /* The header disclosures end with the set's chevron in place of the browser's
    triangle and turn it down when open, as Topic tools' rows do (ADR 0072, release 3). */
 :is(.thread-participants-rule, .board-details) > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
@@ -549,9 +441,9 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 /* A guest's Status history, in the same header, ends with the set's chevron too:
    no triangle before its words, and the chevron turns down when open (ADR 0072,
    release 4). Topic tools' copy keeps its own row rules. */
-.thread-head > .thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
-.thread-head > .thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
-.thread-head > .thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
+.thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+.thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
+.thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
 @media (min-width: 861px) and (scripting: enabled) {

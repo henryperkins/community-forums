@@ -15,9 +15,9 @@ $composeBackHref = $compose_return !== '' ? $compose_return : ($composeFixedBoar
 $composeCurrentUrl = '/compose?' . http_build_query(
     array_filter([
         'board' => $composeSelectedSlug,
-        'origin' => $composeFixedBoard ? 'board' : '',
+        'origin' => $composeFixedBoard || $composeCrossBoard !== null ? 'board' : '',
         'return' => $compose_return,
-    ], static fn (string $v): bool => $v !== ''),
+    ], static fn (string $v): bool => $v !== '') + ($compose_tag_query ?? []),
     '',
     '&',
     PHP_QUERY_RFC3986,
@@ -91,7 +91,7 @@ $composeWrapper = function () use (
                     <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
                 </summary>
                 <div class="compose-details-body">
-                    <strong>Board</strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
+                    <strong class="compose-board-label"><span class="writing-in">In</span><span class="compose-board-word">Board</span></strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
                     <p class="field-hint compose-board-helper" id="compose-board-helper" data-compose-board-helper><?= $e(\App\Support\BoardAccessHint::for($composeSelectedBoard)) ?></p>
                     <?php if ($composeTagsPresent): ?><?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => empty($composeSelectedBoard['can_tag']), 'errors' => $errors]) ?><?php endif; ?>
                 </div>
@@ -105,7 +105,7 @@ $composeWrapper = function () use (
             </summary>
             <div class="compose-details-body">
                 <label class="field compose-board-field">
-                    <span>Board</span>
+                    <span class="compose-board-label"><span class="writing-in">In<span class="sr-only"> board</span></span><span class="compose-board-word">Board</span></span>
                     <span class="compose-board-control-row">
                         <span class="compose-board-select-wrap">
                             <select name="board_id" class="input input-engraved compose-board-select" data-compose-board-select<?= field_attrs($errors, 'board_id', null, 'compose-board-helper') ?> required>
@@ -121,6 +121,7 @@ $composeWrapper = function () use (
                                 <?php endforeach; ?>
                             </select>
                             <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
+                            <?= $this->partial('partials/icon', ['name' => 'lock', 'class' => 'compose-paused']) ?>
                         </span>
                         <button type="submit" class="btn btn-secondary btn-small compose-board-switch-native" formaction="/compose/switch-board" formnovalidate data-compose-board-switch-native>Update board</button>
                     </span>
@@ -134,13 +135,18 @@ $composeWrapper = function () use (
     <?php endif; ?>
     <?php
 };
-$composeFormAttrs = [];
+// composer.js arranges the form, which isn't drawn before that (layout.css, "While
+// the scripts load"). Without the script (layout.php) there is nothing to wait for.
+$composeFormAttrs = empty($features['rich_composer']) ? [] : ['data-awaits-composer' => '1'];
 if ($composeFixedBoard) {
     $eligibleBoardNames = array_column(array_filter($boards, static fn (array $row): bool => !empty($row['can_post'])), 'name', 'id');
     $composeFormAttrs['data-compose-eligible-boards'] = json_encode((object) $eligibleBoardNames, JSON_THROW_ON_ERROR);
     $composeFormAttrs['data-compose-fixed-board'] = (string) (int) $selected_board;
     $composeFormAttrs['data-compose-fixed-board-slug'] = $composeSelectedSlug;
     $composeFormAttrs['data-compose-fixed-board-name'] = $composeSelectedName;
+}
+if (!empty($named_board)) {
+    $composeFormAttrs['data-compose-named-board'] = (string) (int) $selected_board;
 }
 if ($composeCrossBoard !== null) {
     $composeFormAttrs['data-cross-board-blocked'] = '1';
@@ -151,20 +157,24 @@ if ($composeCrossBoard !== null) {
         <header class="writing-page-heading">
             <a class="compose-back-link" href="<?= $e($composeBackHref) ?>" data-compose-cancel><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"><?= $composeFixedBoard ? ' to #' . $e($composeSelectedName) : ' to forums' ?></span></span></a>
             <h1>New topic</h1>
+            <span class="compose-paused"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Writing paused</span>
         </header>
         <span class="sr-only" data-compose-board-name aria-live="polite"><?= $draft_board_missing ? 'Choose a board' : 'Posting to ' . $e($composeSelectedName) ?></span>
 
         <?php if ($composeCrossBoard !== null): ?>
             <?php $otherBoardLabel = !empty($composeCrossBoard['board_name']) ? '#' . (string) $composeCrossBoard['board_name'] : 'another board'; ?>
             <section class="compose-cross-board-notice" data-compose-cross-board-draft data-cross-board-draft-id="<?= (int) $composeCrossBoard['id'] ?>" data-cross-board-draft-revision="<?= (int) $composeCrossBoard['revision'] ?>" data-cross-board-id="<?= (int) $composeCrossBoard['board_id'] ?>" data-cross-board-name="<?= $e((string) ($composeCrossBoard['board_name'] ?? '')) ?>" data-cross-board-resume="<?= $e((string) ($composeCrossBoard['resume_url'] ?? '')) ?>" role="region" aria-label="Existing topic draft on another board">
-                <p class="compose-cross-board-title"><strong>You already have an unfinished topic draft in <?= $e($otherBoardLabel) ?>.</strong></p>
+                <p class="compose-cross-board-title"><strong class="compose-recovery-title">You already have an unfinished topic draft in <?= $e($otherBoardLabel) ?>.</strong></p>
                 <?php if (($composeCrossBoard['title'] ?? '') !== '' || ($composeCrossBoard['snippet'] ?? '') !== ''): ?>
                     <p class="compose-cross-board-preview muted"><?php if (($composeCrossBoard['title'] ?? '') !== ''): ?>“<?= $e((string) $composeCrossBoard['title']) ?>”<?php endif; ?><?php if (($composeCrossBoard['title'] ?? '') !== '' && ($composeCrossBoard['snippet'] ?? '') !== ''): ?> — <?php endif; ?><?= $e((string) ($composeCrossBoard['snippet'] ?? '')) ?></p>
+                <?php endif; ?>
+                <?php if (!empty($composeCrossBoard['updated_at'])): ?>
+                    <p class="compose-draft-saved">Saved to your account <time datetime="<?= $e(iso_datetime($composeCrossBoard['updated_at'])) ?>"><?= $e(human_datetime($composeCrossBoard['updated_at'])) ?></time></p>
                 <?php endif; ?>
                 <p class="compose-cross-board-copy">That draft will not be copied into #<?= $e($composeSelectedName) ?>. Choose whether to resume it, go back, or discard it before starting a new draft here.</p>
                 <div class="compose-cross-board-actions">
                     <?php if (!empty($composeCrossBoard['eligible']) && !empty($composeCrossBoard['resume_url'])): ?>
-                        <a class="btn btn-secondary btn-small" href="<?= $e((string) $composeCrossBoard['resume_url']) ?>"><?= (int) $composeCrossBoard['board_id'] === 0 ? 'Resume draft and choose a board' : 'Resume draft in ' . $e($otherBoardLabel) ?></a>
+                        <a class="btn btn-primary btn-small" href="<?= $e((string) $composeCrossBoard['resume_url']) ?>"><?= (int) $composeCrossBoard['board_id'] === 0 ? 'Resume draft and choose a board' : 'Resume draft in ' . $e($otherBoardLabel) ?></a>
                     <?php endif; ?>
                     <a class="btn btn-secondary btn-small" href="<?= $e($composeBackHref) ?>">Go back</a>
                     <form method="post" action="/drafts/<?= (int) $composeCrossBoard['id'] ?>/discard" class="inline-form" data-compose-cross-board-discard-form>
@@ -172,7 +182,7 @@ if ($composeCrossBoard !== null) {
                         <input type="hidden" name="revision" value="<?= (int) $composeCrossBoard['revision'] ?>">
                         <input type="hidden" name="context_key" value="~2Fthreads">
                         <input type="hidden" name="return" value="<?= $e($composeCurrentUrl) ?>">
-                        <button type="submit" class="btn btn-small danger" data-compose-discard-cross-board>Discard <?= $e($otherBoardLabel) ?> draft and start here</button>
+                        <button type="submit" class="btn btn-secondary btn-small compose-draft-discard" data-compose-discard-cross-board>Discard <?= $e($otherBoardLabel) ?> draft and start here</button>
                     </form>
                 </div>
                 <p class="compose-cross-board-status muted" role="status" data-compose-cross-board-status></p>

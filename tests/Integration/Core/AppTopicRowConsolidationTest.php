@@ -73,9 +73,9 @@ final class AppTopicRowConsolidationTest extends TestCase
         self::assertStringContainsString('id="topic-star-' . (int) $starred['thread_id'] . '" method="post" action="/t/' . (int) $starred['thread_id'] . '/star" data-star-in-place>', $topic);
         self::assertMatchesRegularExpression('~<button class="linkbtn star-btn star-on" type="submit" aria-pressed="true"><svg class="icon icon-commend-star" [^>]*>.*?</svg>\s*<span>Starred</span></button>~s', $topic);
 
-        // The index: a quiet marker, with a name a screen reader announces.
+        // The index: a quiet mark after the title, with a name a screen reader announces.
         $index = $this->get('/c/row-star')->body();
-        self::assertStringContainsString('<span class="thread-star" title="Starred" role="img" aria-label="Starred"><svg class="icon icon-commend-star" ', $index);
+        self::assertStringContainsString('<span class="thread-star-mark" title="Starred" role="img" aria-label="Starred"><svg class="icon icon-commend-star" ', $index);
 
         foreach (['queue' => $queue, 'topic' => $topic, 'index' => $index] as $surface => $html) {
             self::assertStringNotContainsString('★', $html, $surface . ' prints the ★ character');
@@ -172,10 +172,6 @@ final class AppTopicRowConsolidationTest extends TestCase
         self::assertMatchesRegularExpression('~\.thread-row\.thread-row-inbox \{[^}]*overflow: visible;~', $application);
         self::assertStringContainsString('.thread-row-inbox::before { content: none; }', $application);
         self::assertStringContainsString('.thread-row-inbox .thread-row-main { display: block; min-width: 0; flex: 1; }', $application);
-        // The board's copy stacks at every density: compact used to crop a long
-        // title into a column of single clipped words.
-        self::assertStringContainsString('.board-view .thread-row-board .thread-row-main { min-width: 0; display: block; }', $application);
-        self::assertMatchesRegularExpression('~\.board-view \.thread-row-board \.thread-title \{[^}]*text-overflow: clip;[^}]*white-space: normal;~', $application);
         // The unset star's outline is Fluent's Star Regular artwork, which the
         // icon partial draws for `is-outline` (ADR 0060); no rule repaints it.
         self::assertStringNotContainsString('.icon-commend-star.is-outline {', $application);

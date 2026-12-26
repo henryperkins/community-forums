@@ -311,8 +311,8 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     await page.goto(`/t/${contract.topics[role]}`);
     await expect(page.locator('.thread-study-chips'), `the ${role} topic at ${px} px`).toBeVisible();
     const pills = await pillsOf(page);
-    // A phone says once that a topic is locked, in the sentence under its head (ADR 0077).
-    const locked = isPhone(info) && icons.includes('icon-lock');
+    // That a topic is locked is said once, in the sentence under its head (ADRs 0077, 0078).
+    const locked = icons.includes('icon-lock');
     expect(pills.map((p) => p.icon), `the ${role} topic at ${px} px`).toEqual(locked ? icons.filter((icon) => icon !== 'icon-lock') : icons);
     if (locked) await expect(page.locator('.thread-lock-notice').first().locator('.icon-lock')).toBeVisible();
     for (const p of pills) {
@@ -323,15 +323,9 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     }
     await noSidewaysScroll(page, `the ${role} topic at ${px} px`);
   }
-  // An open topic, neither pinned nor locked: the Open pill and its circle on a wide screen, no chips row on a phone.
+  // An open topic, neither pinned nor locked, is what a topic is unless something says otherwise.
   await page.goto(contract.tally.path);
-  if (isPhone(info)) {
-    await expect(page.locator('.thread-study-chips')).toBeHidden();
-  } else {
-    const pills = await pillsOf(page);
-    expect(pills.map((p) => [p.icon, p.text])).toEqual([['icon-open', 'Open']]);
-    expect(Math.abs(pills[0].width - pills[0].font)).toBeLessThanOrEqual(0.5);
-  }
+  await expect(page.locator('.thread-study-chips')).toBeHidden();
 });
 
 test('the byline counts replies with the comment mark and keeps the noun for screen readers', async ({ page }, info) => {
@@ -341,8 +335,8 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   const count = page.locator('.thread-byline > .row-count');
   await expect(count).toHaveCount(1);
   const lead = await leadOf(count);
-  // A phone draws the mark at the size of the byline's 14px figures, as its topic rows do.
-  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', isPhone(info) ? 14 : 16, 'true']);
+  // The mark is drawn at the size of the line's 14px figures, as on a topic's row.
+  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', 14, 'true']);
   await expect(count.locator('.row-count-n')).toHaveText('42');
   // The noun is clipped from sight but read with the number.
   const noun = await box(count.locator('.row-count-noun'));
@@ -667,25 +661,25 @@ test('a board header leads its access and archive facts with their marks', async
   await ready(page);
   const px = await width(page, info);
   const cases = [
-    ['general', 'icon-public', 'Public'],
+    ['general', null, 'Public'],
     [contract.private.slug, 'icon-lock', 'Private'],
     [contract.hidden.slug, 'icon-hidden', 'Hidden'],
-    [contract.archived.slug, 'icon-public', 'Public'],
+    [contract.archived.slug, null, 'Public'],
   ] as const;
   for (const [slug, icon, word] of cases) {
     const response = await page.goto(`/c/${slug}`);
     expect(response?.status(), slug).toBe(200);
     const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
-    if (isPhone(info) && slug === 'general') {
-      // A phone prints what is out of the ordinary; that a board is public it says under Board details (ADR 0077).
-      await expect(access).toBeHidden();
+    if (icon === null) {
+      // The header prints what is out of the ordinary; that a board is public it says under Board details (ADRs 0077, 0078).
+      await expect(access, `${slug} at ${px} px`).toHaveCount(0);
       await page.locator('.board-details > summary').click();
-      await expect(page.locator('.board-details-access')).toContainText('Public board');
-      await noSidewaysScroll(page, `${slug} at ${px} px`);
-      continue;
+      await expect(page.locator('.board-details-panel > p').first(), `${slug} at ${px} px`).toHaveText(new RegExp(`^${word} board`));
+      await page.locator('.board-details > summary').click();
+    } else {
+      const lead = await leadOf(access);
+      expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
     }
-    const lead = await leadOf(access);
-    expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
     const archive = page.locator('.board-identity-facts [data-board-fact="archive"] dd');
     if (slug === contract.archived.slug) {
       const archived = await leadOf(archive);
@@ -697,11 +691,11 @@ test('a board header leads its access and archive facts with their marks', async
   }
 });
 
-test('an archived board keeps its facts on one line and Follow board beside its name on a phone', async ({ page }, info) => {
-  // Release 3 follow-up (D1): the two facts pushed Follow board to a row beside Board details, and opening
+test('an archived board keeps Follow board beside its name on a phone, and Board details moves nothing', async ({ page }, info) => {
+  // Release 3 follow-up (D1): the facts pushed Follow board to a row beside Board details, and opening
   // Board details moved its summary down. Follow board now stands beside the board's name, the facts take
   // the line under it, and Board details opens over the page (ADR 0077).
-  test.skip(!isPhone(info), 'A wide board keeps its facts, Follow board and Board details in one column.');
+  test.skip(!isPhone(info), 'A computer has room for all of it on the name\'s line.');
   await ready(page);
   const middle = (b: Box) => b.y + b.height / 2;
   for (const icons of ['standard', 'large'] as const) {
@@ -716,10 +710,8 @@ test('an archived board keeps its facts on one line and Follow board beside its 
       expect(Math.abs(middle(follow) - middle(name)), `${label}: Follow board stands beside the name`).toBeLessThanOrEqual(1);
       expect(follow.x, `${label}: and after it`).toBeGreaterThanOrEqual(name.x + name.width - 0.5);
       const facts = page.locator('.board-identity-facts > div');
-      await expect(facts, `${label}: the archived board states two facts`).toHaveCount(2);
-      const [access, archive] = [await box(facts.nth(0)), await box(facts.nth(1))];
-      expect(Math.abs(access.y - archive.y), `${label}: the facts share a line`).toBeLessThanOrEqual(0.5);
-      expect(access.y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+      await expect(facts, `${label}: that it is archived is all there is to say`).toHaveCount(1);
+      expect((await box(facts.first())).y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
       const parts = () => page.locator('.board-identity h1, [data-follow-board], .board-identity-facts, .board-topics').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY)));
       const closed = await parts();
       await page.locator('.board-details > summary').click();
@@ -731,46 +723,39 @@ test('an archived board keeps its facts on one line and Follow board beside its 
   await setAppearance(page, 'icon_size', 'standard');
 });
 
-test('the participants and Board details summaries end with the chevron and turn it when open', async ({ page }, info) => {
+test('the participants summary ends with the chevron and turns it; Board details lead with their mark', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   if (isPhone(info)) {
-    // A wide screen opens the roster by script and hides its summary; the phone keeps it.
+    // A wide screen draws the faces themselves; the phone keeps the summary that opens them.
     await page.goto(contract.tally.path);
     await expectDisclosureTurns(page.locator('.thread-participants-rule > summary'), `participants at ${px} px`);
     await expect(page.locator('.thread-participants')).toBeVisible();
-    // A phone's Board details are behind a mark of their own, without a chevron (ADR 0077).
-    await page.goto('/c/general');
-    const summary = page.locator('.board-details > summary');
-    const mark = await leadOf(summary);
-    expect([mark.tag, mark.icon, mark.width, mark.hidden], `Board details at ${px} px`).toEqual(['svg', 'icon-info', 20, 'true']);
-    await expect(summary).toHaveAccessibleName('Board details');
-    await expect(summary.locator('.disclosure-chevron')).toBeHidden();
-    await summary.click();
-    await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
-    await noSidewaysScroll(page, `Board details open at ${px} px`);
-    return;
   }
+  // Board details open over the page like a menu, behind a mark of their own (ADRs 0077, 0078).
   await page.goto('/c/general');
-  await expectDisclosureTurns(page.locator('.board-details > summary'), `Board details at ${px} px`);
+  const summary = page.locator('.board-details > summary');
+  const mark = await leadOf(summary);
+  expect([mark.tag, mark.icon, mark.width, mark.hidden], `Board details at ${px} px`).toEqual(['svg', 'icon-info', isPhone(info) ? 20 : 16, 'true']);
+  await expect(summary).toHaveAccessibleName('Board details');
+  await expect(summary.locator('.disclosure-chevron')).toHaveCount(0);
+  await summary.click();
   await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
   await noSidewaysScroll(page, `Board details open at ${px} px`);
 });
 
-test('without JavaScript the wide participants summary shows, opens to the roster and turns its chevron', async ({ browser }, info) => {
-  test.skip(isPhone(info), 'The wide topic page is the one whose script opens the roster.');
+test('without JavaScript a wide topic shows who took part as it does with it', async ({ browser }, info) => {
+  test.skip(isPhone(info), 'A phone opens the roster from its summary.');
   const context = await contextFor(browser, info, false);
   const page = await context.newPage();
   await signIn(page);
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-participants-rule > summary');
-  await expect(summary).toBeVisible();
-  await expect(page.locator('.thread-participants')).toBeHidden();
-  await expectDisclosureTurns(summary, 'participants without JavaScript');
   await expect(page.locator('.thread-participants')).toBeVisible();
+  await expect(page.locator('.thread-participants-rule > summary')).toBeHidden();
   await page.locator('.thread-study-head').screenshot({ path: shot('1440-participants-open-no-js') });
   await page.goto('/c/general');
-  await expectDisclosureTurns(page.locator('.board-details > summary'), 'Board details without JavaScript');
+  await page.locator('.board-details > summary').click();
+  await expect(page.locator('.board-details [data-board-fact="posts"]'), 'Board details without JavaScript').toBeVisible();
   await context.close();
 });
 
@@ -801,7 +786,7 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
   const context = await contextFor(browser, info, true);
   const page = await context.newPage();
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-head > .thread-disclosure-wrap > .thread-status-history > summary');
+  const summary = page.locator('.thread-head .thread-disclosure-wrap > .thread-status-history > summary');
   const closed = await statusHistoryOf(summary);
   expect(closed.open, `${px} px: Status history starts closed`).toBe(false);
   expect(closed.display, `${px} px: Status history draws no triangle`).not.toBe('list-item');
@@ -865,21 +850,16 @@ test('under Larger icons the marks beside words grow to 20 px; pill and count ma
   await setAppearance(page, 'icon_size', 'large');
   await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
 
-  await page.goto('/c/general');
+  await page.goto(`/c/${contract.private.slug}`);
   const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
   expect((await leadOf(access)).width, 'the access mark').toBe(20);
-  const fact = await access.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el.lastChild!);
-    return { textRight: range.getBoundingClientRect().right, right: el.getBoundingClientRect().right };
-  });
-  expect(Math.abs(fact.right - fact.textRight), 'the access fact keeps the end').toBeLessThanOrEqual(1);
-  expect((await box(page.locator('.board-details > summary .disclosure-chevron'))).width, 'the chevron follows the icon size').toBe(20);
+  expect((await leadOf(page.locator('.board-details > summary'))).width, 'the Board details mark').toBe(20);
 
-  await page.goto(contract.tally.path);
+  await page.goto(`/t/${contract.topics.retention}`);
   const pills = await pillsOf(page);
-  expect(Math.abs(pills[0].width - pills[0].font), 'the Open pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
-  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 16 px').toBe(16);
+  expect(Math.abs(pills[0].width - pills[0].font), 'the Solved pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
+  await page.goto(contract.tally.path);
+  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 14 px').toBe(14);
   // The head's Watch control draws its bell at the icon size; its panel's rows lead with theirs.
   expect((await leadOf(watchControl(page))).width, 'the Watch control\'s bell').toBe(20);
   const panel = await openWatch(page);
@@ -922,14 +902,14 @@ test('evidence: the topic and board headers and Topic tools in both registers', 
     for (const [name, slug] of [['general', 'general'], ['private', contract.private.slug], ['archived', contract.archived.slug]] as const) {
       await page.goto(`/c/${slug}`);
       await page.mouse.move(0, 0);
-      // On a phone the page lays out the parts of the head itself, so the head has no box of its own.
-      await page.locator(isPhone(info) ? '.board-view' : 'header.board-identity').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
+      // The page lays out the parts of the head itself, so the head has no box of its own.
+      await page.locator('.board-view').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
     }
   }
   await page.emulateMedia({ colorScheme: 'light' });
 });
 
-test('the Watch control carries its bell on its word\'s line inside the facts row, and alone on a phone', async ({ page }, info) => {
+test('the Watch control carries its bell on its word\'s line, and alone on a phone', async ({ page }, info) => {
   await ready(page);
   const control = watchControl(page);
   if (isPhone(info)) {
@@ -964,13 +944,13 @@ test('the Watch control carries its bell on its word\'s line inside the facts ro
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeGreaterThanOrEqual(m.wordTop);
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeLessThanOrEqual(m.wordBottom);
     expect(await wordsAcrossLines(control), `${label}: no word of the control breaks`).toEqual([]);
-    // Star, Watch and Topic tools each stay inside the facts row, on however many lines.
-    const facts = await box(page.locator('.thread-facts'));
+    // Star, Watch and Topic tools each stay inside the page's column, on however many lines.
+    const column = await box(page.locator('.main'));
     for (const [name, item] of [['Star', page.locator('.thread-facts-actions .star-btn')], ['Watch', control], ['Topic tools', page.locator('.topic-tools-open:visible')]] as const) {
       await expect(item, `${label}: ${name}`).toHaveCount(1);
       const b = await box(item);
-      expect(b.x, `${label}: ${name} starts inside the facts row`).toBeGreaterThanOrEqual(facts.x - 0.5);
-      expect(b.x + b.width, `${label}: ${name} ends inside the facts row`).toBeLessThanOrEqual(facts.x + facts.width + 0.5);
+      expect(b.x, `${label}: ${name} starts inside the column`).toBeGreaterThanOrEqual(column.x - 0.5);
+      expect(b.x + b.width, `${label}: ${name} ends inside the column`).toBeLessThanOrEqual(column.x + column.width + 0.5);
     }
     if (root) await control.screenshot({ path: shot(`${w}-watch-control-${percent}-percent-text`) });
   }

@@ -5,9 +5,9 @@
  * originated in the retired Imladris ForumNav design; the Forum theme now
  * presents it (ADRs 0056, 0057).
  *
- * One register, identical on every app route: house lockup · surface
- * pills · search · creation · pane controls · the viewer. At the drawer
- * breakpoint the primary routes use their own row under the rest, which is all
+ * One register, identical on every app route: the side list's switch · house
+ * lockup · sections · search · creation · the bell · the viewer (ADR 0078). At
+ * the drawer breakpoint the sections use their own row under the rest, which is all
  * that stays while a page scrolls (ADR 0077), so all labels remain readable,
  * pairing up rather than shrinking below the text floor; app.js moves that row
  * last in the reading order to match. Every viewer has at least Discussions and
@@ -19,14 +19,13 @@
  *
  * What the design does not draw, kept because it is real function here: the
  * off-canvas drawer's hamburger (`.nav-toggle`), operator branding (an uploaded
- * logo, and the dynamic site name in the lockup), the two pane toggles as POST
- * forms so the rail and reading-pane state persist without JavaScript, the
- * `99+` cap on counts, a persistent notification bell (ADR 0032 adaptation),
- * the account menu behind the seat, and "Sign up" beside "Log in" for a guest.
+ * logo, and the dynamic site name in the lockup), the side list's switch as a
+ * POST form so its state persists without JavaScript, the `99+` cap on counts, a
+ * persistent notification bell (ADR 0032 adaptation), the account menu behind
+ * the viewer's picture, and "Sign up" beside "Log in" for a guest.
  */
 $path = (string) ($request_path ?? '/');
 $hasBoardRail = !empty($has_board_rail);
-$hasReadingPane = !empty($has_reading_pane);
 // Route ownership is mutually exclusive: Discussions owns the subject routes,
 // Boards owns the board directory, boards and authorized canonical topics.
 $isDiscussions = $hasBoardRail && ($path === '/discussions' || $path === '/tags' || str_starts_with($path, '/tags/')
@@ -38,11 +37,6 @@ $isMessages = $hasBoardRail && ($path === '/messages' || str_starts_with($path, 
 // The bell is the Notifications surface's entry, so it is current there.
 $isNotifications = $path === '/notifications' || str_starts_with($path, '/notifications/')
     || ($path === '/' && ($home_pane ?? null) === 'notices');
-$surfaces = is_array($member_surfaces ?? null)
-    ? $member_surfaces
-    : ['rail_open' => true, 'inbox_reading_open' => true];
-$railOpen = !empty($surfaces['rail_open']);
-$readingOpen = !empty($surfaces['inbox_reading_open']);
 $moderationAccess = is_array($moderation_access ?? null) ? $moderation_access : [];
 $moderationReportCount = (int) ($moderationAccess['report_count'] ?? 0);
 $inboxCount = (int) ($inbox_unread_count ?? 0);
@@ -51,7 +45,7 @@ $dmCount = isset($dm_unread) && is_callable($dm_unread) ? $dm_unread() : 0;
 $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationCount . ' unread' : 'Notifications';
 ?>
 <header class="forum-bar">
-    <?php // The phone drawer's opener. Desktop never shows it (app.css); the design has no drawer. ?>
+    <?php // The drawer also serves narrow computers when a page has a second list. ?>
     <?php if ($hasBoardRail): ?>
     <a class="nav-toggle" data-nav-fallback href="#sidebar-nav" aria-label="Open board rail">
         <?= $this->partial('partials/icon', ['name' => 'menu', 'class' => 'nav-toggle-ic']) ?>
@@ -60,12 +54,16 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
         <?= $this->partial('partials/icon', ['name' => 'menu', 'class' => 'nav-toggle-ic']) ?>
     </button>
     <?php endif; ?>
+    <?php // The persistent switch appears only when the side list stands beside the page. ?>
+    <?php if ($hasBoardRail && $current_user !== null): ?>
+        <?= $this->partial('partials/pane_switch', ['pane' => 'rail', 'return' => $request_return_url]) ?>
+    <?php endif; ?>
 
     <?php
     // The lockup measures the space left by search and the other controls.
     // The home link can show the name alone when room is tight.
     ?>
-    <span class="forum-bar-lockup">
+    <span class="forum-bar-lockup" title="<?= $e($site_name) ?>">
         <a class="forum-bar-brand" href="/" aria-label="<?= $e($site_name) ?>">
             <?php
             // The house mark, inline so it takes --accent through currentColor
@@ -138,7 +136,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
         <span class="forum-bar-searchwrap">
             <a class="forum-bar-search" href="/search" aria-label="Search forums" data-shortcut="k">
                 <?= $this->partial('partials/icon', ['name' => 'search']) ?>
-                <span class="forum-bar-search-label">Search forums…</span>
+                <span class="forum-bar-search-label">Search</span>
                 <span class="forum-bar-kbd" data-shortcut-hint aria-hidden="true" hidden></span>
             </a>
         </span>
@@ -148,46 +146,8 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
         <?php if ($current_user !== null): ?>
             <?= $create_control ?>
             <?php
-            // The pane toggles. POST forms remain canonical (the state persists
-            // without JavaScript; app.js applies it in place and saves it in the
-            // background). The glyph is the design's: an outlined panel whose
-            // shown band is filled — the rail on the left, the reading pane on
-            // the right — and the band is drawn only while the pane is shown.
-            // Each is one toggle button: a fixed name and aria-pressed, as the
-            // star toggle is, so the state is announced once rather than three
-            // times (a Hide/Show name, aria-pressed and aria-expanded).
-            ?>
-            <?php if ($hasBoardRail): ?>
-            <form class="inline forum-bar-panel-form" method="post" action="/settings/member-surfaces" data-panel-form="rail">
-                <?= $this->csrfField() ?>
-                <input type="hidden" name="rail_open" value="<?= $railOpen ? '0' : '1' ?>">
-                <input type="hidden" name="return" value="<?= $e($request_return_url) ?>">
-                <button class="forum-bar-railtoggle<?= $railOpen ? ' is-on' : '' ?>" type="submit" aria-controls="sidebar-nav" aria-pressed="<?= $railOpen ? 'true' : 'false' ?>" aria-label="Board rail" title="Board rail" data-shortcut="b">
-                    <?= $this->partial('partials/icon', ['name' => 'panel-left', 'class' => 'forum-bar-toggle-off']) ?><?= $this->partial('partials/icon', ['name' => 'panel-left', 'class' => 'forum-bar-toggle-on', 'filled' => true]) ?>
-                </button>
-            </form>
-            <?php endif; ?>
-
-            <?php if ($hasReadingPane): ?>
-                <form class="inline forum-bar-panel-form" method="post" action="/settings/member-surfaces" data-panel-form="reading">
-                    <?= $this->csrfField() ?>
-                    <input type="hidden" name="inbox_reading_open" value="<?= $readingOpen ? '0' : '1' ?>">
-                    <input type="hidden" name="return" value="<?= $e($request_return_url) ?>">
-                    <button class="forum-bar-railtoggle<?= $readingOpen ? ' is-on' : '' ?>" type="submit" aria-controls="inbox-reading-pane" aria-pressed="<?= $readingOpen ? 'true' : 'false' ?>" aria-label="Reading pane" title="Reading pane" data-shortcut="j">
-                        <?= $this->partial('partials/icon', ['name' => 'panel-right', 'class' => 'forum-bar-toggle-off']) ?><?= $this->partial('partials/icon', ['name' => 'panel-right', 'class' => 'forum-bar-toggle-on', 'filled' => true]) ?>
-                    </button>
-                </form>
-            <?php endif; ?>
-
-            <?php // The divider sets the pane toggles apart from the actions, so it is drawn only beside one. ?>
-            <?php if ($hasBoardRail): ?>
-                <span class="forum-bar-divider" aria-hidden="true"></span>
-            <?php endif; ?>
-
-            <?php
-            // The seat. The design's is a link to the profile; ours opens the
-            // account menu, so it is a <details> summary wearing the same anatomy,
-            // and the chevron is the menu's cue.
+            // The bell, then the viewer's picture, which opens the account menu.
+            // The menu's first line is the way to the profile.
             ?>
             <?php if (!empty($features['notifications'])): ?>
                 <a class="forum-bar-bell bell<?= $isNotifications ? ' is-active' : '' ?>" href="/notifications" data-bell data-notification-link<?= $isNotifications ? ' aria-current="page"' : '' ?> aria-label="<?= $e($notificationLabel) ?>" title="Notifications">
@@ -213,8 +173,6 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
                             <span class="presence-dot<?= $selfState === 'away' ? ' is-away' : '' ?>" aria-hidden="true"></span>
                         <?php endif; ?>
                     </span>
-                    <span class="forum-bar-username"><?= $e($current_user->displayName()) ?></span>
-                    <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
                 </summary>
                 <?php
                 // Three groups: your places; your settings and authority; leaving.

@@ -36,7 +36,7 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
     <section class="dm-threadpane">
         <header class="dm-thread-head dm-thread-head-compose">
             <a class="dm-back" href="/messages" aria-label="Back to messages"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?></a>
-            <div class="dm-thread-id"><div><span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="wide-word">Private conversation</span></span><h1 class="dm-thread-title">New message</h1></div></div>
+            <div class="dm-thread-id"><div><span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private conversation</span></span><h1 class="dm-thread-title">New message</h1></div></div>
         </header>
         <div class="dm-compose">
             <div class="dm-compose-wrap">
@@ -53,7 +53,7 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
                     'draft_source' => $draft_source ?? '',
                     'submit_label' => 'Send',
                     // On a phone the box under the names rests on one line, as
-                    // a conversation's does (.dm-letter in phone.css), and
+                    // a conversation's does (.dm-letter in layout.css), and
                     // opens on words that came back or that are missing.
                     'form_class' => 'dm-form dm-letter',
                     'expanded' => !empty($errors['body']) || trim((string) $body) !== '',

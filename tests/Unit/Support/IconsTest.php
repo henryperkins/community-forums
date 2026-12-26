@@ -29,7 +29,6 @@ final class IconsTest extends TestCase
         'templates/admin/branding_revision.php' => 1, // a branding colour swatch
         'templates/partials/brand_mark.php' => 1, // the community's default mark (DESIGN.md)
         'templates/partials/poll.php' => 1, // a poll result's bar
-        'templates/profile/show.php' => 1, // the retired cover ornament, hidden by the Forum theme (ADR 0057)
     ];
 
     public function test_generated_icon_set_matches_the_reviewed_sources(): void
@@ -286,14 +285,11 @@ final class IconsTest extends TestCase
     public function test_boards_draws_the_board_mark(): void
     {
         // ADR 0072, release 2: `#` means a board wherever boards are named, the
-        // Boards directory and the settings rail included, and Comment Multiple
-        // means Discussions.
+        // settings rail included.
         self::assertNotNull(Icons::glyph('boards'));
         self::assertSame(Icons::glyph('number-symbol')['paths'] ?? null, Icons::glyph('boards')['paths'] ?? null);
         self::assertSame(Icons::glyph('number-symbol', 'large')['paths'] ?? null, Icons::glyph('boards', 'large')['paths'] ?? null);
         self::assertNotSame(Icons::glyph('boards')['paths'] ?? null, Icons::glyph('boards', 'standard', 'filled')['paths'] ?? null, 'The settings rail draws its current section Filled.');
-        self::assertNotNull(Icons::glyph('discussions'));
-        self::assertNotSame(Icons::glyph('boards')['paths'] ?? null, Icons::glyph('discussions')['paths'] ?? null);
     }
 
     public function test_unknown_and_retired_names_draw_nothing(): void

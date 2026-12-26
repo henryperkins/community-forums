@@ -217,8 +217,6 @@ final class AppBoardReadStateTest extends TestCase
         // no star: POST /t/{id}/star is 404 while the flag is down.
         self::assertStringNotContainsString('aria-label="Starred"', $rolledBack);
         $this->assertStatus(404, $this->post('/t/' . (int) $thread['thread_id'] . '/star'));
-        // The cell itself stays, so the rows keep one right edge.
-        self::assertStringContainsString('<span class="thread-row-star">', $rolledBack);
     }
 
     public function test_the_gutter_marker_posts_back_to_the_page_the_reader_is_on(): void

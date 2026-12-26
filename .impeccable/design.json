@@ -4,11 +4,11 @@
   "title": "Design System: Forum",
   "extensions": {
     "navigationChrome": {
-      "memberRail": "Category boards, personal folders and saved feeds, with public presence in the footer. Explore links to the subject catalogue, followed by ordered Primary tags with a rounded-square dot beside each label. Folder and category board rows share active, unread and visibility state. Direct messages and Inbox filters stay on their own surfaces.",
-      "memberDrawer": "At 860px and below, the enhanced drawer owns keyboard focus while the main page is covered and restores visible focus on dismissal or resize. Native fragment links and no-JavaScript navigation remain available. It lists what the header over it does not: Primary tags, followed tags, All tags, folders, saved feeds, boards, Connections and who is online (ADR 0077).",
-      "discussionSubjects": "From 861px replies and activity align in columns beside the discussion title. At 860px and below the time ends the title's line and the state, the first subject, who opened the topic and the replies share the line under it; the title's link covers the row, and its board and subject links keep 24px. A Subjects menu beside the order lists every Primary tag and the catalogue in 44px targets (ADR 0077). For a signed-in member with read tracking on, rows reserve a 20px start gutter so read and unread titles share one edge; an unread row adds the 8px --accent-2 dot in the gutter, a weight-700 title and an Unread → link, and an unread topic never opened adds a New topic chip; a phone puts the dot in the margin, opens the first unread post from the title and only reads the chip out. An All | Unread lens precedes the sort. Rows name the starter as plain text and put a lock before a private board.",
+      "memberRail": "A 232px side list on the page's own ground, with a soft hairline at its end edge. It holds Primary tags with a rounded-square dot beside each name, followed tags, Browse all tags, folders, saved feeds, boards under their categories, Connections and who is online with their faces. Rows are 34px with a mouse and 44px by touch, .9375rem. Group names are 1rem bold. The selected row uses the selected wash, weight 700 and a blue start line. Discussions, Boards, the Inbox and Messages stay in the top bar (ADR 0078).",
+      "memberDrawer": "From 861px the drawer frees space below 52rem or when the header stacks. Allow 74rem in Settings and Messages, which also use it through 1199px, and 88rem in the wide Inbox. At all widths, the enhanced drawer owns keyboard focus while the main page is covered and restores visible focus on dismissal or resize. Native fragment links and no-JavaScript navigation remain available. It lists what the header over it does not: Primary tags, followed tags, Browse all tags, folders, saved feeds, boards, Connections and who is online (ADR 0077).",
+      "discussionSubjects": "Every topic is one row of two lines: the title with its marks, then its state, up to two tags and +N, and who opened it, with the board where that isn't given. From 861px replies and activity stand in columns at the end. At 860px and below the time ends the title's line, the replies end the second, and a row names its first tag only. The title link covers the row. Board and tag links keep 24px. Desktop title weights are 600 and 700 for read and unread. The Tags menu lists Primary tags and Browse all tags. Filter by tag starts at Any tag. For a signed-in member with read tracking on, an unread row has the 8px --accent-2 dot in the page's margin, a weight-700 title that opens the first unread post, and New topic after the title of a topic never opened, which a phone only reads out. An All | Unread choice stands beside the page's name. A lock stands before a private board (ADRs 0077, 0078).",
       "operatorAreas": "Horizontal area links above 860px; a native disclosure headed by the current area at 860px and below. Both presentations use the same ordered, role- and flag-gated destinations.",
-      "topBar": "A 72px raised bar with the community name, Discussions, Boards, Inbox and Messages, search and account controls. The active route uses action blue at weight 600 with a 3px underline. Through 860px use two rows: 48px with the menu, name, search, New, bell and picture, which scrolls away, and a 45px row of sections, which stays (ADR 0077). Write counts as plain blue figures after the labels and reserve their space at zero; put them under the labels below about 22.5rem and pair the sections up below 17.75rem. Keep 44px targets and complete labels at or above --text-floor. From 861px to 1023px use 6px side padding on four routes. Expand search at 1180px and the account name at 1280px. At heights up to 480px the bar scrolls away. See ADR 0071."
+      "topBar": "One 56px line from 861px, with the side list's switch, the forum's mark and name, Discussions, Boards, Inbox and Messages, search, New (outlined when writing), the bell and the member's picture. The active section uses action blue at weight 700 with a 2px underline. Search is a 36px field on sunken slate when the header has 62rem of inner width and an icon below that. When enlarged text no longer fits, the sections take a second line (ADR 0078). Through 860px use two rows: 48px with the menu, name, search, New, bell and picture, which scrolls away, and a 45px row of sections, which stays (ADR 0077). Reserve count space at zero. On desktop, reserve 2rem for counts beside Inbox, Messages and the bell. Use blue on the selected wash for the first two. On a phone put them under the labels below about 22.5rem and pair the sections up below 17.75rem. Keep 44px targets and complete labels at or above --text-floor. At heights up to 480px the bar scrolls away. See ADR 0071."
     },
     "primaryTags": {
       "tones": [
@@ -24,13 +24,18 @@
       "fallbackTone": "neutral",
       "lightPaletteSource": "resources/forum/tokens.css",
       "darkPaletteSource": "resources/forum/tag-tones-dark.css",
-      "treatment": "Private ink, fill and border tokens serve explicit and system themes. Primary tags have a rounded-square dot in navigation and a semibold bordered pill in discussion rows from 861px. At 860px and below a row names its first subject only, as a 10px square in the tag's border color before the plain name. Secondary row links are quieter, and underlined from 861px."
+      "treatment": "Private ink, fill and border tokens serve explicit and system themes. A Primary tag is a small rounded square in its own tone and its plain name: 10px in the side list, on rows and under a topic's title, 12px in the catalogue, and as large as the name asks at the head of its own page. The tags a member can choose in New topic are full pills, filled once chosen. Secondary tags are plain quiet words."
+    },
+    "memberInitials": {
+      "palette": ["periwinkle", "teal", "sage", "amber", "rose", "slate"],
+      "source": "resources/forum/tokens.css",
+      "treatment": "Use matching --avatar-* and --on-avatar-* pairs by public username. Uploaded pictures take precedence. Masked authors share one anonymous seed. Keep rank, staff role and presence independent of color."
     },
     "iconography": {
       "family": "Fluent System Icons",
       "defaultSize": "16px",
       "largeSize": "20px",
-      "treatment": "Use Regular artwork by default and Filled for selected states. The member Appearance preference selects the matching artwork size. Row marks, reactions and empty-state icons retain their own sizes. On topic rows a repeated count or time is a mark and a number or a short stamp, with the noun and the long time kept for screen readers; Pinned and Locked are named marks after the title; a state pill keeps its word with its mark first. A row mark that stands for a word is 16px and a pill's mark 1em (ADR 0072). Rail items, menu items and profile tabs keep their labels and lead with a muted mark at the member's icon size, in the item's own ink when current or selected; a private or hidden board is told by its lock or eye-off, named Private or Hidden, in place of a word pill. In a topic's header the state pills lead with their marks (an open topic's with a circle) as Topic tools does for the same status, the byline counts replies and participants as marks and numbers, and the watch state carries its bell; a board's access and archive facts lead with their marks; the header disclosures and a guest's Status history end with the set's chevron, turned down when open. The operator console's area links lead with their marks, which the wide tier leaves out where they would make it scroll, measuring its own width against its labels at the reader's text size; a switched-off area keeps its mark in its faded ink. A control's glyph comes from the set: no typed ×, +, − or triangle stands in for an icon in a template, a script or a stylesheet's content. Arrows in link text, #, · and / stay type.",
+      "treatment": "Use Regular artwork by default and Filled for selected states. The member Appearance preference selects the matching artwork size. On computers, essential artwork grows with enlarged text while preserving the preference. Navigation marks use two extra pixels. On topic rows a repeated count or time is a mark and a number or a short stamp, with the noun and the long time kept for screen readers; Pinned and Locked are named marks after the title; a topic's state keeps its word with its mark first. A row mark that stands for a word is 16px and a state's mark 1em (ADR 0072). Side list and menu items keep their labels and lead with a muted mark at the member's icon size, in the item's own ink when current or selected; a private or hidden board is told by its lock or eye-off, named Private or Hidden, in place of a word pill. In a topic's header the state leads with its mark, as Topic tools does for the same status, and an open topic prints none; the byline counts replies, and on a phone participants, as marks and numbers, and the watch state carries its bell; a board's access, printed when it isn't public, and its archive state lead with their marks; disclosures such as a guest's Status history end with the set's chevron, turned down when open. The operator console's area links lead with their marks, which the wide tier leaves out where they would make it scroll, measuring its own width against its labels at the reader's text size; a switched-off area keeps its mark in its faded ink. A control's glyph comes from the set: no typed ×, +, − or triangle stands in for an icon in a template, a script or a stylesheet's content. Arrows in link text, #, · and / stay type.",
       "source": "Artwork in resources/icons/; composer build:icons regenerates src/Support/IconSet.php. Templates draw icons with templates/partials/icon.php; the composer uses its generated copy of the set. resources/icons/catalogue.json gives each icon a job; composer build:icon-catalogue regenerates docs/design-system/icon-catalogue.html."
     },
     "themeTokens": {
@@ -303,19 +308,19 @@
     "typographyMeta": {
       "title": {
         "displayName": "Page title",
-        "purpose": "Page titles (h1): topics, boards and the directory."
+        "purpose": "Page names (h1), 1.5rem on a computer and 1.375rem on a phone."
       },
       "headline": {
-        "displayName": "Section heading",
-        "purpose": "Section headings (h2) and the expanded writing view heading."
+        "displayName": "Topic title",
+        "purpose": "A topic's title over its posts, 1.625rem on a computer and 1.375rem on a phone."
       },
       "heading": {
-        "displayName": "Subsection heading",
-        "purpose": "Subsection headings (h3)."
+        "displayName": "Part heading",
+        "purpose": "Headings of the parts of a page (h2), such as those of a profile and of settings."
       },
       "list-title": {
         "displayName": "Discussion title",
-        "purpose": "Discussion titles in rows; blue and underlined on hover."
+        "purpose": "Discussion and board titles use 1.0625rem on a 1.35rem line on computers. Inbox and phone titles use 1rem. Read titles use 600 on a computer and 500 on a phone. Unread titles use 700. Hover turns them blue."
       },
       "body": {
         "displayName": "Interface",
@@ -323,11 +328,15 @@
       },
       "prose": {
         "displayName": "Discussion prose",
-        "purpose": "The reader's default sans-serif, 1.125rem, unitless 1.65 leading and 65ch measure; never below 16px in fields on touch screens."
+        "purpose": "The reader's default sans-serif, 1.0625rem, unitless 1.55 leading and lines of at most 65ch, while code and tables may fill a topic's 780px column; never below 16px in fields on touch screens."
       },
       "label": {
         "displayName": "Command label",
-        "purpose": "Buttons and commands, weight 600."
+        "purpose": "Buttons, weight 600: .9375rem on a computer and 1rem on a phone."
+      },
+      "control": {
+        "displayName": "Quiet control",
+        "purpose": "Tools on a page's line, choices in a menu, side list rows and field text on a computer, .9375rem; 1rem on a phone."
       },
       "meta": {
         "displayName": "Metadata",
@@ -342,17 +351,17 @@
       {
         "name": "shadow-xs",
         "value": "0 1px 2px rgb(15 23 42 / .06)",
-        "purpose": "Resting: primary buttons and cards at rest."
+        "purpose": "Resting: primary buttons, and cards on operator pages."
       },
       {
         "name": "shadow-sm",
         "value": "0 2px 6px rgb(15 23 42 / .1)",
-        "purpose": "Raised: menu panels, admin cards and the switch knob."
+        "purpose": "Raised: menu panels for New, a list's order and row actions, admin cards and the switch knob."
       },
       {
         "name": "shadow-md",
         "value": "0 4px 16px rgb(15 23 42 / .12)",
-        "purpose": "Lift: hover on board rows and tag cards, the post toolbar, tooltips and the identity menu."
+        "purpose": "Lift: tooltips, the account menu, the Board details panel and the note over a list that is on its way."
       },
       {
         "name": "shadow-lg",
@@ -393,43 +402,43 @@
         "value": "480px"
       },
       {
-        "name": "profile-compact",
-        "value": "560px"
-      },
-      {
-        "name": "board-phone",
+        "name": "auth-card-compact",
         "value": "680px"
       },
       {
-        "name": "profile-tools-wrap",
-        "value": "700px"
-      },
-      {
-        "name": "pane-density",
+        "name": "operator-compact",
         "value": "760px"
-      },
-      {
-        "name": "discussion-columns",
-        "value": "861px"
       },
       {
         "name": "shell",
         "value": "860px"
       },
       {
+        "name": "topic-columns",
+        "value": "861px"
+      },
+      {
         "name": "messages-single-pane",
         "value": "900px"
+      },
+      {
+        "name": "header-search-field",
+        "value": "1024px"
+      },
+      {
+        "name": "reply-beside-its-topic",
+        "value": "1152px"
       },
       {
         "name": "inbox-reading-pane",
         "value": "1280px"
       },
       {
-        "name": "messages-details-column-board-rail-closed",
+        "name": "messages-details-column-side-list-closed",
         "value": "1400px"
       },
       {
-        "name": "messages-details-column-board-rail-open-unconfirmed",
+        "name": "messages-details-column-side-list-open-unconfirmed",
         "value": "1700px"
       }
     ],
@@ -437,7 +446,7 @@
       "chrome": 40,
       "scrim": 55,
       "drawer": 60,
-      "notes": "Popovers that must cover the header sit at chrome + 1 or + 2; the expanded writing view sits at chrome + 3."
+      "notes": "Popovers that must cover the header sit at chrome + 1 or + 2. A page to write on sits at chrome - 1 on a computer, under the header, and at chrome + 4 on a phone, over it."
     }
   },
   "components": [
@@ -445,9 +454,9 @@
       "name": "Primary button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Explicit action with a filled action surface, a verified contrasting label, a resting shadow and a 44px target.",
+      "description": "Explicit action with a filled action surface, a verified contrasting label and a resting shadow: 36px high with a mouse, a 44px target by touch.",
       "html": "<button class=\"ds-primary-button\" type=\"button\">Save changes</button>",
-      "css": ".ds-primary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); box-shadow: var(--shadow-xs, 0 1px 2px rgb(15 23 42 / .06)); } .ds-primary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-primary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+      "css": ".ds-primary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 36px; padding: 0 14px; border-radius: var(--radius-md, 6px); font: 600 .9375rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); box-shadow: var(--shadow-xs, 0 1px 2px rgb(15 23 42 / .06)); } .ds-primary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-primary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (pointer: coarse) { .ds-primary-button { min-block-size: 44px; } }"
     },
     {
       "name": "Secondary button",
@@ -455,7 +464,7 @@
       "refersTo": "button-secondary",
       "description": "Outline button: raised surface, action-blue label and a field-slate border. On hover it fills like the primary button.",
       "html": "<button class=\"ds-secondary-button\" type=\"button\">Keep it</button>",
-      "css": ".ds-secondary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--accent, light-dark(#1d4ed8, #93c5fd)); } .ds-secondary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-secondary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+      "css": ".ds-secondary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 36px; padding: 0 14px; border-radius: var(--radius-md, 6px); font: 600 .9375rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--accent, light-dark(#1d4ed8, #93c5fd)); } .ds-secondary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-secondary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (pointer: coarse) { .ds-secondary-button { min-block-size: 44px; } }"
     },
     {
       "name": "Danger button",
@@ -463,58 +472,58 @@
       "refersTo": "button-danger",
       "description": "Destructive action, shown in place after a question such as \"Delete this reply?\".",
       "html": "<button class=\"ds-danger-button\" type=\"button\">Delete reply</button>",
-      "css": ".ds-danger-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--danger, light-dark(#b42318, #fda29b)); background: var(--danger, light-dark(#b42318, #fda29b)); color: var(--danger-contrast, light-dark(#ffffff, #111827)); } .ds-danger-button:hover { background: color-mix(in srgb, var(--danger, light-dark(#b42318, #fda29b)) 82%, #000); } .ds-danger-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+      "css": ".ds-danger-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 36px; padding: 0 14px; border-radius: var(--radius-md, 6px); font: 600 .9375rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--danger, light-dark(#b42318, #fda29b)); background: var(--danger, light-dark(#b42318, #fda29b)); color: var(--danger-contrast, light-dark(#ffffff, #111827)); } .ds-danger-button:hover { background: color-mix(in srgb, var(--danger, light-dark(#b42318, #fda29b)) 82%, #000); } .ds-danger-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (pointer: coarse) { .ds-danger-button { min-block-size: 44px; } }"
     },
     {
       "name": "Text field",
       "kind": "input",
       "refersTo": "input",
-      "description": "Labelled native field with a 3:1 field-slate boundary, a 44px target and a 2px danger border when invalid.",
+      "description": "Labelled native field with a 3:1 field-slate boundary and a 2px danger border when invalid: 36px high with a mouse, 44px and at least 16px text by touch.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email address</span><input class=\"ds-field-input\" type=\"email\" placeholder=\"you@example.com\"></label>",
-      "css": ".ds-field { display: grid; gap: var(--space-1, .25rem); max-inline-size: 24rem; } .ds-field-label { color: var(--text, light-dark(#172b4d, #f8fafc)); font: 600 max(var(--text-floor, .875rem), var(--text-fine, .875rem))/1.4 var(--font-label, system-ui, sans-serif); } .ds-field-input { box-sizing: border-box; min-block-size: 44px; padding: .625rem .75rem; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-md, 6px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(1rem, var(--text-field-min, 0px))/1.5 var(--font-ui, system-ui, sans-serif); } .ds-field-input::placeholder { color: var(--text-faint, light-dark(#526175, #b6c2d1)); opacity: 1; } .ds-field-input:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-field-input[aria-invalid=\"true\"] { border: 2px solid var(--danger, light-dark(#b42318, #fda29b)); }"
+      "css": ".ds-field { display: grid; gap: var(--space-1, .25rem); max-inline-size: 24rem; } .ds-field-label { color: var(--text, light-dark(#172b4d, #f8fafc)); font: 600 max(var(--text-floor, .875rem), var(--text-fine, .875rem))/1.4 var(--font-label, system-ui, sans-serif); } .ds-field-input { box-sizing: border-box; min-block-size: 36px; padding: 0 .75rem; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-md, 6px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(.9375rem, var(--text-field-min, 0px))/1.5 var(--font-ui, system-ui, sans-serif); } .ds-field-input::placeholder { color: var(--text-faint, light-dark(#526175, #b6c2d1)); opacity: 1; } .ds-field-input:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-field-input[aria-invalid=\"true\"] { border: 2px solid var(--danger, light-dark(#b42318, #fda29b)); } @media (pointer: coarse) { .ds-field-input { min-block-size: 44px; } }"
     },
     {
       "name": "Status pill",
       "kind": "chip",
       "refersTo": "status-pill",
-      "description": "Short topic state such as Open or New: sunken ground, slate text and a hairline border in a full pill.",
+      "description": "A short state on operator pages: sunken ground, slate text and a hairline border in a full pill. A topic's state on member pages is its mark and its word in the state's own color, without a ground.",
       "html": "<span class=\"ds-status-pill\">Open</span>",
       "css": ".ds-status-pill { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); border-radius: var(--radius-pill, 999px); background: var(--surface-sunken, light-dark(#eef2f6, #263445)); color: var(--text-muted, light-dark(#475569, #cbd5e1)); font: 400 max(var(--text-floor, .875rem), var(--text-chip, .875rem))/1.5 var(--font-meta, system-ui, sans-serif); }"
     },
     {
-      "name": "Board rail",
+      "name": "Side list",
       "kind": "nav",
       "refersTo": "rail-item-active",
-      "description": "The member rail on its mist ground: 44px items in body ink; the selected item takes the selected wash, weight 600 and an action-blue start edge.",
+      "description": "The member's side list on the page's own ground: 34px rows in body ink, 44px by touch. Group names use 1rem bold. The selected row takes the selected wash, weight 700 and a 3px line.",
       "html": "<nav class=\"ds-rail\" aria-label=\"Boards\"><p class=\"ds-rail-cat\">Community</p><a class=\"ds-rail-item\" href=\"#general\">General</a><a class=\"ds-rail-item is-active\" aria-current=\"page\" href=\"#announcements\">Announcements</a><a class=\"ds-rail-item\" href=\"#help\">Help and support</a></nav>",
-      "css": ".ds-rail { box-sizing: border-box; display: grid; gap: 2px; inline-size: 240px; padding: 0 .75rem .75rem; background: var(--surface-soft, light-dark(#f8fafc, #182234)); border-inline-end: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); } .ds-rail-cat { margin: 0; padding-block: 1.25rem .375rem; color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 600 max(var(--text-floor, .875rem), var(--text-fine, .875rem))/1.4 var(--font-label, system-ui, sans-serif); } .ds-rail-item { box-sizing: border-box; display: flex; align-items: center; min-block-size: 44px; padding: .625rem .75rem; border-inline-start: 2px solid transparent; border-radius: var(--radius-md, 6px); color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 400 1rem/1.4 var(--font-label, system-ui, sans-serif); text-decoration: none; } .ds-rail-item:hover { background: var(--rail-hover, var(--surface-sunken, light-dark(#eef2f6, #263445))); } .ds-rail-item.is-active { border-inline-start-color: var(--accent, light-dark(#1d4ed8, #93c5fd)); background: var(--brand-subtle, light-dark(#e8efff, #243c60)); color: var(--on-brand-subtle, light-dark(#1e3a8a, #dbeafe)); font-weight: 600; } .ds-rail-item:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+      "css": ".ds-rail { box-sizing: border-box; display: grid; inline-size: 232px; padding: 10px 8px var(--space-5, 1.5rem); background: var(--surface-page, light-dark(#ffffff, #111827)); border-inline-end: 1px solid var(--border-soft, light-dark(#e2e8f0, #334155)); } .ds-rail-cat { margin: 0; padding: 10px 10px 4px; color: var(--text-strong, light-dark(#172b4d, #f8fafc)); font: 700 1rem/1.4 var(--font-label, system-ui, sans-serif); } .ds-rail-item + .ds-rail-cat { padding-block-start: 14px; } .ds-rail-item { box-sizing: border-box; display: flex; align-items: center; min-block-size: 34px; padding: 4px 10px; border-radius: var(--radius-md, 6px); color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 400 .9375rem/1.3 var(--font-label, system-ui, sans-serif); text-decoration: none; } .ds-rail-item:hover { background: var(--rail-hover, var(--surface-sunken, light-dark(#eef2f6, #263445))); } .ds-rail-item.is-active { position: relative; background: var(--brand-subtle, light-dark(#e8efff, #243c60)); color: var(--on-brand-subtle, light-dark(#1e3a8a, #dbeafe)); font-weight: 700; } .ds-rail-item.is-active::before { content: ''; position: absolute; inset: 4px auto 4px 0; width: 3px; border-radius: 4px; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); } .ds-rail-item:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: -3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (pointer: coarse) { .ds-rail-item { min-block-size: 44px; } }"
     },
     {
       "name": "Primary tag on a discussion row",
       "kind": "chip",
-      "description": "A semibold subject link with a bordered pill and rounded-square dot. At 860px and below it is a 10px square before the plain name, in a target of at least 24px.",
-      "html": "<a class=\"ds-primary-tag\" href=\"/tags/local-history\"><span class=\"ds-primary-tag-pill\"><span class=\"ds-primary-tag-dot\" aria-hidden=\"true\"></span><span>Local history</span></span></a>",
-      "css": ".ds-primary-tag { --ds-tag-ink: var(--tag-tone-blue-ink, light-dark(#1e40af, #bfdbfe)); --ds-tag-fill: var(--tag-tone-blue-fill, light-dark(#eff6ff, #1e3555)); --ds-tag-border: var(--tag-tone-blue-border, light-dark(#2563eb, #60a5fa)); display: inline-flex; align-items: center; max-inline-size: 100%; color: var(--ds-tag-ink); font: var(--weight-semibold, 600) max(var(--text-floor, .875rem), var(--text-meta, .875rem))/1.45 var(--font-meta, system-ui, sans-serif); text-decoration: none; overflow-wrap: anywhere; } .ds-primary-tag-pill { display: inline-flex; align-items: center; gap: var(--space-1, .25rem); min-inline-size: 0; padding: var(--tag-pill-inset, .125rem .5rem); border: 1px solid var(--ds-tag-border); border-radius: var(--radius-sm, 4px); background: var(--ds-tag-fill); } .ds-primary-tag-dot { flex: none; box-sizing: border-box; inline-size: var(--tag-dot-size, .75rem); block-size: var(--tag-dot-size, .75rem); border-radius: var(--tag-dot-radius, 3px); background: var(--ds-tag-ink); border: var(--tag-dot-stroke, 1.5px) solid var(--ds-tag-fill); } .ds-primary-tag:hover .ds-primary-tag-pill { border-color: var(--ds-tag-ink); text-decoration: underline; } .ds-primary-tag:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-primary-tag { min-inline-size: var(--row-link-min-size, 24px); min-block-size: var(--row-link-min-size, 24px); color: var(--text-body, light-dark(#243247, #e5e7eb)); font-weight: var(--weight-medium, 500); } .ds-primary-tag-pill { gap: 5px; padding: 0; border: 0; background: none; } .ds-primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--ds-tag-border); } } @media (forced-colors: active) { .ds-primary-tag-pill { border-color: LinkText; background: Canvas; color: LinkText; } .ds-primary-tag-dot { background: Canvas; border: 2px solid currentColor; } }"
+      "description": "A 10px rounded square in the tag's tone before its plain name, in a target of at least 24px. The name is underlined when pointed at.",
+      "html": "<a class=\"ds-primary-tag\" href=\"/tags/local-history\"><span class=\"ds-primary-tag-dot\" aria-hidden=\"true\"></span><span>Local history</span></a>",
+      "css": ".ds-primary-tag { display: inline-flex; align-items: center; gap: 6px; min-inline-size: var(--row-link-min-size, 24px); min-block-size: var(--row-link-min-size, 24px); max-inline-size: 100%; color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 500 max(var(--text-floor, .875rem), var(--text-meta, .875rem))/1.45 var(--font-meta, system-ui, sans-serif); text-decoration: none; overflow-wrap: anywhere; } .ds-primary-tag-dot { flex: none; inline-size: 10px; block-size: 10px; border-radius: var(--tag-dot-radius, 3px); background: var(--tag-tone-blue-border, light-dark(#2563eb, #60a5fa)); } .ds-primary-tag:hover { text-decoration: underline; } .ds-primary-tag:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
     },
     {
       "name": "Discussion prose",
       "kind": "custom",
       "description": "A readable measure, clear paragraph spacing and underlined links.",
       "html": "<div class=\"ds-discussion-prose\"><p>Read the <a href=\"/discussions\">latest discussions</a>.</p></div>",
-      "css": ".ds-discussion-prose { font: var(--text-prose, 1.125rem)/1.65 var(--font-prose, sans-serif); max-inline-size: var(--measure-prose, 65ch); text-align: start; overflow-wrap: anywhere; } .ds-discussion-prose p { margin-block: 0 1em; } .ds-discussion-prose a { color: var(--accent, light-dark(#1d4ed8, #93c5fd)); text-decoration: underline; } .ds-discussion-prose a:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; }"
+      "css": ".ds-discussion-prose { font: var(--text-prose, 1.0625rem)/1.55 var(--font-prose, sans-serif); max-inline-size: var(--measure-prose, 65ch); text-align: start; overflow-wrap: anywhere; } .ds-discussion-prose p { margin-block: 0 1em; } .ds-discussion-prose a { color: var(--accent, light-dark(#1d4ed8, #93c5fd)); text-decoration: underline; } .ds-discussion-prose a:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; }"
     },
     {
       "name": "Composer",
       "kind": "custom",
       "refersTo": "composer-box",
-      "description": "The signature component: a calm box that rings as a whole on focus, with compact Format and Insert toggles and a primary send button.",
-      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"3\" aria-label=\"Write a reply\" placeholder=\"Write a reply\"></textarea><div class=\"ds-composer-actions\"><div class=\"ds-composer-tools\"><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Format</button><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Insert</button></div><button class=\"ds-composer-send\" type=\"button\">Post reply</button></div></div>",
-      "css": ".ds-composer { box-sizing: border-box; display: grid; gap: var(--space-2, .5rem); max-inline-size: 40rem; padding: var(--space-2, .5rem); border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-lg, 8px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); } .ds-composer:focus-within { border-color: var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-input { box-sizing: border-box; inline-size: 100%; min-block-size: 44px; field-sizing: content; padding: .25rem .5rem; border: 0; background: transparent; color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(var(--text-prose, 1.125rem), var(--text-field-min, 0px))/1.65 var(--font-prose, sans-serif); resize: vertical; } .ds-composer-input:focus-visible { outline: none; } .ds-composer-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2, .5rem); } .ds-composer-tools { display: flex; gap: var(--space-1, .25rem); } .ds-composer-tool { box-sizing: border-box; display: inline-flex; align-items: center; min-block-size: 2rem; padding: var(--space-1, .25rem) var(--space-2, .5rem); border: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); border-radius: var(--radius-sm, 4px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 400 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; } .ds-composer-tool:hover { background: var(--surface-sunken, light-dark(#eef2f6, #263445)); } .ds-composer-tool:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-composer-send:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-composer-tool { min-block-size: 44px; } }"
+      "description": "The signature component: a calm box that rings as a whole on focus, with its words as large as they will be once posted, and Format, Insert and Preview as quiet words on one line with the primary send button.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"3\" aria-label=\"Write a reply\" placeholder=\"Write a reply\"></textarea><div class=\"ds-composer-actions\"><div class=\"ds-composer-tools\"><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Format</button><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Insert</button><button class=\"ds-composer-tool\" type=\"button\" aria-pressed=\"false\">Preview</button></div><button class=\"ds-composer-send\" type=\"button\">Post reply</button></div></div>",
+      "css": ".ds-composer { box-sizing: border-box; display: grid; max-inline-size: 48.75rem; overflow: clip; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-lg, 8px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); } .ds-composer:focus-within { border-color: var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-input { box-sizing: border-box; inline-size: 100%; min-block-size: 44px; field-sizing: content; padding: 1rem; border: 0; background: transparent; color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(var(--text-prose, 1.0625rem), var(--text-field-min, 0px))/1.5 var(--font-prose, sans-serif); resize: vertical; } .ds-composer-input:focus-visible { outline: none; } .ds-composer-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2, .5rem); padding: 4px 8px; border-block-start: 1px solid var(--border-soft, light-dark(#e2e8f0, #334155)); background: var(--surface-soft, light-dark(#f8fafc, #182234)); } .ds-composer-tools { display: flex; gap: var(--space-1, .25rem); } .ds-composer-tool { box-sizing: border-box; display: inline-flex; align-items: center; min-block-size: 44px; padding: 0 var(--space-2, .5rem); border: 0; border-radius: var(--radius-sm, 4px); background: none; color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 500 .875rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; } .ds-composer-tool:is(:hover, [aria-expanded=\"true\"], [aria-pressed=\"true\"]) { background: var(--brand-subtle, light-dark(#e8efff, #243c60)); color: var(--on-brand-subtle, light-dark(#1e3a8a, #dbeafe)); } .ds-composer-tool:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0 14px; border-radius: var(--radius-md, 6px); font: 600 .9375rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-composer-send:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
     }
   ],
   "narrative": {
     "northStar": "Make reading and participating familiar, clear and accessible.",
-    "overview": "Forum is the built-in presentation of the Community Inbox: durable topics in a three-pane shell of board rail, list and reading column. ADR 0056 made it the default in place of Imladris, and ADR 0057 retired Imladris's remaining typography, marks and build pipeline; the previous guide is kept in `docs/history/DESIGN-imladris.md`. This document governs visual decisions beneath `PRODUCT_DESIGN.md`. It does not change forum behavior, authorization or content.\n\nThe system is deliberately conventional. White and slate surfaces, dark slate text and one blue for action read like the forums and inboxes people already know, so attention goes to the conversation rather than the chrome. Interface text uses the platform's own face; discussion prose uses the reader's own default sans-serif at a larger size within a bounded measure. Density is moderate and adjustable, but never at the cost of legible text or 44px targets.\n\nCharacter comes from precise details rather than ornament: a firm 3px focus outline, explicit field boundaries, tinted subject pills and a composer whose tools stay out of the way until they are wanted. Decorative fantasy stars, textures and photograph backgrounds do not belong behind reading or authentication content.",
+    "overview": "Forum is the built-in presentation of the Community Inbox: durable topics in a three-pane shell of side list, list and reading column. ADR 0056 made it the default in place of Imladris, and ADR 0057 retired Imladris's remaining typography, marks and build pipeline; the previous guide is kept in `docs/history/DESIGN-imladris.md`. This document governs visual decisions beneath `PRODUCT_DESIGN.md`. It does not change forum behavior, authorization or content.\n\nThe system is deliberately conventional. White and slate surfaces, dark slate text and one blue for action read like the forums and inboxes people already know, so attention goes to the conversation rather than the chrome. Interface text uses the platform's own face; discussion prose uses the reader's own default sans-serif at a larger size within a bounded measure. Density is moderate and adjustable, but never at the cost of legible text or of 44px targets by touch. With a mouse a control may be as small as it is drawn, 28 to 40px (ADR 0078), and the links in a topic row's second line take a 24px floor at every width (ADRs 0072, 0077).\n\nCharacter comes from precise details rather than ornament: a firm 3px focus outline, explicit field boundaries, a colored square for each subject and a composer whose tools stay out of the way until they are wanted. Decorative fantasy stars, textures and photograph backgrounds do not belong behind reading or authentication content.",
     "keyCharacteristics": [
       "System interface fonts and relative text sizes",
       "Discussion prose in the reader's default sans-serif",
@@ -557,12 +566,12 @@
       },
       {
         "name": "The Three-Pane Rule",
-        "body": "Boards, Inbox and Messages keep their routes and their three panes. At 860px and below the rail becomes a drawer; it is never removed.",
+        "body": "Keep the board list, local list and reading pane available on their existing routes. Give the board list a temporary drawer before asking a member to read in a narrow column. Measure the bounded space at the current text size. When the remaining panes cannot fit, show one with a way back to the list. Keep the member's saved sidebar choice.",
         "section": "layout"
       },
       {
         "name": "The Short-Viewport Rule",
-        "body": "On viewports 480px tall or less, nothing sticks: the header and the reply dock scroll with the page. Only the Inbox's selection bar and its messages stay, at the top.",
+        "body": "On viewports 480px tall or less, nothing sticks: the header and the reply box scroll with the page. Only the Inbox's selection bar and its messages stay, at the top, because they answer what the member just did.",
         "section": "layout"
       },
       {
@@ -582,7 +591,7 @@
       },
       {
         "name": "The One-Edge Rule",
-        "body": "A colored bar on a single edge means selection, quotation or caution: the 3px underline of the active top-bar surface, the 2px start edge of the selected rail row, the 3px field-slate bar beside blockquotes and the 3px amber bar beside cautionary notices. Do not add one for decoration.",
+        "body": "A colored bar on a single edge means selection, quotation or caution: the 2px underline of the active top-bar surface, the 3px field-slate bar beside blockquotes and the 3px amber bar beside cautionary notices. Do not add one for decoration.",
         "section": "shapes"
       }
     ],
@@ -591,7 +600,7 @@
       "Do honor browser sizing, reduced motion and forced colors.",
       "Do use semantic tokens and familiar action labels.",
       "Do write labels in sentence case at the source, using `label_text()` for stored values.",
-      "Do give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels, except inside a topic row, whose board and subject links take the 24px floor.",
+      "Do give every control a 44px target by touch, except the links inside a topic row's second line, which take the 24px floor (ADRs 0072, 0077). With a mouse draw it 28 to 36px high and leave 44px to the tools on a page's line (ADR 0078).",
       "Do keep posts, rows and the composer flat at rest, and let menus, popovers, drawers and dialogs carry the shadow.",
       "Do confirm destructive actions in place, with a danger button and a plain way back.",
       "Do add or change a color in `resources/forum/tokens.css` for light, explicit dark and system dark together."
@@ -605,7 +614,7 @@
       "Don't restyle focus inside a cascade layer: the Forum theme's unlayered `:focus-visible` rule (in `theme.css`) overrides any outline set in the `application` layer.",
       "Don't stroke, redraw or hand-draw icons, or type a character in an icon's place.",
       "Don't put decorative stars, textures or photograph backgrounds behind reading or authentication content.",
-      "Don't let the header or the reply dock stick on viewports 480px tall or less.",
+      "Don't let the header or the reply box stick on viewports 480px tall or less.",
       "Don't edit generated CSS in `public/assets/`; edit `resources/forum/` and rebuild.",
       "Don't add inline styles or scripts; the strict Content Security Policy blocks them."
     ]

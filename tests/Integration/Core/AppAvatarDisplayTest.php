@@ -95,6 +95,9 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertStatus(200, $thread);
         $this->assertSeeText($thread, 'Anonymous');
         $this->assertDontSeeText($thread, '/media/9002');
+        // Empty seed, never the author's. The public appearance is identical
+        // for a masked poster with or without an uploaded avatar.
+        self::assertStringContainsString('class="monogram ' . monogram_class('') . '" aria-hidden="true">AN</span>', $thread->body());
 
         $this->assertDontSeeText($this->get('/c/' . $board['slug']), '/media/9002');
 
@@ -110,7 +113,7 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertDontSeeText($preview, '/media/9002');
     }
 
-    public function test_board_and_inbox_rows_show_the_starter_and_discovery_rows_show_the_subject(): void
+    public function test_rows_name_the_starter_in_words_and_draw_no_picture(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'avatar-rows']);
         $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
@@ -124,23 +127,28 @@ final class AppAvatarDisplayTest extends TestCase
         (new ThreadUserRepository($this->db))->setStar((int) $bob['id'], (int) $t['thread_id'], true);
         $this->actingAs($bob);
 
-        $pages = [
-            'board' => ['/c/' . $board['slug'], []],
-            'inbox' => ['/inbox', ['scope' => 'starred', 'order' => 'active']],
-        ];
-        foreach ($pages as $surface => [$path, $query]) {
-            $res = $this->get($path, $query);
-            $this->assertStatus(200, $res);
-            $rows = $this->xpath($res)->query('//li[contains(concat(" ", @class, " "), " thread-row ")]/' . self::avatar('/media/9003'));
-            self::assertSame(1, $rows->length, "The {$surface} row draws the starter's avatar.");
-        }
+        $threadRow = '//li[contains(concat(" ", @class, " "), " thread-row ")]';
+        $inbox = $this->get('/inbox', ['scope' => 'starred', 'order' => 'active']);
+        $this->assertStatus(200, $inbox);
+        // Every list leads with its titles and names the starter in words (ADR 0078).
+        $xp = $this->xpath($inbox);
+        self::assertStringContainsString('row_alice', $xp->query($threadRow . '//*[contains(concat(" ", @class, " "), " row-who ")]')->item(0)?->textContent ?? '');
+        self::assertSame(0, $xp->query($threadRow . '//' . self::avatar('/media/9003'))->length);
 
-        foreach (['/tags/avatar-rows', '/discussions'] as $path) {
+        $res = $this->get('/c/' . $board['slug']);
+        $this->assertStatus(200, $res);
+        $xp = $this->xpath($res);
+        self::assertSame(1, $xp->query($threadRow . '//a[@href="/tags/avatar-rows"]')->length);
+        self::assertSame(0, $xp->query($threadRow . '//' . self::avatar('/media/9003'))->length);
+
+        // A tag's own list leaves that tag out of its rows (ADR 0078).
+        foreach (['/tags/avatar-rows' => 0, '/discussions' => 1] as $path => $named) {
             $res = $this->get($path);
             $this->assertStatus(200, $res);
             $xp = $this->xpath($res);
             $row = '//li[@data-discussion-id="' . $t['thread_id'] . '"]';
-            self::assertSame(1, $xp->query($row . '//a[@href="/tags/avatar-rows"]')->length);
+            self::assertSame(1, $xp->query($row)->length, $path);
+            self::assertSame($named, $xp->query($row . '//a[@href="/tags/avatar-rows"]')->length, $path);
             self::assertSame(0, $xp->query($row . '//' . self::avatar('/media/9003'))->length);
         }
 
@@ -175,8 +183,8 @@ final class AppAvatarDisplayTest extends TestCase
         $this->actingAs($bob);
 
         $xp = $this->xpath($this->get('/'));
-        self::assertSame(1, $xp->query('//section[@data-presence and @data-presence-avatars="1"]')->length);
-        self::assertSame(1, $xp->query('//li[@data-presence-row="rail_alice"]//span[@class="avatar-wrap"]/' . self::avatar('/media/9005'))->length);
+        self::assertSame(1, $xp->query('//nav[@id="sidebar-nav"]//a[@data-presence and @data-presence-avatars="1"]')->length);
+        self::assertSame(1, $xp->query('//a[@data-presence]//span[@data-presence-face="rail_alice"]/' . self::avatar('/media/9005'))->length);
 
         $poll = $this->get('/presence');
         $this->assertStatus(200, $poll);
@@ -184,12 +192,12 @@ final class AppAvatarDisplayTest extends TestCase
         self::assertSame('/media/9005', $members['rail_alice']['avatar_path'], 'The poller rebuilds a row from this payload.');
         self::assertNull($members['rail_bob']['avatar_path']);
 
-        // Avatars off: the rail draws bare dots, and says so to the poller.
+        // Avatars off: the rail keeps its count, draws no face, and says so to the poller.
         $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
         $xp = $this->xpath($this->get('/'));
-        self::assertSame(1, $xp->query('//section[@data-presence and @data-presence-avatars="0"]')->length);
-        self::assertSame(0, $xp->query('//section[@data-presence]//img')->length);
-        self::assertSame(1, $xp->query('//li[@data-presence-row="rail_alice"]//span[contains(@class, "presence-dot-bare")]')->length);
+        self::assertSame(1, $xp->query('//a[@data-presence and @data-presence-avatars="0"]')->length);
+        self::assertSame(0, $xp->query('//a[@data-presence]//img | //a[@data-presence]//*[@data-presence-face]')->length);
+        self::assertSame('2 online', trim($xp->evaluate('string(//a[@data-presence]/span[@data-presence-words])')));
     }
 
     public function test_show_avatars_off_hides_uploaded_avatars_where_it_hid_monograms(): void

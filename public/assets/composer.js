@@ -326,7 +326,8 @@
         'plus': {16: [['M8 2c.28 0 .5.22.5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5c0-.28.22-.5.5-.5']], 20: [['M10 2.5c.28 0 .5.22.5.5v6.5H17a.5.5 0 0 1 0 1h-6.5V17a.5.5 0 0 1-1 0v-6.5H3a.5.5 0 0 1 0-1h6.5V3c0-.28.22-.5.5-.5']]},
         'x': {16: [['m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z']], 20: [['m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z']]},
         'eye': {16: [['M2.98 8.62a.5.5 0 0 1-.6.36c-.44-.11-.36-.6-.36-.6l.01-.07.05-.14q.06-.2.2-.5c.18-.4.47-.95.92-1.49C4.1 5.08 5.6 4 8 4s3.9 1.09 4.8 2.18a7 7 0 0 1 1.18 2.17v.02a.5.5 0 0 1-.96.26L13 8.6a3 3 0 0 0-.2-.52 6 6 0 0 0-.78-1.26A5 5 0 0 0 8 5c-2.04 0-3.29.91-4.03 1.82A6 6 0 0 0 3 8.6zM8 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 9.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0']], 20: [['M3.26 11.6A7 7 0 0 1 10 6c3.2 0 6.06 2.33 6.74 5.6a.5.5 0 0 0 .98-.2A8 8 0 0 0 10 5a8 8 0 0 0-7.72 6.4.5.5 0 0 0 .98.2M10 8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7m-2.5 3.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0']]},
-        'chevron-down': {16: [['M3.15 5.65c.2-.2.5-.2.7 0L8 9.79l4.15-4.14a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7']], 20: [['M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0']]}
+        'chevron-down': {16: [['M3.15 5.65c.2-.2.5-.2.7 0L8 9.79l4.15-4.14a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7']], 20: [['M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0']]},
+        'search': {16: [['M11.02 11.73a5.5 5.5 0 1 1 .7-.7l3.13 3.12a.5.5 0 0 1-.7.7zM12 7.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0']], 20: [['M13.73 14.44a6.5 6.5 0 1 1 .7-.7l3.42 3.4a.5.5 0 0 1-.63.77l-.07-.06zm-.71-.71A5.5 5.5 0 0 0 15 9.5a5.5 5.5 0 1 0-1.98 4.23']]}
     };
     // END GENERATED ICONS
 
@@ -706,7 +707,13 @@
             // screen: the writing view when it is up, otherwise the sticky
             // header, which an in-page reply sits under. A menu opens upward
             // unless it would not fit there and more room lies below, as under
-            // the writing view's header; the page layout's tools open downward.
+            // the writing view's header. On a writing page prefer downward,
+            // unless opening upward reveals at least one more complete row.
+            var cue;
+            function scrollCue() {
+                if (cue) { cue.hidden = !panel.hasAttribute('data-scrollable') || panel.scrollHeight - panel.scrollTop <= panel.clientHeight + 1; }
+            }
+            panel.addEventListener('scroll', scrollCue);
             var observer = window.ResizeObserver ? new ResizeObserver(schedulePlace) : null;
             var placing = 0;
             function place() {
@@ -723,15 +730,44 @@
                 var above = Math.floor(edge.top - top - 8);
                 var below = Math.floor(bottom - edge.bottom - 8);
                 var frame = getComputedStyle(panel);
+                // Enlarged type can make Format wider than the space after
+                // its button. Keep the menu over the editor on either side.
+                var pageMenu = frame.position === 'absolute' && form.dataset.writingLayout === 'page';
+                panel.removeAttribute('data-scrollable');
+                if (pageMenu) {
+                    var column = form.querySelector('.composer-box').getBoundingClientRect();
+                    var right = Math.min(column.right, document.documentElement.clientWidth);
+                    var left = Math.max(0, column.left);
+                    panel.style.setProperty('--tool-room', Math.floor(right - left) + 'px');
+                }
                 var borderTop = parseFloat(frame.borderTopWidth) || 0;
                 var border = borderTop + (parseFloat(frame.borderBottomWidth) || 0);
                 var height = panel.scrollHeight + border;
                 panel.style.setProperty('--composer-tool-panel-bottom', Math.max(0, window.innerHeight - edge.top) + 'px');
                 panel.style.setProperty('--composer-tool-panel-top', Math.max(0, edge.bottom) + 'px');
                 panel.toggleAttribute('data-opens-below', height > above && below > above);
+                panel.toggleAttribute('data-opens-above', pageMenu && height > below && above - below >= panel.firstElementChild.offsetHeight);
                 var opensBelow = panel.getBoundingClientRect().top >= edge.bottom - 1;
                 var room = Math.max(44, opensBelow ? below : above);
                 panel.style.setProperty('--composer-tool-panel-space', room + 'px');
+                if (pageMenu) {
+                    if (panel.scrollHeight > panel.clientHeight + 1) {
+                        panel.setAttribute('data-scrollable', '');
+                        if (!cue) {
+                            cue = document.createElement('span');
+                            cue.className = 'composer-tool-scroll-cue';
+                            cue.setAttribute('aria-hidden', 'true');
+                            cue.appendChild(actionIcon('chevron-down'));
+                            panel.appendChild(cue);
+                        }
+                    }
+                    var width = panel.getBoundingClientRect().width;
+                    var offset = frame.direction === 'rtl'
+                        ? Math.max(edge.right - right, Math.min(0, edge.right - left - width))
+                        : Math.max(left - edge.left, Math.min(0, right - edge.left - width));
+                    panel.style.setProperty('--tool-offset', Math.floor(offset) + 'px');
+                }
+                scrollCue();
                 // Repositioning can happen after scrolling. Measure row edges
                 // from the visible panel, so its lower edge stops between rows.
                 if (panel.scrollHeight <= panel.clientHeight + 1) { return; }
@@ -999,10 +1035,9 @@
                 formatToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                 formatToggle.setAttribute('data-tip', isOpen ? 'Hide formatting toolbar' : 'Show formatting toolbar');
             }
-            var stored = storageRead('rb-composer:format-row');
-            // A phone's message box opens with one row of buttons.
-            var phoneDock = form.closest('.thread-dock, .dm-threadpane') && window.matchMedia('(max-width: 860px)').matches;
-            var open = stored === 'open' || (stored !== 'closed' && !phoneDock);
+            // The box opens with one row of buttons. The formatting row joins them
+            // when it is asked for, and stays from then on.
+            var open = storageRead('rb-composer:format-row') === 'open';
             bar.hidden = !open;
             syncFormatToggle(open);
             formatToggle.addEventListener('click', function () {
@@ -1135,11 +1170,19 @@
         var onPhonePage = inPlace();
         var openBeside = open;
         if (onPhonePage) { open = false; }
-        function inPlace() {
-            return phone.matches && (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
+        // The two pages of their own, New topic and Expand, keep room for the
+        // preview, so there it says when it has nothing to show.
+        function dedicated() {
+            return (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
         }
+        function inPlace() { return phone.matches && dedicated(); }
+        function sayEmpty() { message.textContent = open && dedicated() ? 'Nothing to preview yet.' : ''; }
         function settle() {
-            if (inPlace() === onPhonePage) { updateLabel(); return; }
+            if (inPlace() === onPhonePage) {
+                updateLabel();
+                if (open && !activeAdapter().getMarkdown()) { sayEmpty(); }
+                return;
+            }
             onPhonePage = !onPhonePage;
             if (onPhonePage) { openBeside = open; }
             setOpen(!onPhonePage && openBeside, false, true);
@@ -1179,14 +1222,14 @@
             if (canRender() && body) {
                 message.textContent = 'Updating preview…';
                 timer = setTimeout(renderNow, 350);
-            } else { message.textContent = ''; }
+            } else { sayEmpty(); }
         }
         function renderNow(reveal) {
             if (!canRender()) { return; }
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
             var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
-            if (!body) { message.textContent = onPhonePage ? 'Nothing to preview yet.' : ''; return; }
+            if (!body) { sayEmpty(); return; }
             function current() {
                 return seq === requestSeq && canRender()
                     && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
@@ -1211,16 +1254,16 @@
                     if (reveal === true) { feedback.scrollIntoView({ block: 'nearest' }); }
                 });
         }
+        // On a phone's page the preview takes the text's place, so there the
+        // button leads back to it. On a computer the text stays beside the
+        // preview, and the button only puts the preview away.
         function updateLabel() {
-            var tabs = form.querySelector('.writing-modes');
-            var tabBar = tabs && !tabs.hidden;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggle.textContent = open && !tabBar ? 'Write' : 'Preview';
+            toggle.textContent = !open ? 'Preview' : phone.matches ? 'Write' : 'Hide preview';
             toggle.setAttribute('aria-label', toggle.textContent);
             if (form.classList.contains('writing-form')) {
                 toggle.prepend(actionIcon('eye'));
                 form.toggleAttribute('data-writing-preview-open', open);
-                if (tabs) { tabs.querySelector('[data-writing-write]').setAttribute('aria-pressed', String(!open)); }
             }
         }
         function setOpen(nextOpen, persist, fetchOnOpen) {
@@ -1285,6 +1328,7 @@
                 selection = { mode: activeAdapter().isSourceMode(), mark: activeAdapter().rememberSelection() };
             }
         });
+        listenWithCleanup(form, phone, 'change', updateLabel);
         listenWithCleanup(form, form, 'select', rememberEditorSelection);
         listenWithCleanup(form, form, 'retroboards:composer-modechange', function () { selection = null; changed(); });
         listenWithCleanup(form, form, 'input', changed);
@@ -1318,6 +1362,7 @@
     var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
     function draftClearedKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-cleared:'); }
+    function draftDiscardKey(key) { return 'rb-draft:discard:' + key; }
     function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
     function hiddenDraftField(form, control) {
         var hidden = control.closest('[hidden]');
@@ -1435,6 +1480,7 @@
             }
             if (value.cleared === true) { state.cleared = true; }
             if (typeof value.device_write === 'string' && value.device_write.length <= 64) { state.device_write = value.device_write; }
+            if (Number.isSafeInteger(value.device_saved_at) && value.device_saved_at > 0) { state.device_saved_at = value.device_saved_at; }
             return state;
         } catch (e) { return null; }
     }
@@ -1539,6 +1585,11 @@
         var previous = parseDraftState(before.state);
         value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
             ? previous.device_write : draftWriteToken();
+        // Device-only, and tied to the write, not a later account acknowledgement.
+        // Keep the date unknown when an older record has none.
+        if (key.endsWith(':/threads')) {
+            value.device_saved_at = previous && value.device_write === previous.device_write ? previous.device_saved_at : Date.now();
+        }
         if (state.cleared) { value.cleared = true; }
         if (base) { value.account_base = base; }
         // Return exactly what this writer stored. A later read could belong to another tab.
@@ -1551,6 +1602,7 @@
         if (!written) { return; }
         form._rbLastDeviceWrite = written;
         form._rbClearedDoneBeforeWrite = doneBefore;
+        return written;
     }
     function localConfirms(key, snapshot) {
         var records = storedDraft(key);
@@ -1620,7 +1672,9 @@
     }
     function applyDraftSnapshot(form, adapter, state, preserveEarlyEdits) {
         form._rbApplyingDraft = true;
-        if (!preserveEarlyEdits || !form._rbEditedBeforeEnhance) { adapter.setMarkdown(state.body, {silent:true}); }
+        if (Object.hasOwn(state, 'body') && (!preserveEarlyEdits || !form._rbEditedBeforeEnhance)) {
+            adapter.setMarkdown(state.body, {silent:true});
+        }
         applyDraftFields(form, state, preserveEarlyEdits);
         form._rbApplyingDraft = false;
     }
@@ -1696,18 +1750,32 @@
         afterBox.appendChild(panel);
         return panel;
     }
-    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, updateDiscard, collision) {
+    // Restoring a board can remove the Resume parameters before the account
+    // request even starts. Keep the choice for this pair of writes on reload,
+    // including after an interrupted request. No draft text goes into history.
+    function topicResumeChoice(params, saved) {
+        var choice = params.has('draft') ? 'account' : params.get('resume') === 'local' ? 'device' : null;
+        if (!saved.account_base) { return choice; }
+        var review = history.state?.rbReviewTopic;
+        if (!choice) {
+            return review && review.source === saved.account_base && review.write === saved.device_write ? review.choice : null;
+        }
+        review = {source:saved.account_base, write:saved.device_write, choice:choice};
+        try { history.replaceState(Object.assign({}, history.state, {rbReviewTopic:review}), ''); } catch (e) {}
+        return choice;
+    }
+    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, topicChoice, updateDiscard, reviewDevice) {
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
         var who = draftUser(), userId = document.body.dataset.userId;
-        var timer = null, revision = 0, draftId = 0, paused = false, loading = false, baseKnown = false, writing = false;
+        var timer = null, revision = 0, draftId = 0, paused = false, loading = null, baseKnown = false, writing = false;
         var queued = false, alive = true, editedSinceOpen = false;
         var heldDraft = null, discardRequested = false, discardSource = '', discardWrite = null;
         var activeSave = null;
-        var discardKey = 'rb-draft:discard:' + localKey;
+        var discardKey = draftDiscardKey(localKey);
         var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
         var initial = form._rbInitialDraft || draftSnapshot(form, adapter.getMarkdown());
-        var conflictServer = null;
+        var conflictServer = null, hiddenDestination = null, collision = null;
         var acceptedServer = null;
         function acceptServer(server) {
             acceptedServer = server;
@@ -1732,11 +1800,19 @@
         function current() { return draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); }
         function showStatus(text) {
             if (!panel || !alive) { return; }
+            var returnToEditor = panel.classList.contains('is-conflict') && panel.querySelector('button:focus-visible');
             panel.classList.remove('is-conflict'); panel.removeAttribute('aria-label');
             panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
             panel.textContent = text;
             panel.hidden = !!heldDraft || text === '';
             updateDiscard();
+            // As with Undo, the rich editor can replace the document when its
+            // text changes. Wait for that replacement, respecting a new focus.
+            if (returnToEditor) {
+                requestAnimationFrame(function () {
+                    if (alive && document.activeElement === document.body) { (form._rbComposerAdapter || adapter).focus(); }
+                });
+            }
         }
         function request(method, suffix, data, keepalive) {
             var options = { method: method, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
@@ -1786,6 +1862,7 @@
             }
             if (name === 'is_anonymous') { return value ? 'Yes' : 'No'; }
             if (name === 'board_id') {
+                if (hiddenDestination && hiddenDestination.id === value) { return hiddenDestination.name; }
                 var board = draftControl(form, name);
                 var option = board && board.options && Array.prototype.find.call(board.options, function (o) { return o.value === value && !o.disabled; });
                 return option ? option.textContent.trim() : value === '' ? 'Choose a board' : board && board.value === value ? 'This board' : 'Saved board is unavailable; choose another board';
@@ -1833,7 +1910,10 @@
             }
             panel.classList.add('is-conflict');
             panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Draft conflict'); panel.setAttribute('aria-live', 'off'); panel.textContent = '';
-            var message = document.createElement('p'); message.textContent = 'Draft conflict detected.';
+            var message = document.createElement('p');
+            message.textContent = topicChoice
+                ? 'The device copy is open. Choose which draft to keep. Account sync is paused.'
+                : 'Draft conflict detected.';
             message.setAttribute('role', 'status');
             var differences = document.createElement('p'); differences.setAttribute('data-draft-differences', ''); differences.textContent = differenceText;
             panel.appendChild(message); panel.appendChild(differences);
@@ -1860,22 +1940,34 @@
             function choice(label, handler) {
                 var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary btn-small';
                 button.textContent = label; button.addEventListener('click', handler); actions.appendChild(button);
+                return button;
             }
-            choice('Keep device copy', function () { paused = true; conflictServer = null; showStatus('Account sync paused.'); });
-            choice('Use account copy', function () {
-                var selected = conflictServer || server;
-                var latest = serverDraftState(selected);
-                applyDraftSnapshot(form, form._rbComposerAdapter || adapter, latest);
-                acceptServer(selected);
-                writeFormDraft(form,localKey,current(),form._rbDraftBase,null,true);
-                if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
-                paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('');
-            });
+            var keep = choice('Keep device copy', function () { paused = true; conflictServer = null; showStatus('Account sync paused.'); });
+            if (topicChoice === 'device' && !hiddenDestination) { keep.classList.replace('btn-secondary', 'btn-primary'); }
+            if (hiddenDestination && hiddenDestination.id === remote.fields.board_id) {
+                // The ordinary picker must never list a hidden board. Resume
+                // through the server so it rechecks access and fixes the board.
+                var resume = document.createElement('a');
+                resume.className = 'btn btn-primary btn-small'; resume.textContent = 'Resume account draft';
+                resume.href = '/compose?draft=' + server.id;
+                actions.appendChild(resume);
+            } else {
+                var use = choice('Use account copy', function () {
+                    var selected = conflictServer || server;
+                    var latest = serverDraftState(selected);
+                    applyDraftSnapshot(form, form._rbComposerAdapter || adapter, latest);
+                    acceptServer(selected);
+                    writeFormDraft(form,localKey,current(),form._rbDraftBase,null,true);
+                    if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
+                    paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('');
+                });
+                if (topicChoice === 'account') { use.classList.replace('btn-secondary', 'btn-primary'); }
+            }
             choice('Overwrite account copy', function () {
                 paused = false; conflictServer = null; queued = false;
                 if (timer) { clearTimeout(timer); timer = null; }
                 saveWithRevision(current());
-            });
+            }).classList.add('compose-draft-discard');
             panel.appendChild(actions);
         }
         function requestDiscard(id, version, keepalive) {
@@ -1999,12 +2091,37 @@
             if (timer) { clearTimeout(timer); }
             timer = setTimeout(saveCurrent, 800);
         }
-        function reconcile(server) {
+        async function reconcile(server) {
             var remote = serverDraftState(server);
             var source = serverDraftSource(server);
             var prefilledOnly = !localAtOpen && form.querySelector('[data-compose-prefilled-tag]')
                 && !initial.body && !initial.fields.title && !initial.fields.is_anonymous;
             var rejected = !!form.closest('[data-compose-rejected]');
+            var other = draftForOtherBoard(form, remote);
+            var unavailable = false;
+            if (other && unlistedDraftBoard(form, other)) {
+                // Another device may have saved a directly visited board since
+                // the page was rendered. The picker alone cannot tell us if it
+                // is still writable. Recheck the live fields after the lookup.
+                var name = await lookupDraftBoard(form, other);
+                if (!alive) { return; }
+                unavailable = name === null;
+                if (name) { hiddenDestination = {id:other, name:name}; }
+            }
+            if (!localAtOpen && other) {
+                // A second device can save after the HTML was rendered. The
+                // native fields were live even before our listeners existed.
+                // Never navigate away from a dirty form or make it inert.
+                if (editedSinceOpen || form._rbEditedBeforeEnhance || Object.keys(touchedFields).length
+                    || draftHasContent(initial) && !prefilledOnly || !form._rbDraftController.canLeave()) { renderConflict(server); return; }
+                if (!unavailable) { askOnOwnForm(form); return; }
+            }
+            // Ordinary offline edits can sync against their last known revision.
+            // Explicit Resume asks to review a copy. A shared base alone cannot
+            // authorize replacing the other one, even on a reload.
+            if (topicChoice && localAtOpen && localAtOpen.account_base === source && !sameFormState(localAtOpen, remote)) {
+                renderConflict(server); return;
+            }
             var sharedBase = !!(localAtOpen && localAtOpen.version === 1
                 && (localAtOpen.account_base === source || sameFormState(localAtOpen, remote)));
             if (!localAtOpen && !rejected && (!draftHasContent(initial) || prefilledOnly || nativeSource === source)) {
@@ -2013,7 +2130,9 @@
                 var restore = {body:remote.body, fields:Object.assign({}, remote.fields)};
                 if (context === '/threads' && !('board_id' in restore.fields)) { restore.fields.board_id = ''; }
                 Object.keys(touchedFields).forEach(function (name) { delete restore.fields[name]; });
-                if (touchedFields.body || form._rbEditedBeforeEnhance) { restore.body = current().body; }
+                // Loading the same words back into a live editor would still
+                // reset its undo history and the selection under the cursor.
+                if (touchedFields.body || form._rbEditedBeforeEnhance) { delete restore.body; }
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, restore);
                 sharedBase = true;
             } else if (!rejected && localAtOpen && localAtOpen.version === 0 && sameDraftBody(localAtOpen.body, remote.body)) {
@@ -2034,28 +2153,61 @@
             var records = storedDraft(localKey), onDevice = decodeLocalDraft(records);
             if (!onDevice || !form._rbLastDeviceWrite || sameLocalRecords(records,form._rbLastDeviceWrite)) {
                 if (!onDevice || sameDraftState(onDevice,local) || (localAtOpen && sameDraftState(onDevice,localAtOpen,true))) {
-                    writeFormDraft(form,localKey,local,source,records,false);
+                    var written = writeFormDraft(form,localKey,local,source,records,false);
+                    if (collision && !onDevice && !editedSinceOpen) { collision.hydrated(records, written); }
                 }
             }
             if (!sameDraftState(local, remote) && (editedSinceOpen || sharedBase && localAtOpen && !sameFormState(localAtOpen, remote))) { queued = true; }
             showStatus('');
         }
+        function completedSubmission(server) {
+            var pending = pendingDraftSubmits();
+            return pending.some(function (item) {
+                if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
+                    || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
+                var sourceMatches = item.draft_source === serverDraftSource(server);
+                var keyMatches = server.metadata && item.submission === server.metadata.submission;
+                if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
+                // A successor's receipt says nothing about an earlier draft.
+                // Equal words and a reused key alone cannot identify a row.
+                if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
+                    || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
+                var write = item.pending_write;
+                return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
+                    && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
+            });
+        }
         function loadAccount() {
             if (loading || writing || !alive) { return; }
-            loading = true; baseKnown = false; updateDiscard();
-            request('GET', '').then(function (r) {
+            // Undo can put a new generation in the account while the check
+            // following Discard is still in flight. Only the current request
+            // may update the recovery choices, status or autosave base.
+            var lookup = request('GET', '');
+            loading = lookup; baseKnown = false; updateDiscard();
+            lookup.then(function (r) {
                 if (!r.ok) { throw new Error('Draft lookup failed.'); }
                 return r.json();
             }).then(function (j) {
-                if (!alive && !discardRequested) { return; }
+                if (loading !== lookup || !alive && !discardRequested) { return; }
                 if (!j || !Object.hasOwn(j, 'draft') || draftUser() !== who || String(j.user_id) !== userId
                     || j.context_key !== apiKey || (j.draft !== null && !validServer(j.draft))) {
                     throw new Error('Draft lookup returned a different context.');
                 }
                 var server = j.draft;
+                collision = reviewDevice();
                 baseKnown = true;
                 revision = server ? Number(server.revision) : 0;
                 draftId = server ? String(server.id) : 0;
+                // A discard or post can precede the first save acknowledgement.
+                // Match the authenticated row before asking about its board.
+                var discarded = server && recoveringDiscard(server);
+                if (discarded || server && !heldDraft && completedSubmission(server)) {
+                    if (collision) { collision.check(null); }
+                    acceptServer(server); discardSource = serverDraftSource(server);
+                    discardRequested = true;
+                    if (!discarded) { queued = draftHasContent(current()); }
+                    return;
+                }
                 if (collision && collision.check(server)) { return; }
                 if (!server) {
                     acceptServer(null);
@@ -2076,33 +2228,15 @@
                     }
                     showStatus(''); return;
                 }
-                if (recoveringDiscard(server)) { acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; return; }
                 if (heldDraft) {
                     if ((localAtOpen && localAtOpen.account_base === serverDraftSource(server) || nativeSource === serverDraftSource(server))
                         && sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
                     else { renderConflict(server); }
                     return;
                 }
-                var pending = pendingDraftSubmits();
-                if (pending.some(function (item) {
-                    if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
-                        || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
-                    var sourceMatches = item.draft_source === serverDraftSource(server);
-                    var keyMatches = server.metadata && item.submission === server.metadata.submission;
-                    if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
-                    // A successor's receipt says nothing about an earlier draft.
-                    // Equal words and a reused key alone cannot identify a row.
-                    if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
-                        || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
-                    var write = item.pending_write;
-                    return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
-                        && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
-                })) {
-                    // Delete the exact late write before any later edits are saved.
-                    acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; queued = draftHasContent(current()); return;
-                }
-                reconcile(server);
+                return reconcile(server);
             }).catch(function () {
+                if (loading !== lookup) { return; }
                 baseKnown = false;
                 showStatus('Account drafts unavailable.');
                 if (panel && alive) {
@@ -2110,8 +2244,12 @@
                     retry.type = 'button'; retry.className = 'linkbtn'; retry.textContent = 'Retry account check';
                     retry.addEventListener('click', loadAccount); panel.append(' ',retry);
                 }
-            }).then(function () { loading = false; finishWrite(); });
+            }).then(function () {
+                if (loading !== lookup) { return; }
+                loading = null; finishWrite();
+            });
         }
+        function refreshAccount() { loading = null; loadAccount(); }
         loadAccount();
         function suspend() {
             queued = false;
@@ -2120,9 +2258,9 @@
         addCleanup(form, function () { alive = false; if (timer) { clearTimeout(timer); } });
         return {
             input: scheduleSave,
-            checking: function () { return loading; },
+            checking: function () { return !!loading; },
             known: function () { return baseKnown; },
-            retryLookup: loadAccount,
+            retryLookup: refreshAccount,
             storageChanged: function () {
                 if (!acceptedServer) { return; }
                 var observed = readLocalDraft(localKey), source = serverDraftSource(acceptedServer);
@@ -2142,9 +2280,10 @@
             resetAfterCollision: function () {
                 localAtOpen = readLocalDraft(localKey);
                 initial = current(); nativeSource = ''; touchedFields = {};
-                acceptServer(null); conflictServer = null; paused = false; queued = false; editedSinceOpen = false;
+                acceptServer(null); conflictServer = null; paused = false; queued = false;
+                editedSinceOpen = !localAtOpen && !!form._rbReviewDeviceBoard && draftHasContent(initial);
                 if (timer) { clearTimeout(timer); timer = null; }
-                loadAccount();
+                refreshAccount();
             },
             prepareSubmission: function () {
                 // Acknowledging a row does not make later edits that row's
@@ -2159,7 +2298,9 @@
             suspend: suspend,
             holdDiscard: function (snapshot) {
                 heldDraft = snapshot;
-                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || nativeSource || '';
+                // Resume may have opened the device text over the server prefill.
+                // Discard applies to that text, not the unchosen account row.
+                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || (!topicChoice && nativeSource) || '';
                 discardWrite = activeSave ? {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision,
                     fingerprint:snapshotFingerprint(context,activeSave.state)} : null;
                 suspend();
@@ -2279,79 +2420,250 @@
     }
     var draftMessages = {checking:'Checking draft…', account:'Saved to your account', device:'Saved on this device',
         unsaved:'Unsaved in this tab', discarded:'Draft discarded', empty:''};
-    function fixedDraftGate(form, key, resolved, retryLookup) {
-        var board = form.dataset.composeFixedBoard;
+    // New opens the form for the board it was pressed in, and another board can
+    // be chosen there. An unfinished topic for a different board never takes the
+    // form's place: the board's own form asks about it (fixedDraftGate). A topic
+    // that was saved without a board, or for one no longer writable, still
+    // opens and asks for a board: the board's own form could only discard it.
+    function unchangedNamedBoard(form) {
+        // Choosing a board while drafts load sets the new topic's destination.
+        // It does not authorize merging a draft from either board.
+        var selected = form.elements.board_id.selectedOptions[0];
+        return selected && selected.defaultSelected ? selected.value : null;
+    }
+    function draftForOtherBoard(form, state) {
+        var id = form.dataset.composeNamedBoard && draftHasContent(state) && state.fields.board_id;
+        return id && id !== unchangedNamedBoard(form) && /^[1-9]\d{0,18}$/.test(id) ? id : '';
+    }
+    function unlistedDraftBoard(form, id) {
+        return !Array.prototype.some.call(form.elements.board_id.options, function (option) {
+            return option.value === id && !option.disabled;
+        });
+    }
+    // Only an explicit, same-member negative result permits recovery in the
+    // picker with no destination. A failed check cannot authorize a merge.
+    async function lookupDraftBoard(form, id) {
+        try {
+            var r = await composerFetch(form, '/compose?draft_destination=' + encodeURIComponent(id), {
+                credentials:'same-origin', headers:{Accept:'application/json'}
+            });
+            var answer = await r.json();
+            if (!answer || String(answer.user_id) !== document.body.dataset.userId) { return; }
+            if (r.status === 404 && answer.board === null) { return null; }
+            if (r.ok && answer.board && String(answer.board.id) === id && typeof answer.board.name === 'string' && answer.board.name) {
+                return answer.board.name;
+            }
+        } catch (e) {}
+    }
+    function lockDraftForm(form, locked) {
+        form.inert = locked;
+        // The sidebar buttons belong to this form but sit outside its inert subtree.
+        Array.from(form.elements).forEach(function (control) {
+            if (!control.hasAttribute('data-compose-board-picker')) { return; }
+            control.disabled = locked;
+            var note = control.querySelector('.board-rail-note');
+            if (note) { note.textContent = locked ? 'Posting paused' : 'posting here'; }
+        });
+    }
+    function askOnOwnForm(form) {
+        var url = new URL(location.href);
+        form._rbLeaving = true;
+        lockDraftForm(form, true);
+        url.searchParams.set('board', form.closest('[data-compose]').getAttribute('data-compose-selected-board'));
+        url.searchParams.set('origin', 'board');
+        location.replace(url.href);
+    }
+    // Show the first differing passage even if the two introductions are long
+    // and identical. Call only with drafts whose destinations were verified.
+    function draftPassage(body, otherBody, limit) {
+        function words(text) { return Array.from(text.trim().replace(/\s+/g, ' ')); }
+        var text = words(body), other = words(otherBody);
+        var i = 0;
+        if (!sameDraftBody(body, otherBody)) {
+            while (i < text.length && text[i] === other[i]) { i++; }
+            if (i === text.length && i === other.length) { i = 0; }
+        }
+        var start = Math.max(0, i - 28);
+        var space = text.indexOf(' ', start);
+        if (start && space >= start && space < i - 6) { start = space + 1; }
+        var end = start + (limit || 110);
+        if (end < text.length) {
+            var boundary = text.lastIndexOf(' ', end);
+            if (boundary > Math.max(i, end - 16)) { end = boundary; }
+        }
+        return (start ? '… ' : '') + text.slice(start, end).join('') + (text.length > end ? '…' : '');
+    }
+    function draftSavedTime(value) {
+        if (!value) { return null; }
+        var saved = new Date(typeof value === 'string' ? value.replace(' ', 'T') + 'Z' : value);
+        if (!Number.isFinite(saved.getTime())) { return null; }
+        var time = document.createElement('time');
+        time.dateTime = saved.toISOString();
+        time.title = saved.toLocaleString();
+        time.textContent = 'Saved ' + saved.toLocaleString(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+        return time;
+    }
+    function fixedDraftGate(form, key, resolved, retryLookup, restoredAccount) {
+        // If the native writer was already used, ask about the device copy
+        // here. Navigating to a separate fixed-board page would lose the edits.
+        var checkingNotice = form.dataset.composeNamedBoard && !form._rbReviewDeviceBoard && form.dataset.crossBoardBlocked === '1';
+        if (!form.dataset.composeFixedBoard && !form._rbReviewDeviceBoard && !checkingNotice) { return null; }
+        var board = form.dataset.composeFixedBoard || unchangedNamedBoard(form);
         var surface = form.closest('[data-compose]');
         var slot = surface && surface.querySelector('[data-compose-cross-board-slot]');
-        if (!board || !slot) { return null; }
+        if (!slot) { return null; }
         var native = surface.querySelector('[data-compose-cross-board-draft]');
         var fieldset = form.closest('[data-compose-draft-gate]');
         var labels = Object.create(null);
         try { Object.assign(labels, JSON.parse(form.dataset.composeEligibleBoards || '{}')); } catch (e) {}
+        if (form._rbReviewDeviceBoard) {
+            Array.from(form.elements.board_id.options).forEach(function (option) {
+                if (!option.disabled) { labels[option.value] = option.textContent; }
+            });
+        }
         var lookedUp = new Set();
         function lookupBoard(id) {
             if (labels[id] || lookedUp.has(id) || !/^[1-9]\d{0,18}$/.test(id)) { return; }
             lookedUp.add(id);
-            composerFetch(form, '/compose?draft_destination=' + encodeURIComponent(id), {
-                credentials:'same-origin', headers:{Accept:'application/json'}
-            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (answer) {
-                if (!form._rbComposerDestroyed && answer && String(answer.user_id) === document.body.dataset.userId
-                    && answer.board && String(answer.board.id) === id && typeof answer.board.name === 'string' && answer.board.name) {
-                    labels[id] = answer.board.name; draw();
-                }
-            }).catch(function () {});
+            lookupDraftBoard(form, id).then(function (name) {
+                if (!form._rbComposerDestroyed && name) { labels[id] = name; draw(); }
+            });
         }
         var server = null, accountKnown = !serverDraftsEnabled(), busy = false;
         var localRecords = null, local = null, undo = null, undoTimer = null, note = '';
         function foreign(state) { return draftHasContent(state) && state.fields.board_id !== board; }
-        function remoteForeign() { return server && foreign(serverDraftState(server)); }
-        function blocked() { return !!(local || remoteForeign() || !accountKnown && native || busy); }
+        function blocked() { return !!(local || server || !accountKnown && native || busy); }
         function textNode(tag, value) { var node = document.createElement(tag); node.textContent = value; return node; }
         function action(label, handler) {
             var el = textNode('button', label); el.type = 'button'; el.className = 'btn btn-secondary btn-small';
             el.addEventListener('click', handler); return el;
         }
-        function link(label, href) { var el = textNode('a', label); el.className = 'btn btn-secondary btn-small'; el.href = href; return el; }
-        function readLocal() {
-            localRecords = storedDraft(key);
+        function link(label, href, primary) {
+            var el = textNode('a', label);
+            el.className = primary ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small';
+            el.href = href; return el;
+        }
+        function readLocal(records) {
+            localRecords = records || storedDraft(key);
             var state = decodeLocalDraft(localRecords);
             local = foreign(state) ? state : null;
         }
         function clearUndo() { clearTimeout(undoTimer); undoTimer = null; undo = null; }
+        function tagSummary(ids) {
+            if (!ids) { return 'Tags not saved'; }
+            if (!ids.length) { return 'No tags'; }
+            var names = ids.slice(0, 5).map(function (id) {
+                var input = form.querySelector('[name="tag_ids[]"][value="' + id + '"]');
+                return input && input.closest('[data-tag-name]')?.dataset.tagName;
+            });
+            return ids.length + (ids.length === 1 ? ' tag' : ' tags') + (names.every(Boolean) ? ' · ' + names.join(', ') : '');
+        }
+        function choices(actions) {
+            var account = server && serverDraftState(server);
+            var both = local && account;
+            var compare = both && labels[local.fields.board_id] && labels[account.fields.board_id];
+            var match = compare && local.version === 1 && local.body === account.body && sameDraftState(local, account);
+            var heading = textNode('strong', both && compare ? 'Choose a draft to resume'
+                : both ? 'Review your unfinished drafts' : 'You have an unfinished topic');
+            heading.className = 'compose-recovery-title';
+            slot.appendChild(heading);
+            var shared;
+            if (match) {
+                // Share only the presentation. Each copy keeps its own source,
+                // timestamp and explicit recovery path, even for identical text.
+                slot.appendChild(textNode('p', 'Both copies have the same text and topic settings.'));
+                shared = document.createElement('div');
+                shared.id = 'compose-draft-shared';
+                shared.className = 'compose-draft-summary compose-draft-shared';
+                var topic = document.createElement('p');
+                topic.append(textNode('strong', local.fields.title || 'New topic'), ' in #' + labels[local.fields.board_id]);
+                shared.appendChild(topic);
+                var passage = draftPassage(local.body, '', 76);
+                if (passage) { shared.appendChild(textNode('p', passage)); }
+                slot.appendChild(shared);
+            } else if (compare && local.body !== account.body && local.body.trim().replace(/\s+/g, ' ') === account.body.trim().replace(/\s+/g, ' ')) {
+                slot.appendChild(textNode('p', 'The spacing or line breaks differ.'));
+            }
+            if (compare && JSON.stringify(local.fields.tag_ids) !== JSON.stringify(account.fields.tag_ids)) {
+                slot.appendChild(textNode('p', 'The selected tags differ.'));
+            }
+
+            function describe(state, origin, href, savedAt, other) {
+                var id = state.fields.board_id;
+                if (id) { lookupBoard(id); }
+                var known = id && labels[id];
+                var label = known ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
+                var row = document.createElement('div'), summary = document.createElement('div');
+                row.className = 'compose-draft-choice';
+                summary.id = 'compose-draft-' + origin.toLowerCase();
+                summary.className = 'compose-draft-summary';
+                var name = shared ? textNode('strong', origin + ' draft') : textNode('p', origin + ' draft for ' + label + '.');
+                summary.appendChild(name);
+                // No title, timing, excerpt, settings or comparison until the
+                // destination check succeeds for the signed-in member.
+                if (known) {
+                    if (!shared && state.fields.title) { name.append(' ', textNode('strong', state.fields.title)); }
+                    var time = draftSavedTime(savedAt);
+                    if (time) { summary.appendChild(time); }
+                    var settings = [];
+                    if (compare && JSON.stringify(state.fields.tag_ids) !== JSON.stringify(other.fields.tag_ids)) {
+                        settings.push(tagSummary(state.fields.tag_ids));
+                    }
+                    if (compare && state.fields.is_anonymous !== other.fields.is_anonymous) {
+                        settings.push(state.fields.is_anonymous === undefined ? 'Identity not saved' : state.fields.is_anonymous ? 'Anonymous' : 'Named');
+                    }
+                    if (settings.length) { summary.appendChild(textNode('span', settings.join(' · '))); }
+                    if (!shared && (!compare || state === local || local.body !== account.body)) {
+                        var excerpt = draftPassage(state.body, compare ? other.body : '');
+                        if (excerpt) { summary.appendChild(textNode('p', excerpt)); }
+                    }
+                }
+                row.appendChild(summary);
+                if (!id || known) {
+                    var resume = link('Resume ' + origin.toLowerCase() + ' draft', href, true);
+                    resume.setAttribute('aria-describedby', shared ? shared.id + ' ' + summary.id : summary.id);
+                    if (both) {
+                        row.classList.add('compose-cross-board-actions');
+                        row.appendChild(resume);
+                    } else { actions.appendChild(resume); }
+                }
+                slot.appendChild(row);
+            }
+            if (local) { describe(local, 'Device', draftResumeHref('/threads', local), local.device_saved_at, account); }
+            if (account) { describe(account, 'Account', '/compose?draft=' + server.id, server.updated_at, local); }
+        }
         function draw() {
             var locked = blocked();
-            form.inert = locked;
+            lockDraftForm(form, locked);
             if (fieldset) { fieldset.disabled = locked; }
             if (native) { native.hidden = accountKnown || !!local; }
             if (locked) { form.dataset.crossBoardBlocked = '1'; } else { delete form.dataset.crossBoardBlocked; }
+            // Keep the actual button through a background check. Replacing
+            // it between focus and activation loses the keystroke or click.
+            if (undo && !locked && slot.querySelector('.compose-draft-undo')) { return; }
+            var focused = slot.contains(document.activeElement) && document.activeElement.href;
             slot.replaceChildren(); slot.hidden = true;
-            if (!local && !remoteForeign() && !undo && !note) { return; }
+            if (!local && !server && !undo && !note) { return; }
             slot.className = 'compose-cross-board-notice'; slot.hidden = false;
             slot.setAttribute('role', 'region'); slot.setAttribute('aria-label', 'Topic draft recovery');
             if (undo && !locked) {
-                slot.append('Previous draft discarded. ', action('Undo', undoDiscard));
-            } else if (local || remoteForeign()) {
+                var restore = action('Undo', undoDiscard);
+                restore.classList.add('compose-draft-undo');
+                slot.append('Previous draft discarded. ', restore);
+            } else if (local || server) {
                 var actions = document.createElement('div'); actions.className = 'compose-cross-board-actions';
-                slot.appendChild(textNode('strong', 'Review your unfinished topic before starting here.'));
-                function describe(state, origin, href) {
-                    var id = state.fields.board_id;
-                    if (id) { lookupBoard(id); }
-                    var label = id && labels[id] ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
-                    var description = origin + ' draft for ' + label + '.';
-                    if (id && labels[id] && state.fields.title) { description += ' ' + state.fields.title; }
-                    slot.appendChild(textNode('p', description));
-                    if (!id || labels[id]) { actions.appendChild(link('Resume ' + origin.toLowerCase() + ' draft', href)); }
-                }
-                if (local) { describe(local, 'Device', draftResumeHref('/threads', local)); }
-                if (remoteForeign()) { describe(serverDraftState(server), 'Account', '/compose?draft=' + server.id); }
+                choices(actions);
                 var back = surface.querySelector('[data-compose-cancel]');
                 actions.appendChild(link('Go back', back ? back.getAttribute('href') : '/'));
-                var discard = action('Discard previous draft and start here', discardOther);
+                var discard = action(local && server ? 'Discard both drafts and start here' : 'Discard previous draft and start here', discardOther);
+                discard.classList.add('compose-draft-discard');
                 discard.disabled = !accountKnown || busy; actions.appendChild(discard);
                 if (!accountKnown) { actions.appendChild(action('Retry account check', retryLookup)); }
                 slot.appendChild(actions);
             }
             if (note) { var status = textNode('p',note); status.setAttribute('role','status'); slot.appendChild(status); }
+            // A late board or account answer can replace the link being read.
+            if (focused) { Array.from(slot.querySelectorAll('a')).find(function (a) { return a.href === focused; })?.focus(); }
         }
         function post(suffix, data) {
             data.append('_token', tokenField(form));
@@ -2361,7 +2673,8 @@
         }
         function discardOther() {
             if (busy || !accountKnown) { return; }
-            var oldLocal = local && localRecords, oldServer = remoteForeign() ? server : null;
+            var fromKeyboard = slot.contains(document.activeElement);
+            var oldLocal = local && localRecords, oldServer = server;
             if (oldLocal && !sameLocalRecords(storedDraft(key), oldLocal)) { readLocal(); note = 'The device draft changed. Review it again.'; draw(); return; }
             busy = true; note = ''; draw();
             var remove = Promise.resolve();
@@ -2382,13 +2695,16 @@
                 undo = {local:oldLocal, server:oldServer, after:storedDraft(key)};
                 undoTimer = setTimeout(function () { clearUndo(); draw(); }, 10000);
                 busy = false; draw(); resolved();
+                if (fromKeyboard && document.activeElement === document.body) { slot.querySelector('.compose-draft-undo')?.focus(); }
             }).catch(function (error) { busy = false; readLocal(); note = error.message; draw(); });
         }
         function undoDiscard() {
             if (!undo || busy) { return; }
             var held = undo;
             if ((held.local || held.after.readable) && !sameLocalRecords(storedDraft(key), held.after)) { clearUndo(); note = 'Another device draft has replaced this slot.'; readLocal(); draw(); return; }
+            var fromKeyboard = slot.contains(document.activeElement);
             busy = true; clearUndo();
+            note = 'Restoring draft…'; draw();
             var restore = Promise.resolve();
             if (held.server) {
                 var previous = held.server, data = new FormData();
@@ -2407,6 +2723,7 @@
                         throw new Error('The account draft could not be restored. Review the current draft.');
                     }
                     server = row;
+                    restoredAccount();
                 });
             }
             restore.then(function () {
@@ -2418,7 +2735,10 @@
                     if (!writeLocalDraft(key,device,source,held.after,true)) { throw new Error('The device slot changed. Its current draft was kept.'); }
                 }
                 note = 'Previous draft restored.'; readLocal();
-            }).catch(function (error) { note = error.message; }).finally(function () { busy = false; draw(); });
+            }).catch(function (error) { note = error.message; }).finally(function () {
+                busy = false; draw();
+                if (fromKeyboard && document.activeElement === document.body) { slot.querySelector('a.btn-primary')?.focus(); }
+            });
         }
         addCleanup(form, clearUndo);
         // Form.requestSubmit() can bypass inert's interaction suppression.
@@ -2427,9 +2747,30 @@
         }, true);
         return {
             blocked:blocked,
-            checkLocal:function () { readLocal(); draw(); },
-            check:function (row) { server = row; accountKnown = true; readLocal(); draw(); return blocked(); },
-            edit:function () { if (undo || note) { clearUndo(); note = ''; draw(); } }
+            checkLocal:function (records) { readLocal(records); draw(); },
+            check:function (row) {
+                // Only keep an unresolved collision. Once accepted, a row is
+                // the autosave base even if the writer changes boards later.
+                server = row && foreign(serverDraftState(row)) ? row : null;
+                accountKnown = true; readLocal();
+                if (checkingNotice) {
+                    checkingNotice = false;
+                    if (local || server) { askOnOwnForm(form); return true; }
+                }
+                draw(); return blocked();
+            },
+            hydrated:function (before, written) {
+                // Discarding only a device copy can reveal an account draft for
+                // this board. Only our own successful restore can advance Undo.
+                if (undo && undo.local && !undo.server && written && sameLocalRecords(undo.after, before)) {
+                    undo.after = written;
+                }
+            },
+            edit:function () {
+                // A deliberate change after recovery can select a new board.
+                board = form.dataset.composeNamedBoard || board;
+                if (undo || note) { clearUndo(); note = ''; draw(); }
+            }
         };
     }
     function setDraftAssurance(form, state) {
@@ -2445,7 +2786,7 @@
             form.dispatchEvent(new CustomEvent('rb:draft-status', {bubbles:true, detail:form._rbDraftStatus}));
         }
     }
-    function wireDrafts(form, adapter) {
+    function wireDrafts(form, adapter, namedRecords) {
         // Messages can render a page and a closed dialog for the same action.
         // A hidden dialog must never hydrate or publish over the active writer.
         var closedDialog = form.closest('[data-dm-compose][hidden]');
@@ -2462,29 +2803,55 @@
         var who = draftUser();
         var context = draftContext(form);
         var historyAttempt = rememberHistorySubmission(form, context, true);
-        migrateAnonDrafts(who);
+        if (!namedRecords) { migrateAnonDrafts(who); }
         var key = draftKeyFor(who, context);
-        var openingRecords = storedDraft(key), saved = decodeLocalDraft(openingRecords);
-        var collision = fixedDraftGate(form, key, function () {
-            var available = readLocalDraft(key);
+        var openingRecords = namedRecords || storedDraft(key), saved = decodeLocalDraft(openingRecords);
+        function afterReview() {
+            var records = storedDraft(key), available = decodeLocalDraft(records);
             if (available && available.fields.board_id === form.dataset.composeFixedBoard && !draftHasContent(currentState())) {
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, available);
                 form._rbDraftDidRestore();
             }
+            // The previous draft owned this slot while the decision was open.
+            // Treat words already typed as the first edit of the new draft,
+            // just as if they had been typed immediately after the discard.
+            if (form._rbReviewDeviceBoard && !available && draftHasContent(currentState())) {
+                collision.edit();
+                writeFormDraft(form, key, currentState(), null, records, true);
+            }
             if (serverDrafts) { serverDrafts.resetAfterCollision(); }
             updateDiscard();
-        }, function () { if (serverDrafts) { serverDrafts.retryLookup(); } });
-        if (collision) { collision.checkLocal(); }
+        }
+        function retryLookup() { if (serverDrafts) { serverDrafts.retryLookup(); } }
+        function restoredAccount() { if (serverDrafts && serverDrafts.checking()) { retryLookup(); } }
+        var collision = fixedDraftGate(form, key, afterReview, retryLookup, restoredAccount);
+        if (collision) { collision.checkLocal(openingRecords); }
+        // Another tab can save after editor startup, while the account request
+        // is still outstanding. Check before writing as well as on storage events
+        // and use the records we checked for the conditional device write.
+        function checkIncomingDraft() {
+            if (collision || !form.dataset.composeNamedBoard || !serverDrafts || serverDrafts.known()) { return null; }
+            var records = storedDraft(key);
+            if (!sameDeviceWrite(records, form._rbLastDeviceWrite || openingRecords)
+                && draftForOtherBoard(form, decodeLocalDraft(records))) {
+                form._rbReviewDeviceBoard = true;
+                collision = fixedDraftGate(form, key, afterReview, retryLookup, restoredAccount);
+                if (collision) { collision.checkLocal(records); }
+            }
+            return records;
+        }
         var hydrationPending = !!adapter.whenReady && !adapter.isReady();
         if (hydrationPending) {
             function hydrated() { hydrationPending = false; if (!form._rbComposerDestroyed) { updateDiscard(); } }
             adapter.whenReady().then(hydrated, hydrated);
         }
         var earlyEdit = form._rbEditedBeforeEnhance || form._rbEarlyDraftEdits && Object.keys(form._rbEarlyDraftEdits).length > 0;
+        var resumeParams = new URLSearchParams(location.search);
+        var topicChoice = context === '/threads' && saved && serverDraftsEnabled() && topicResumeChoice(resumeParams, saved);
         // An explicit server Resume must still offer a divergent browser copy,
         // while a 422 re-render keeps its authoritative rejected input intact.
         var restoredLocal = saved && !(collision && collision.blocked()) && !form.closest('[data-compose-rejected]')
-            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || new URLSearchParams(location.search).has('draft'));
+            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || resumeParams.has('draft'));
         if (restoredLocal) {
             form._rbLastDeviceWrite = openingRecords;
             form._rbClearedDoneBeforeWrite = doneClearedDeviceWriteSeqs(key);
@@ -2505,7 +2872,9 @@
         }
         var lastState = draftSnapshot(form, adapter.getMarkdown());
         var explicitlyCleared = !!(saved && saved.cleared);
-        form._rbDraftBase = saved && saved.account_base || '';
+        // Until reconciliation accepts the Resume pair, a fresh local edit
+        // cannot inherit the right to replace the account copy on reload.
+        form._rbDraftBase = !topicChoice && saved && saved.account_base || '';
         if (earlyEdit && !(collision && collision.blocked()) && !(collision && serverDraftsEnabled())) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
         var status = shellPart(form, '[data-composer-draft-slot]');
         var message = shellPart(form, '[data-composer-draft-message]');
@@ -2600,7 +2969,10 @@
             if (local && local.cleared && sameDraftState(currentState(), local)) { removeLocalDraft(key, records); }
             explicitlyCleared = false;
         };
-        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, collision) : null;
+        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, topicChoice, updateDiscard, function () {
+            checkIncomingDraft();
+            return collision;
+        }) : null;
         var lastHealedWrite = '', healCount = 0;
         function healDisplacedLocalWrite(event) {
             if (!event || (event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
@@ -2631,7 +3003,7 @@
             if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
             healDisplacedLocalWrite(event);
             if (serverDrafts) { serverDrafts.storageChanged(); }
-            if (collision) { collision.checkLocal(); }
+            if (collision) { collision.checkLocal(); } else { checkIncomingDraft(); }
             updateDiscard();
         });
         if (undo && discardSlot) {
@@ -2700,13 +3072,16 @@
             var snapshot = draftSnapshot(form, markdown);
             if (sameDraftState(snapshot, lastState)) { return; }
             commitDiscard(false);
+            // Committing a pending discard can empty the slot we are about to use.
+            var records = checkIncomingDraft();
+            if (collision && collision.blocked()) { return; }
             explicitlyCleared = !draftHasContent(snapshot);
             if (explicitlyCleared) { snapshot.cleared = true; }
             lastState = snapshot;
             healCount = 0;
             form._rbCompletedDraftClear = false;
             if (collision) { collision.edit(); }
-            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,null,true); }
+            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,records,true); }
             if (serverDrafts) { serverDrafts.input(); }
             updateDiscard();
         }
@@ -2925,7 +3300,7 @@
             discard.className = embedded ? 'linkbtn danger' : 'btn btn-secondary btn-small';
             discard.textContent = embedded ? 'Remove' : 'Discard';
             if (embedded) {
-                // A phone only reads out the rest (phone.css, .wide-word).
+                // A phone only reads out the rest (layout.css, .wide-word).
                 var copy = document.createElement('span');
                 copy.className = 'wide-word';
                 copy.textContent = ' local copy';
@@ -4614,12 +4989,18 @@
             setTopLayer(!anchored);
             var boxRect = box.getBoundingClientRect();
             var margin = 15;   // the 7px offset plus an 8px viewport gutter
+            // On a computer's page to write on, the box is all that is left of
+            // the window and starts with the tools: the dialog opens under
+            // those, over the words.
+            var tools = form.dataset.writingLayout === 'page' && form.querySelector('[data-composer-format-slot]').getBoundingClientRect();
+            var inside = anchored && !!tools && tools.height > 0;
             var roomAbove = boxRect.top - margin;
-            var roomBelow = window.innerHeight - boxRect.bottom - margin;
-            var below = anchored && roomBelow > roomAbove;
+            var roomBelow = window.innerHeight - (inside ? tools.bottom : boxRect.bottom) - margin;
+            var below = inside || (anchored && roomBelow > roomAbove);
             dialog.classList.toggle('is-below', below);
+            dialog.style.top = inside ? tools.bottom - boxRect.top + 'px' : '';
             dialog.style.maxHeight = anchored
-                ? Math.max(160, Math.min(440, window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
+                ? Math.max(160, Math.min(440, inside ? roomBelow : window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
                 : '';
         }
         // A phone sheet positioned against the viewport is still held by its
@@ -4813,13 +5194,19 @@
         var ta = adapter.ta;
         var targets = adapterEventTargets(adapter, ta, 'keyTargets');
         var cue = form.querySelector('[data-composer-send-cue]'), send = form.querySelector('.composer-send');
+        function shortcut(keys) {
+            var key = document.createElement('kbd');
+            key.textContent = keys;
+            return key;
+        }
         function updateCue() {
             if (!cue || !send) { return; }
             var label = send.getAttribute('aria-label');
             var touch = coarsePointer();
             cue.hidden = false;
-            cue.textContent = touch ? 'Enter adds a line' : prefs.enterToSend
-                ? 'Enter sends · Shift+Enter adds a line' : 'Ctrl/⌘+Enter sends';
+            if (touch) { cue.textContent = 'Enter adds a line'; }
+            else if (prefs.enterToSend) { cue.replaceChildren(shortcut('Enter'), ' sends · ', shortcut('Shift+Enter'), ' adds a line'); }
+            else { cue.replaceChildren(shortcut('Ctrl/⌘+Enter'), ' sends'); }
             send.title = touch ? label : label + (prefs.enterToSend ? ' (Enter)' : ' (Ctrl/⌘+Enter)');
         }
         updateCue();
@@ -4842,12 +5229,24 @@
             }
             if (e.key === 'Escape') {
                 if (form.closest('.post-native-disclosure[open]') || form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
+                // The New message window closes from its message box as from its other fields.
+                if (form.closest('.dm-dialog')) { return; }
                 e.preventDefault();
                 e.stopPropagation();
                 // Where the dock offers Minimize (the reply box), Escape also puts
                 // the box away, draft and all, as Minimize does (thread-view audit
                 // U4). Elsewhere, Messages included, it only leaves the editor.
                 if (form._rbExpansion && shellPart(form, '[data-composer-minimize]')) { form._rbExpansion.minimize(); }
+                // After a bare blur WebKit can restart Tab at the top of the
+                // document. Leave a desktop topic at the visible save message,
+                // before Discard, without adding a stop to normal Tab navigation.
+                var status = form.dataset.composerContext === 'new_thread' && window.matchMedia('(width > 860px)').matches &&
+                    shellPart(form, '[data-writing-status] [data-composer-draft-message]');
+                if (status && status.getClientRects().length) {
+                    status.tabIndex = -1;
+                    status.focus();
+                    return;
+                }
                 var focused = document.activeElement;
                 if (focused && typeof focused.blur === 'function') { focused.blur(); }
                 else if (target && typeof target.blur === 'function') { target.blur(); }
@@ -5084,9 +5483,10 @@
                 tapSettles = window.setTimeout(settle, 400);
                 return;
             }
-            // A drag or cancelled gesture may produce no click. Native click
-            // dispatch completes before this task; Quote has then filled its dock.
-            window.setTimeout(settle, 0);
+            // A drag or cancelled gesture may produce no click. Let a real
+            // click cancel this fallback too, or a second outside check can
+            // fold the empty reply just reopened by Back to topic.
+            tapSettles = window.setTimeout(settle, 0);
         }
         document.addEventListener('pointerup', releasePointer, true);
         document.addEventListener('pointercancel', releasePointer, true);
@@ -5099,9 +5499,11 @@
         var toggle = disclosure.querySelector('summary');
         var scrollPositions = [];
         var inertSiblings = [];
-        var header = stage.hasAttribute('data-reply-stage') && document.querySelector('body > .forum-bar');
+        var header = document.querySelector('body > .forum-bar');
         var headerWasInert = header && header.inert;
-        var phone = window.matchMedia('(max-width: 860px)');
+        // A computer keeps the header in use over the page. A phone, and a window
+        // too low to pin it, lay the page over the header too.
+        var covered = window.matchMedia('(max-width: 860px), (max-height: 480px)');
         var fromEditor = false;
         var mark = null;
         var opened = false;
@@ -5135,6 +5537,20 @@
                 position.node.scrollTo({ top: position.top, left: position.left, behavior: 'instant' });
             });
         }
+        // A smaller inline editor can inherit the full page's scroll offset.
+        // Keep the insertion point visible by scrolling only the editor.
+        function revealInlineCaret() {
+            if (opened || !stage.isConnected || form._rbComposerDestroyed) { return; }
+            var field = textbox();
+            if (!field || field !== document.activeElement || field.scrollHeight <= field.clientHeight) { return; }
+            var plain = field.tagName === 'TEXTAREA';
+            if (plain ? field.selectionStart !== field.selectionEnd : !window.getSelection()?.isCollapsed) { return; }
+            var caret = plain ? textareaCaret(field) : adapter()?.selectionCoords?.();
+            if (!caret) { return; }
+            var box = field.getBoundingClientRect();
+            if (caret.bottom > box.bottom) { field.scrollTop += caret.bottom - box.bottom + 4; }
+            else if (caret.top < box.top) { field.scrollTop -= box.top - caret.top + 4; }
+        }
         listenWithCleanup(form, toggle, 'pointerdown', capture);
         listenWithCleanup(form, toggle, 'click', function () { if (!captured) { capture(); } });
         listenWithCleanup(form, toggle, 'keydown', function (event) {
@@ -5156,7 +5572,7 @@
                         }
                     });
                 }
-                if (header) { header.inert = headerWasInert || phone.matches; }
+                if (header) { header.inert = headerWasInert || covered.matches; }
                 if (fromEditor && mark && adapter().restoreSelection) { adapter().restoreSelection(mark); }
                 else { toggle.focus({ preventScroll: true }); }
             } else {
@@ -5164,11 +5580,16 @@
                 if (fromEditor) { textbox().focus({ preventScroll: true }); }
                 else { toggle.focus({ preventScroll: true }); }
                 restorePage();
-                requestAnimationFrame(function () { if (!opened && stage.isConnected) { restorePage(); } });
+                requestAnimationFrame(function () {
+                    if (opened || !stage.isConnected) { return; }
+                    restorePage();
+                    // The dock takes its final height after the page is back in place.
+                    if (fromEditor && window.matchMedia('(width > 860px)').matches) { requestAnimationFrame(revealInlineCaret); }
+                });
             }
         });
-        listenWithCleanup(form, phone, 'change', function () {
-            if (opened && header) { header.inert = headerWasInert || phone.matches; }
+        listenWithCleanup(form, covered, 'change', function () {
+            if (opened && header) { header.inert = headerWasInert || covered.matches; }
         });
         if (stage.hasAttribute('data-post-edit-disclosure')) {
             listenWithCleanup(form, stage, 'toggle', function () {
@@ -5179,8 +5600,9 @@
     }
 
     // Each action and field has one owner throughout the writing session.
-    // Move the controls between their desktop and phone slots, keeping the
-    // editor, selection, native form and draft controller mounted in place.
+    // Move the controls between the slots of a computer, a phone and a form in
+    // the page, keeping the editor, selection, native form and draft controller
+    // mounted in place.
     function wireWritingLayout(form) {
         if (!form.classList.contains('writing-form')) { return; }
         var find = function (selector) { return form.querySelector(selector); };
@@ -5197,23 +5619,49 @@
         var source = find('[data-composer-mode-slot]');
         var minimize = find('[data-composer-minimize]');
         var preview = find('.composer-preview-toggle');
-        var modes = find('.writing-modes');
+        var aside = find('.composer-format-aside');
+        var line = find('.writing-context-line');
+        var who = find('[data-writing-who]');
+        var headerSubmit = find('[data-writing-header-submit]');
         var identity = find('.writing-identity');
         var send = find('.composer-send');
+        var cancel = find('.composer-cancel');
+        var cue = find('[data-composer-send-cue]');
         var draft = find('[data-composer-draft-slot]');
         var discard = find('[data-composer-discard-slot]');
         var meta = find('.composer-meta-row');
         var details = find('[data-compose-details]');
         var formatMenu = find('.composer-tool-panel[aria-label="Format"]');
         var reference = find('.writing-reference');
+        // The stylesheet reserves space only when a second column is readable.
+        // Crossing that boundary must not rebuild the editor or move its caret.
+        var beside = false;
+        function placeReference(reset) {
+            if (!reference || !stage) { return; }
+            var column = form.dataset.writingLayout === 'page' && !!getComputedStyle(stage).getPropertyValue('--writing-beside');
+            if (!reset && column === beside) { return; }
+            beside = column;
+            if (!column && reference.open && reference.contains(document.activeElement)) {
+                reference.querySelector('summary').focus({ preventScroll: true });
+            }
+            reference.open = column;
+        }
         var actions = find('.composer-actions-bar');
         var statusLine = find('[data-writing-status]');
         var counter = find('[data-composer-counter-slot]');
         var after = find('[data-composer-after-box]');
-        var detailsAnchor = details && document.createComment('Topic details');
-        if (details) { details.before(detailsAnchor); }
-        var afterAnchor = document.createComment('Preview and draft status');
-        after.before(afterAnchor);
+        var tags = details && details.querySelector('[data-composer-tags]');
+        var unsaved = find('[data-edit-lifetime-notice]');
+        var detailsAnchor = placeOf(details);
+        var tagsAnchor = placeOf(tags);
+        var afterAnchor = placeOf(after);
+        var unsavedAnchor = placeOf(unsaved);
+        // Where the server put a part that only some arrangements move.
+        function placeOf(node) {
+            var place = node && document.createComment('');
+            if (node) { node.before(place); }
+            return place;
+        }
         function move(node, parent, before) {
             if (node && parent && node.parentNode !== parent) { parent.insertBefore(node, before || null); }
         }
@@ -5222,44 +5670,51 @@
         function precede(node, next) {
             if (node.nextElementSibling !== next) { next.before(node); }
         }
+        function inside(node, parent) { return node && node.parentNode === parent ? node : null; }
         function layout() {
             var dedicated = topic || !!(expand && expand.open);
-            var desktopPage = dedicated && !phone.matches;
+            var widePage = dedicated && !phone.matches;
             var phonePage = dedicated && phone.matches;
             form.dataset.writingLayout = dedicated ? 'page' : 'inline';
-            if (reference) { reference.open = desktopPage; }
+            placeReference(true);
             if (details) {
-                if (phone.matches) { move(details, find('.writing-context-line'), find('[data-writing-phone-identity]')); }
-                else { move(details, form, detailsAnchor.nextSibling); }
+                move(details, line, who);
+                // A phone keeps the tags in the board's panel. On a computer they
+                // are a line of the page, after the title.
+                if (tags) { move(tags, phone.matches ? tagsAnchor.parentNode : form, (phone.matches ? tagsAnchor : detailsAnchor).nextSibling); }
                 // Keep the prefill marker for draft reconciliation, but only open
                 // the phone disclosure for a prefill usable on the selected board.
                 var boardSelect = details.querySelector('[data-compose-board-select]');
-                var usablePrefill = !!details.querySelector('[data-compose-prefilled-tag]') &&
+                var usablePrefill = !!find('[data-compose-prefilled-tag]') &&
                     (!boardSelect || boardSelect.selectedOptions[0]?.dataset.boardTagsEnabled === '1');
                 details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"], .field-error') ||
                     !!details.querySelector('option:checked[value=""]') || usablePrefill;
             }
-            move(identity, find(phone.matches ? '[data-writing-phone-identity]' : '[data-writing-footer-identity]'));
-            move(minimize, phone.matches ? find('.writing-context-line') : find('.composer-format-aside'), phone.matches ? find('.writing-inline-label') : null);
-            move(send, phonePage ? find('[data-writing-header-submit]') : desktopPage ? find('[data-writing-footer-submit]') : end);
-            move(tools, desktopPage ? formatSlot : start);
+            move(identity, phone.matches || dedicated ? who : find('[data-writing-footer-identity]'));
+            move(minimize, phone.matches ? line : aside, phone.matches ? find('.writing-inline-label') : null);
+            // What the page does ends the line of its name. Elsewhere it ends the form.
+            var acts = widePage ? headerSubmit : end;
+            move(send, dedicated ? headerSubmit : end);
+            move(cancel, acts, inside(send, acts));
+            move(preview, widePage ? headerSubmit : find('[data-composer-actions-end-slot]'), widePage ? headerSubmit.firstChild : null);
+            move(tools, widePage ? formatSlot : start, widePage ? aside : null);
             move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
+            if (widePage) { precede(bar, tools); }
             // The tools are the last line of a phone's page. What comes and goes
             // stands above them, so nothing that appears there moves them.
-            if (phonePage) { precede(statusLine, actions); precede(after, statusLine); }
+            if (dedicated) { precede(statusLine, actions); precede(after, statusLine); }
             else { precede(actions, statusLine); move(after, afterAnchor.parentNode, afterAnchor.nextSibling); }
             var status = dedicated ? statusLine : meta;
             // On a phone Source is one of the Format menu's rows, so it never
             // keeps a line of the form to itself.
             var compactMenu = narrow.matches && formatMenu;
             var sourceMenu = phone.matches && formatMenu;
-            move(source, sourceMenu || (desktopPage ? find('[data-writing-source]') : status));
-            move(preview, desktopPage ? find('[data-writing-preview]') : find('[data-composer-actions-end-slot]'));
-            modes.hidden = !desktopPage;
+            move(source, sourceMenu || (widePage ? aside : status), widePage ? aside.firstChild : null);
+            if (unsaved) { move(unsaved, widePage ? statusLine : unsavedAnchor.parentNode, widePage ? statusLine.firstChild : unsavedAnchor.nextSibling); }
             move(draft, status);
             move(discard, compactMenu || status);
-            if (phonePage) { move(counter, statusLine, compactMenu ? null : discard); }
-            else { move(counter, meta, find('[data-writing-footer-submit]')); }
+            move(counter, status, phonePage && compactMenu ? null : inside(discard, status));
+            move(cue, widePage ? statusLine : meta, inside(counter, widePage ? statusLine : meta));
             form._rbPreviewController?.settle();
         }
         layout();
@@ -5267,7 +5722,7 @@
         // own. If native autofocus did not land elsewhere in the form, put focus
         // on its now-visible correction after opening the phone disclosure.
         if (details && details.open && !form.contains(document.activeElement)) {
-            var tagError = details.querySelector('#err-tag_ids');
+            var tagError = find('#err-tag_ids');
             if (tagError) { tagError.focus({ preventScroll: true }); }
         }
         listenWithCleanup(form, phone, 'change', layout);
@@ -5281,12 +5736,14 @@
                 }
             });
         }
-        var write = find('[data-writing-write]');
-        listenWithCleanup(form, write, 'click', function () {
-            if (preview.getAttribute('aria-expanded') === 'true') { preview.click(); }
-            else { form._rbComposerAdapter.focus(); }
-        });
         if (reference) {
+            if (window.ResizeObserver) {
+                var referenceSize = new ResizeObserver(function () { placeReference(false); });
+                referenceSize.observe(reference);
+                referenceSize.observe(stage);
+                addCleanup(form, function () { referenceSize.disconnect(); });
+            }
+            listenWithCleanup(form, window, 'resize', function () { placeReference(false); });
             var back = reference.querySelector('[data-writing-return]');
             back.hidden = false;
             listenWithCleanup(form, back, 'click', function () { expand.open = false; });
@@ -5301,10 +5758,9 @@
             closeLikeMenu(identity, function () { return true; });
         }
         // A phone's page lays these two over the text as well. A computer keeps
-        // Topic details in the page and the topic's context beside it.
-        [details, reference].forEach(function (panel) {
-            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }, panel === details && unanswered); }
-        });
+        // the board in its line, and the topic beside the reply where it has room.
+        if (details) { closeLikeMenu(details, function () { return phone.matches; }, unanswered); }
+        if (reference) { closeLikeMenu(reference, function () { return !beside; }); }
         // A refused choice counts until it is changed. The search field's own
         // change event says nothing about the choice.
         var refused = !!details && !!details.querySelector('[aria-invalid="true"], .field-error');
@@ -5542,7 +5998,7 @@
         empty.setAttribute('role', 'status');
         empty.hidden = true;
         wrap.className = 'composer-tag-search';
-        wrap.append(search, list, empty);
+        wrap.append(actionIcon('search'), search, list, empty);
         function choice(box) { return box.closest('label'); }
         function label(box) { return choice(box).querySelector('strong').textContent; }
         function text(box) { return choice(box).textContent.replace(/\s+/g, ' ').trim(); }
@@ -5600,11 +6056,13 @@
             var alias = (row.dataset.tagAliases || '').split(/\s+/).filter(Boolean).find(function (slug) { return slug.toLowerCase().includes(query); });
             return alias ? { box: box, alias: alias } : null;
         }
+        // Three parts: a computer's page draws only the one in the middle, at the
+        // end of the tags' line, and reads out the whole sentence.
         function countText(count) {
-            if (count === 0) { return 'Optional · choose up to 5 tags.'; }
-            if (count < 5) { return count + ' of 5 tags selected.'; }
-            if (count === 5) { return '5 of 5 tags selected — remove a tag to choose another.'; }
-            return count + ' of 5 tags selected — remove ' + (count - 5) + ' to create this topic.';
+            if (count === 0) { return ['Optional · choose ', 'up to 5', ' tags.']; }
+            if (count < 5) { return ['', count + ' of 5', ' tags selected.']; }
+            if (count === 5) { return ['', '5 of 5 tags selected — remove a tag to choose another.', '']; }
+            return ['', count + ' of 5 tags selected — remove ' + (count - 5) + ' to create this topic.', ''];
         }
         function render(show) {
             var enabled = !search.disabled;
@@ -5621,13 +6079,20 @@
                 chip.type = 'button';
                 chip.className = 'chip';
                 chip.dataset.box = String(boxes.indexOf(box));
+                chip.toggleAttribute('data-repeats-pick', quick.some(function (pick) { return pick.box === box; }));
                 if (primary(box)) { tone(chip, box); chip.appendChild(dot()); }
                 chip.appendChild(document.createTextNode(label(box)));
                 chip.appendChild(actionIcon('x'));
                 chip.setAttribute('aria-label', 'Remove ' + label(box));
                 chips.appendChild(chip);
             });
-            limit.textContent = countText(chosen.length);
+            limit.replaceChildren.apply(limit, countText(chosen.length).map(function (words, i) {
+                var part = document.createElement('span');
+                part.className = i === 1 ? 'composer-tag-count' : 'composer-tag-count-words';
+                part.textContent = words;
+                return part;
+            }));
+            limit.classList.toggle('is-full', full);
             if (summary) {
                 summary.textContent = !enabled ? '' : ' · ' + (chosen.length === 0 ? 'Add tags' : chosen.length + (chosen.length === 1 ? ' tag' : ' tags'));
             }
@@ -5738,11 +6203,23 @@
     }
     var tagPickerCount = 0;
 
-    function enhance(form, prefs) {
+    function enhance(form, prefs, destination) {
         var ta = form.querySelector('.composer-input');
-        if (!ta) { return; }
+        if (!ta || form._rbLeaving) { return; }
         if (!ta.hasAttribute('data-rb-enhanced') && !form._rbPendingDraftFields) {
             form._rbEarlyDraftEdits = {};
+            if (form.dataset.composeNamedBoard && draftsEnabled() && !form.hasAttribute('data-no-draft')) {
+                // The plain form appears after one second even on a slow
+                // connection. Compare against the server values, not a snapshot
+                // taken when this script eventually arrived.
+                if (ta.value !== ta.defaultValue) { form._rbEditedBeforeEnhance = true; }
+                if (form.elements.title.value !== form.elements.title.defaultValue) { form._rbEarlyDraftEdits.title = true; }
+                var selected = form.elements.board_id.selectedOptions[0];
+                if (selected && !selected.defaultSelected) { form._rbEarlyDraftEdits.board_id = true; }
+                form.querySelectorAll('[name="is_anonymous"], [name="tag_ids[]"]').forEach(function (box) {
+                    if (box.checked !== box.defaultChecked) { form._rbEarlyDraftEdits[draftName(box)] = true; }
+                });
+            }
             form._rbInitialDraft = draftSnapshot(form, ta.value);
             if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { setDraftAssurance(form, 'checking'); }
             // Native input is already live while the optional editor downloads.
@@ -5750,26 +6227,61 @@
             if (form.hasAttribute('data-compose-fixed-board') && draftsEnabled()) {
                 var localGateCopy = readLocalDraft(draftKeyFor(draftUser(), draftContext(form)));
                 if (localGateCopy && localGateCopy.fields.board_id !== form.dataset.composeFixedBoard || form.dataset.crossBoardBlocked === '1') {
-                    form.inert = true;
+                    lockDraftForm(form, true);
                 }
             }
             form._rbPendingDraftFields = function (event) {
                 if (form._rbApplyingDraft) { return; }
+                if (event.target === ta) { form._rbEditedBeforeEnhance = true; }
                 if (draftFieldNames.indexOf(draftName(event.target)) !== -1) { form._rbEarlyDraftEdits[draftName(event.target)] = true; }
             };
             form.addEventListener('input', form._rbPendingDraftFields);
             form.addEventListener('change', form._rbPendingDraftFields);
         }
-        // The optional module loads asynchronously. Keep the server textarea
-        // usable while it loads, then wire pickers, uploads and keyboard targets
-        // once with the resolved adapter. A failed import resolves to null and
-        // enhances the textarea instead; later inbox forms use the same result.
+        // Check before the optional import and again when it settles. Another
+        // tab can save in between. History and hydration use this same copy.
+        var namedRecords;
+        if (!ta.hasAttribute('data-rb-enhanced') && form.dataset.composeNamedBoard && draftsEnabled() && !form.hasAttribute('data-no-draft')) {
+            if (form._rbLookingUpBoard) { return; }
+            migrateAnonDrafts(draftUser());
+            namedRecords = storedDraft(draftKeyFor(draftUser(), draftContext(form)));
+            var local = decodeLocalDraft(namedRecords);
+            var other = draftForOtherBoard(form, local);
+            var nativeGate = form.closest('[data-compose-draft-gate]');
+            var dirty = form._rbEditedBeforeEnhance || Object.keys(form._rbEarlyDraftEdits).length;
+            if (other && !nativeGate && !dirty && other !== destination?.id && unlistedDraftBoard(form, other)) {
+                form._rbLookingUpBoard = true;
+                lockDraftForm(form, true);
+                lookupDraftBoard(form, other).then(function (name) {
+                    form._rbLookingUpBoard = false;
+                    lockDraftForm(form, false);
+                    if (!form._rbComposerDestroyed) { enhance(form, prefs, {id:other, available:name !== null}); }
+                });
+                return;
+            }
+            // A device copy already moved here may predate its account autosave.
+            // With only a native notice, leave the gate closed until loadAccount
+            // can check the exact write against a discard or posting receipt.
+            var movedHere = local && local.fields.board_id === form.dataset.composeNamedBoard;
+            var unavailable = other && other === destination?.id && !destination.available;
+            if ((nativeGate && !movedHere && (local || dirty)) || (other && (dirty || !unavailable))) {
+                if (!dirty) { askOnOwnForm(form); return; }
+                form._rbReviewDeviceBoard = true;
+                lockDraftForm(form, true);
+            } else if (form._rbReviewDeviceBoard) {
+                delete form._rbReviewDeviceBoard;
+                lockDraftForm(form, false);
+            }
+            if (nativeGate && movedHere) {
+                nativeGate.disabled = false;
+                form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]').hidden = true;
+                delete form.dataset.crossBoardBlocked;
+            }
+        }
+        // Keep the native fields usable while the optional module loads. A
+        // failed import resolves to null and enhances the textarea instead.
         if (document.body.getAttribute('data-wysiwyg-composer') === '1'
             && !form.hasAttribute('data-no-wysiwyg') && !wysiwygResolved) {
-            if (!form._rbPendingComposerInput) {
-                form._rbPendingComposerInput = function () { form._rbEditedBeforeEnhance = true; };
-                ta.addEventListener('input', form._rbPendingComposerInput);
-            }
             loadWysiwygAdapter();
             return;
         }
@@ -5784,10 +6296,6 @@
         form._rbComposerCleanups = [];
         form._rbComposerRequests = [];
         ta.setAttribute('data-rb-enhanced', '1');
-        if (form._rbPendingComposerInput) {
-            ta.removeEventListener('input', form._rbPendingComposerInput);
-            form._rbPendingComposerInput = null;
-        }
         if (form._rbPendingDraftFields) {
             form.removeEventListener('input', form._rbPendingDraftFields);
             form.removeEventListener('change', form._rbPendingDraftFields);
@@ -5798,11 +6306,12 @@
         if (draftsEnabled() && !form.hasAttribute('data-no-draft')) {
             var context = draftContext(form);
             var pending = rememberHistorySubmission(form, context, true);
-            var saved = readLocalDraft(draftKeyFor(draftUser(), context));
+            var saved = namedRecords ? decodeLocalDraft(namedRecords) : readLocalDraft(draftKeyFor(draftUser(), context));
             // Back may restore an older native textarea before the lazy editor
             // loads. Initialize from the matching unconfirmed submission, but
             // never replace a newer local draft or typing during the import.
-            if (matchesPendingLocal(context, pending, saved) && !form.hasAttribute('data-compose-fixed-board') && !form._rbEditedBeforeEnhance) {
+            if (matchesPendingLocal(context, pending, saved) && !form.hasAttribute('data-compose-fixed-board')
+                && !form._rbReviewDeviceBoard && !form._rbEditedBeforeEnhance) {
                 ta.value = saved.body;
             }
         }
@@ -5825,7 +6334,7 @@
         // body, so a saved draft is never restored into it (the !ta.value guard
         // fails) and there is no Drafts-page resume target — autosaving would only
         // leave a misleading, unrecoverable draft that the next load discards.
-        if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { wireDrafts(form, adapter); }
+        if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { wireDrafts(form, adapter, namedRecords); }
         wireUploads(form, adapter);
         wireWritingLayout(form);
         // Last: emptiness is read through the active adapter, so the dock must

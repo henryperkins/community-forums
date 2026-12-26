@@ -10,7 +10,6 @@ import path from 'node:path';
 // database helpers or flag changes. Run with `npm run evidence:forum`.
 const OUT = path.resolve(__dirname, '../..', process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/forum-refinement');
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const LONG_NAME = 'Maximiliana Theodora Featherstonehaugh-Abernathy';
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(({ baseURL }) => {
   if (!baseURL || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname)) {
@@ -110,8 +109,8 @@ async function typeFindings(page: Page): Promise<TypeFinding[]> {
 
     for (const element of document.body.querySelectorAll(labels)) {
       if (element.closest('.sr-only, .visually-hidden') || !visible(element)) continue;
-      // A phone reads a profile's numbers as a line, so what follows each one is its unit: "8 posts", "3 followers".
-      if (window.innerWidth <= 860 && element.closest('.profile-stats')) continue;
+      // A profile's numbers read as a line, so what follows each one is its unit: "8 posts", "3 followers".
+      if (element.closest('.profile-stats')) continue;
       const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
       const start = text.replace(/^[^\p{L}\p{N}@#]+/u, '');
       if (/^\p{Ll}/u.test(start)) findings.push({ kind: 'lower-case label', text, where: describe(element), value: start.slice(0, 1) });
@@ -128,9 +127,14 @@ async function labelOffsets(page: Page, selector: string): Promise<{ name: strin
     for (let node: Element | null = element; node; node = node.parentElement) {
       if (getComputedStyle(node).display === 'none') return [];
     }
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+    // The words in sight: "Order: " before a menu's choice is only read out.
+    const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), rects: DOMRect[] = [];
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      if (node.parentElement!.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0));
+    }
     if (!rects.length) return [];
     const top = Math.min(...rects.map(rect => rect.top));
     const bottom = Math.max(...rects.map(rect => rect.bottom));
@@ -203,27 +207,23 @@ test('member, moderation and operator routes keep the same contract', async ({ p
 
 test('link-style controls centre their labels', async ({ page }, info) => {
   await visit(page, '/');
-  // Phones choose the order and previews in a bottom sheet.
+  // Phones choose the order and previews in a bottom sheet, computers in two menus.
   if (info.project.name === 'mobile') {
     await page.locator('details.directory-viewbar-mobile > summary').click();
     await expect(page.locator('details.directory-viewbar-mobile')).toHaveAttribute('open', '');
   }
   await expectCentred(page, {
     'sign-in': '.forum-bar-signin, .forum-bar-signup',
-    order: '.directory-viewbar__choices a',
-    previews: '.directory-viewbar__peek a',
+    ...(info.project.name === 'mobile'
+      ? { order: '.directory-viewbar__choices a', previews: '.directory-viewbar__peek a' }
+      : { 'order and previews': '[data-directory-menu] > summary' }),
   });
   await visit(page, '/search?q=welcome');
-  if (info.project.name === 'mobile') {
-    // Phones choose both in menus on the line above the answers.
-    for (const [group, name] of [['scope', 'Scope'], ['search order', 'Order']]) {
-      const menu = `.search-tools details:has([aria-label="${name}"])`;
-      await expectCentred(page, { [`${group} menu`]: `${menu} > summary` });
-      await page.locator(`${menu} > summary`).click();
-      await expectCentred(page, { [group]: `${menu} button` });
-    }
-  } else {
-    await expectCentred(page, { scope: '.search-scope-options a', 'search order': '.search-order-options a' });
+  for (const [group, name] of [['scope', 'Scope'], ['search order', 'Order']]) {
+    const menu = `.search-tools details:has([aria-label="${name}"])`;
+    await expectCentred(page, { [`${group} menu`]: `${menu} > summary` });
+    await page.locator(`${menu} > summary`).click();
+    await expectCentred(page, { [group]: `${menu} button` });
   }
   await login(page, 'admin@retro.test');
   await visit(page, '/admin/users');
@@ -245,63 +245,6 @@ test('the composer board picker wraps a long board name inside the rail', async 
     };
   });
   expect(fit).toEqual({ inside: true, overflow: false });
-});
-
-/** Each presence tag sits whole inside its row while a long name truncates. */
-async function presenceRows(page: Page) {
-  return page.locator('.board-rail .presence-row:has(.presence-you, .presence-staff)').evaluateAll(rows => rows.map(row => {
-    const name = row.querySelector('.presence-name')!.getBoundingClientRect();
-    const text = row.querySelector<HTMLElement>('.presence-name-text');
-    return {
-      text: text?.textContent ?? null,
-      truncated: !!text && text.scrollWidth > text.clientWidth && getComputedStyle(text).textOverflow === 'ellipsis',
-      tags: [...row.querySelectorAll<HTMLElement>('.presence-you, .presence-staff')].map(tag => {
-        const box = tag.getBoundingClientRect();
-        return { text: tag.textContent, inside: box.right <= name.right + 0.5 && box.left >= name.left - 0.5, clipped: tag.scrollWidth > tag.clientWidth };
-      }),
-    };
-  }));
-}
-
-test('presence tags stay whole beside long names', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'The rail is a drawer on phones.');
-  // The admin's own row carries both tags, the tightest case.
-  await login(page, 'admin@retro.test');
-
-  // Rows as the server draws them: hold the poll, then lengthen the name.
-  const poll = (url: URL) => url.pathname === '/presence' && url.searchParams.get('format') === 'json';
-  await page.route(poll, route => route.abort());
-  await visit(page, '/c/general');
-  await page.locator('.board-rail .presence-row:has(.presence-you) .presence-name-text').evaluate((element, name) => { element.textContent = name; }, LONG_NAME);
-  const server = await presenceRows(page);
-  expect(server.map(row => row.tags.map(tag => tag.text))).toContainEqual(['You', 'Staff']);
-  expect(server.filter(row => row.text === LONG_NAME).map(row => row.truncated), 'a long server-drawn name truncates').toEqual([true]);
-  for (const tag of server.flatMap(row => row.tags)) expect(tag, `${tag.text}`).toEqual({ text: tag.text, inside: true, clipped: false });
-
-  // Rows the presence poll rebuilds must match the server's markup and labels.
-  await page.unroute(poll);
-  await page.route(poll, async route => {
-    const response = await route.fetch();
-    const data = await response.json();
-    data.online = [
-      { username: 'admin', display_name: LONG_NAME, state: 'away', is_self: true, is_staff: true },
-      // A changed state changes the row signature, so the poll redraws both.
-      { username: 'elrond', display_name: LONG_NAME, state: 'away', is_self: false, is_staff: true },
-    ];
-    Object.assign(data, { here: 1, total: 2, capped: false });
-    await route.fulfill({ response, json: data });
-  });
-  await visit(page, '/c/general');
-  await expect(page.locator('.board-rail [data-presence-sig="admin:away:s:y"]')).toHaveCount(1);
-  const rebuilt = await presenceRows(page);
-  expect(rebuilt).toHaveLength(2);
-  expect(rebuilt.map(row => row.tags.map(tag => tag.text))).toEqual([['You', 'Staff'], ['Staff']]);
-  for (const row of rebuilt) {
-    expect(row.text, 'a rebuilt row keeps the name span').toBe(LONG_NAME);
-    expect(row.truncated, 'a long rebuilt name truncates').toBe(true);
-    for (const tag of row.tags) expect(tag, `${tag.text}`).toEqual({ text: tag.text, inside: true, clipped: false });
-  }
-  await page.locator('.board-rail [data-presence]').screenshot({ path: output(info, 'presence-long-names.png'), animations: 'disabled' });
 });
 
 /** At 320 x 256 nothing sticks to the topic and focus is never hidden. */

@@ -155,7 +155,7 @@ test('the archived status word is readable in both inbox themes', async ({ page 
     const row = page.locator('[data-inbox-row]').filter({ hasText: 'Retention windows for anonymised IPs' });
     await expect(row.locator('.chip-archived')).toHaveText('Archived');
     // The pointer is left where the sign-in button was. Beside the reading pane
-    // the 410px queue's taller rows put this one under it, and a hovered row
+    // the 408px queue's taller rows put this one under it, and a hovered row
     // eases its background between registers when the theme flips in place,
     // so axe sampled a mid-transition grey. Measure the chip at rest.
     await page.mouse.move(0, 0);
@@ -213,7 +213,7 @@ test('the index marks a starred topic with the same star, quietly', async ({ pag
   await register(page, 'comfortable');
 
   const row = page.locator('.thread-row-board').filter({ hasText: 'Retention windows for anonymised IPs' });
-  const marker = row.locator(onPhone(page) ? '.thread-star-mark' : '.thread-row-star .thread-star');
+  const marker = row.locator('.thread-star-mark');
   await expect(marker).toHaveAttribute('role', 'img');
   await expect(marker).toHaveAccessibleName('Starred');
   await expect(marker.locator('svg')).toHaveAttribute('class', 'icon icon-commend-star');
@@ -230,8 +230,8 @@ test('a long board title wraps in compact density instead of collapsing into sin
   const measured = await row.evaluate((el) => {
     const title = el.querySelector('.thread-title') as HTMLElement;
     const main = el.querySelector('.thread-row-main') as HTMLElement;
-    // The byline's wrapper renders no box of its own on a phone; who wrote it does.
-    const meta = [el.querySelector('.thread-meta')!, el.querySelector('.row-who')!].find((part) => part.getBoundingClientRect().height > 0)!;
+    // The byline's wrapper renders no box of its own; who wrote it does.
+    const meta = el.querySelector('.row-who')!;
     const cs = getComputedStyle(title);
     return {
       mainDisplay: getComputedStyle(main).display,
@@ -242,9 +242,9 @@ test('a long board title wraps in compact density instead of collapsing into sin
       metaBelowTitle: meta.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
     };
   });
-  // On a phone the copy column is display: contents and its title, tags and
-  // byline take the row's own lines (ADRs 0072 and 0077); on a wider screen it stacks.
-  expect(measured.mainDisplay).toBe(info.project.name === 'mobile' ? 'contents' : 'block');
+  // The copy column is display: contents and its title, tags and byline take
+  // the row's own lines (ADRs 0072, 0077 and 0078).
+  expect(measured.mainDisplay).toBe('contents');
   expect(measured.whiteSpace).toBe('normal');
   expect(measured.textOverflow).toBe('clip');
   expect(measured.overflowing).toBe(false);

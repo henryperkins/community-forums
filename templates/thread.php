@@ -70,9 +70,9 @@ $topicLocked = (int) $thread['is_locked'] === 1;
 // (ThreadController's lock_notice, owner decision 2).
 $lockSentence = $lock_notice ?? 'This topic is locked. It is not accepting replies.';
 $showStatusChip = $status !== null && !($topicLocked && in_array($status, ['open', 'needs_answer'], true));
-// The standing chips are a row of their own, above the title. Precomputed here
-// rather than tested with :empty, because the row's markup carries whitespace
-// even when every chip is conditional-false and :empty would never match.
+// The standing chips lead the facts under the title. Precomputed here rather
+// than tested with :empty, because the group's markup carries whitespace even
+// when every chip is conditional-false and :empty would never match.
 $hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null || !empty($accepted_answer_url);
 // The reading context every topic tool posts back, so a rejected save returns
 // to this page of the topic and to where the reader came from.
@@ -83,7 +83,7 @@ $contextFields = $this->partial('partials/thread_tool_context', [
 // brief's own overlay or the deterministic fallback — the design has a single
 // `Related` rail and no cards inside the brief (ThreadView.dc.html:659).
 $relatedTopics = !empty($living_brief_related) ? $living_brief_related : ($related_fallback ?? []);
-// A phone has no title row over a topic (ADR 0077). The head starts with the
+// A topic has no title row over it (ADRs 0077, 0078). The head starts with the
 // way back instead, named after where it leads: the list the topic was opened
 // from, or its board. When that is not the board, the byline names the board.
 $backUrl = $boardUrl;
@@ -92,72 +92,19 @@ $openedElsewhere = !empty($discussion_return);
 if ($openedElsewhere) {
     $backUrl = $discussion_return . '#discussion-' . (int) $thread['id'];
     $backTag = str_starts_with($discussion_return, '/tags/') ? substr(explode('?', $discussion_return, 2)[0], strlen('/tags/')) : null;
-    $backName = $backTag === null ? 'Discussions' : (array_column($thread_tags ?? [], 'name', 'slug')[$backTag] ?? 'Subjects');
+    $backName = $backTag === null ? 'Discussions' : (array_column($thread_tags ?? [], 'name', 'slug')[$backTag] ?? 'Tags');
 }
-$this->section('subheader_phone', 'none');
-$this->start('subheader_leading');
 ?>
-<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
-<?php if (!empty($discussion_return)): ?>
-    <a class="discussion-return" href="<?= $e($discussion_return) ?>#discussion-<?= (int) $thread['id'] ?>"><?= str_starts_with($discussion_return, '/tags/') ? 'Back to tag' : 'Back to Discussions' ?></a>
-<?php endif; ?>
-<?php $this->stop(); ?>
 <article class="thread thread-conversation thread-study" data-thread-study data-thread-id="<?= (int) $thread['id'] ?>">
     <div class="thread-scroll">
     <header class="thread-head thread-study-head">
-        <a class="phone-back" href="<?= $e($backUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span><span class="sr-only">Back to </span><?= $e($backName) ?></span></a>
-        <?php /* Standing chips sit above the title, never inside it: an <h1> holding
-                 three conditional chips announces itself as "Pinned Locked Solved Where
-                 should ratified decisions live…" to anything that reads the page aloud.
-                 Same rule the board row already follows for Pinned/Locked. Each chip
-                 is its word led by its mark (ADR 0072). The status chip and the Topic
-                 tools drawer state one status with one word and one mark, drawn from
-                 partials/topic_status_mark; a second label for one status is the defect. */ ?>
-        <?php if ($hasStandingChips): ?>
-        <div class="thread-study-chips">
-            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
-            <?php if ($topicLocked): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
-            <?php if ($showStatusChip): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
-            <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
-        </div>
-        <?php endif; ?>
-        <h1 class="thread-study-title" id="thread-title-<?= (int) $thread['id'] ?>" tabindex="-1"><?= $e($thread['title']) ?></h1>
-        <div class="thread-facts">
-        <?php
-        // "Opened by" byline on every page (thread-view audit U18). ThreadController
-        // reads the opening post's anonymity, so an anonymous opener is never named;
-        // null (no live opening post) leaves the name out.
-        $opAnon = $op_is_anonymous ?? null;
-        $byReplies = (int) ($thread['reply_count'] ?? 0);
-        $boardLink = '<a href="' . $e($boardUrl) . '">' . $e($thread['board_name']) . '</a>';
-        ?>
-        <div class="thread-facts-identity">
-        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?><span class="wide-word">Opened by </span><?= $e($ba['label']) ?><?php if ($openedElsewhere): ?><span class="thread-byline-board"> in <?= $boardLink ?></span><?php endif; ?> · <?php elseif ($openedElsewhere): ?><span class="thread-byline-board"><?= $boardLink ?> · </span><?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
-        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. Its
-              // summary, like the byline's reply count, is a mark and a number, and it ends with the
-              // set's chevron in place of the browser's triangle, turned down when open (ADR 0072). ?>
-        <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
-            <div class="thread-disclosure-wrap">
-                <details class="thread-participants-rule">
-                    <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
-                    <ul class="thread-participants" aria-label="Participants">
-                        <?php foreach ($participants as $pp): ?>
-                            <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
-                            <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?><span class="participant-name"><?= $e($pa['label']) ?></span></li>
-                        <?php endforeach; ?>
-                        <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
-                            <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
-                        <?php endif; ?>
-                    </ul>
-                </details>
-            </div>
-        <?php endif; ?>
-        </div>
+        <a class="page-back" href="<?= $e($backUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span><span class="sr-only">Back to </span><?= $e($backName) ?></span></a>
         <?php /* One row, one order, at every width: Star, Watch, Topic tools
-                 (thread-view audit U1). Star and Watch are the reader's own
-                 settings and each has this one home; the drawer keeps the
-                 topic's tools. A phone draws the three as marks beside the way
-                 back, and keeps their words for assistive technology (ADR 0077). */ ?>
+                 (thread-view audit U1), beside the way back. Star and Watch are
+                 the reader's own settings and each has this one home; the drawer
+                 keeps the topic's tools. A phone draws the three as marks and
+                 keeps their words for assistive technology (ADR 0077). A computer
+                 draws the words too, and only the shorter "Tools" (ADR 0078). */ ?>
         <?php if ($headControls['star'] || $headControls['watch'] || $hasTopicTools): ?>
         <div class="thread-facts-actions">
         <?php if ($headControls['star']): ?>
@@ -185,10 +132,67 @@ $this->start('subheader_leading');
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
-            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span></a>
-            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span></button>
+            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span> <span class="wide-label" aria-hidden="true">Tools</span></a>
+            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span> <span class="wide-label" aria-hidden="true">Tools</span></button>
         <?php endif; ?>
         </div>
+        <?php endif; ?>
+        <h1 class="thread-study-title" id="thread-title-<?= (int) $thread['id'] ?>" tabindex="-1"><?= $e($thread['title']) ?></h1>
+        <div class="thread-facts">
+        <?php /* One wrapping line of facts: the state the topic is in, with the way to
+                 its answer; its subject and tags; who opened it, when, how many replied
+                 and who took part. It is printed in the order it is drawn, so what is
+                 read out and what Tab reaches follow the eye (ADR 0078).
+                 The standing chips stay out of the title: an <h1> holding three
+                 conditional chips announces itself as "Pinned Locked Solved Where should
+                 ratified decisions live…" to anything that reads the page aloud. Same
+                 rule the board row already follows for Pinned/Locked. Each chip is its
+                 word led by its mark (ADR 0072). The status chip and the Topic tools
+                 drawer state one status with one word and one mark, drawn from
+                 partials/topic_status_mark; a second label for one status is the defect. */ ?>
+        <?php if ($hasStandingChips): ?>
+        <div class="thread-study-chips">
+            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
+            <?php if ($topicLocked): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+            <?php if ($showStatusChip): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
+        </div>
+        <?php endif; ?>
+        <?php
+        // "Opened by" byline on every page (thread-view audit U18). ThreadController
+        // reads the opening post's anonymity, so an anonymous opener is never named;
+        // null (no live opening post) leaves the name out.
+        $opAnon = $op_is_anonymous ?? null;
+        $byReplies = (int) ($thread['reply_count'] ?? 0);
+        $boardLink = '<a href="' . $e($boardUrl) . '">' . $e($thread['board_name']) . '</a>';
+        ?>
+        <div class="thread-facts-identity">
+        <?php if (!empty($thread_tags)): ?><?= $this->partial('partials/thread_tags', ['thread_tags' => $thread_tags, 'class' => 'wide-only']) ?><?php endif; ?>
+        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?><span class="sr-only">Opened by </span><?= $e($ba['label']) ?><?php if ($openedElsewhere): ?><span class="thread-byline-board"> in <?= $boardLink ?></span><?php endif; ?> · <?php elseif ($openedElsewhere): ?><span class="thread-byline-board"><?= $boardLink ?> · </span><?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
+        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. Its
+              // summary, like the byline's reply count, is a mark and a number, and it ends with the
+              // set's chevron in place of the browser's triangle, turned down when open (ADR 0072).
+              // On a computer the faces themselves end the line (app.js opens it there). ?>
+        <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
+            <div class="thread-disclosure-wrap">
+                <details class="thread-participants-rule">
+                    <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
+                    <ul class="thread-participants" aria-label="Participants">
+                        <?php foreach ($participants as $pp): ?>
+                            <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
+                            <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?><span class="participant-name"><?= $e($pa['label']) ?></span></li>
+                        <?php endforeach; ?>
+                        <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
+                            <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
+                        <?php endif; ?>
+                    </ul>
+                </details>
+            </div>
+        <?php endif; ?>
+        </div>
+        <?php // A visitor has no Topic tools, which hold a member's copy of this. ?>
+        <?php if ($current_user === null && !empty($status_history)): ?>
+            <div class="thread-disclosure-wrap"><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?></div>
         <?php endif; ?>
         </div>
         <?php if ($topicLocked): ?>
@@ -207,9 +211,6 @@ $this->start('subheader_leading');
         <?php $jumpToUnread = $jump_to_unread ?? null; ?>
         <?php if ((int) $pages > 1 && ((int) $page > 1 || $jumpToUnread !== null)): ?>
             <p class="thread-position"><span>Page <?= (int) $page ?> of <?= (int) $pages ?></span><?php if ($jumpToUnread !== null): ?><a class="thread-position-jump" href="<?= $e($jumpToUnread) ?>">Jump to first unread</a><?php endif; ?></p>
-        <?php endif; ?>
-        <?php if ($current_user === null && !empty($status_history)): ?>
-            <div class="thread-disclosure-wrap"><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?></div>
         <?php endif; ?>
     </header>
     <?php if (!empty($thread['board_is_archived'])): ?>
@@ -292,14 +293,14 @@ $this->start('subheader_leading');
        artifact written to spare a reader the backlog, from exactly the reader who
        is deepest in it. */
     $afterOpeningPost = '';
-    /* Tags are a row of their own, not passengers on the facts line. The design
-       reads them in the drawer, but the drawer is signed-in only: a guest would
-       lose every route from a topic into /tags/{slug}, and those links are how a
-       forum's cross-board taxonomy is crawled at all. So they stay on the page,
-       right after the opening post they describe (thread-view audit U8): in the
-       head they cost a phone a line of the topic's first words. */
+    /* Tags stay on the page beside the drawer's copy, which is signed-in only: a
+       guest would lose every route from a topic into /tags/{slug}, and those links
+       are how a forum's cross-board taxonomy is crawled at all. A computer has room
+       for them on the line of facts. On a phone they would cost a line of the
+       topic's first words there, so it gets them right after the opening post they
+       describe (thread-view audit U8, ADR 0078). */
     if (!empty($thread_tags)) {
-        $afterOpeningPost .= $this->partial('partials/thread_tags', ['thread_tags' => $thread_tags]);
+        $afterOpeningPost .= $this->partial('partials/thread_tags', ['thread_tags' => $thread_tags, 'class' => 'phone-only']);
     }
     if (!empty($polls_on) && !empty($poll)) {
         $afterOpeningPost .= $this->partial('partials/poll', ['poll' => $poll]);

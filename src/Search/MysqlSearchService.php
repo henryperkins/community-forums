@@ -53,6 +53,7 @@ final class MysqlSearchService implements SearchService
                        t.id AS thread_id, t.slug, t.title,
                        b.slug AS board_slug, b.name AS board_name,
                        op.body AS snippet_body, t.created_at, t.user_id AS author_id,
+                       CASE WHEN op.user_id = t.user_id THEN op.is_anonymous END AS is_anonymous,
                        MATCH(t.title) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
                 FROM threads t
                 JOIN boards b ON b.id = t.board_id
@@ -76,6 +77,7 @@ final class MysqlSearchService implements SearchService
                        p.thread_id, t.slug, t.title,
                        b.slug AS board_slug, b.name AS board_name,
                        p.body AS snippet_body, p.created_at, p.user_id AS author_id,
+                       p.is_anonymous,
                        MATCH(p.body) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
                 FROM posts p
                 JOIN threads t ON t.id = p.thread_id
@@ -99,8 +101,9 @@ final class MysqlSearchService implements SearchService
                CASE WHEN ranked.result_type = 'thread' THEN 0 ELSE 1 END,
                ranked.thread_id DESC, COALESCE(ranked.post_id, 0) DESC";
         $rows = $this->db->fetchAll(
-            'SELECT ranked.*
+            'SELECT ranked.*, author.username, author.display_name
              FROM (' . implode("\nUNION ALL\n", $branches) . ") ranked
+             LEFT JOIN users author ON author.id = ranked.author_id AND ranked.is_anonymous = 0
              ORDER BY $order
              LIMIT " . $query->limit,
             $params,
@@ -124,6 +127,11 @@ final class MysqlSearchService implements SearchService
                 'score' => (float) $row['score'],
                 'created_at' => (string) $row['created_at'],
                 'author_id' => (int) $row['author_id'],
+                // Only a visible opening by the topic owner can establish
+                // that owner's choice of attribution.
+                'author_label' => $row['is_anonymous'] === null ? null : mask_author(
+                    $row['display_name'], $row['username'], isAnon: (bool) $row['is_anonymous'],
+                )['label'],
             ];
         }, $rows);
     }
@@ -159,13 +167,26 @@ final class MysqlSearchService implements SearchService
         $term = (string) (preg_split('/\s+/', $query)[0] ?? '');
         $pos = $term !== '' ? mb_stripos($text, $term) : false;
         $start = $pos === false ? 0 : max(0, $pos - 60);
-        $snippet = mb_substr($text, $start, 180);
+        // Give each edge a little room to finish a word. Keep the hard
+        // character limit for unbroken text and scripts without spaces.
         if ($start > 0) {
-            $snippet = '…' . $snippet;
+            $lookBack = min(24, $start);
+            $space = mb_strrpos(mb_substr($text, $start - $lookBack, $lookBack), ' ');
+            if ($space !== false) {
+                $start -= $lookBack - $space - 1;
+            } elseif ($start <= $lookBack) {
+                $start = 0;
+            }
         }
-        if (mb_strlen($text) > $start + 180) {
-            $snippet .= '…';
+        $snippet = mb_substr($text, $start, 180);
+        $cut = mb_substr($text, $start + 180, 1);
+        if ($cut !== '' && $cut !== ' ') {
+            $space = mb_strrpos($snippet, ' ');
+            if ($space !== false && $space >= 156) {
+                $snippet = mb_substr($snippet, 0, $space);
+            }
         }
+        $snippet = ($start > 0 ? '…' : '') . trim($snippet) . ($cut !== '' ? '…' : '');
         return htmlspecialchars($snippet, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

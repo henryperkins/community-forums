@@ -286,7 +286,8 @@ test('the pane toggles name the pane and appear only where it can show', async (
     await expect(page.locator('[data-panel-form="reading"]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Board rail' })).toBeVisible();
     const before = await bodyState();
-    await page.locator('h1').first().click();
+    // The view is the Inbox's visible name, and its heading is only read out.
+    await page.locator('#main').focus();
     await page.keyboard.press('Control+j');
     await page.waitForTimeout(400);
     expect(posts, `${width}px: ⌘J saves nothing`).toEqual([]);

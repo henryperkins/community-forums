@@ -385,19 +385,22 @@ abstract class TestCase extends BaseTestCase
         return \App\Support\SubmissionFingerprint::editBase($postId, (string) $this->posts()->find($postId)['body']);
     }
 
-    /** Follow the actual fixed-destination topic link rendered for a member. */
+    /**
+     * The composer whose board is settled: where a visitor lands after logging in
+     * from a board, and where an empty board's own button leads. A board's page
+     * has New in the header alone, which names the board and leaves the choice.
+     */
     protected function fixedBoardComposer(string $slug, array $query = []): Response
     {
         $page = $this->get('/c/' . $slug, $query);
         $this->assertStatus(200, $page);
         $dom = new \DOMDocument();
         $dom->loadHTML($page->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
-        $href = (new \DOMXPath($dom))->evaluate('string(//a[@id="new-topic"]/@href)');
+        $href = (new \DOMXPath($dom))->evaluate('string(//header[@class="forum-bar"]//a[starts-with(@href, "/compose")]/@href)');
         self::assertSame('/compose', parse_url($href, PHP_URL_PATH));
         parse_str((string) parse_url($href, PHP_URL_QUERY), $params);
         self::assertSame($slug, $params['board']);
-        self::assertSame('board', $params['origin']);
-        $form = $this->get('/compose', $params);
+        $form = $this->get('/compose', ['origin' => 'board'] + $params);
         $this->assertStatus(200, $form);
         return $form;
     }

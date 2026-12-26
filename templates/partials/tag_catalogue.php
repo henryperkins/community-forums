@@ -1,9 +1,24 @@
-<form class="tag-catalogue-filter phone-field" method="get" action="<?= $embedded ? '/' : '/tags' ?>" role="search" aria-label="Filter tags">
-    <?php if ($embedded): ?><input type="hidden" name="pane" value="tags"><?php endif; ?>
-    <label class="wide-word" for="tag-query">Filter tags</label>
-    <input id="tag-query" type="search" name="q" value="<?= $e($q) ?>" placeholder="Find a tag">
-    <button class="btn-secondary" type="submit"><span class="wide-word">Filter</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
-</form>
+<?php
+/**
+ * Every tag a reader can see, at /tags and in the home page's tags pane: the
+ * page's line with the field that finds one, then its two groups (ADR 0078).
+ *
+ *   tags      list<array<string,mixed>>
+ *   q         string  what is looked for
+ *   embedded  bool    in the home page's pane
+ */
+?>
+<?php $this->start('subheader_leading'); ?>
+<div class="page-toolbar">
+    <h1 class="forum-page-title">Tags</h1>
+    <form class="tag-catalogue-filter list-search" method="get" action="<?= $embedded ? '/' : '/tags' ?>" role="search" aria-label="Filter tags">
+        <?php if ($embedded): ?><input type="hidden" name="pane" value="tags"><?php endif; ?>
+        <label class="sr-only" for="tag-query">Filter tags</label>
+        <input id="tag-query" type="search" name="q" value="<?= $e($q) ?>" placeholder="Find a tag">
+        <button type="submit"><span class="sr-only">Filter</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
+    </form>
+</div>
+<?php $this->stop(); ?>
 <?php if ($tags): ?>
     <?php
     $primaryTags = [];

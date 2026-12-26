@@ -233,19 +233,21 @@ for (const cfg of [
       await related.click();
       await expect(page).toHaveURL(new RegExp('/discussions\\?tags=accessibility,keyboards$'));
       await expectFits(page);
-      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
-      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('data-directory-link', 'discussions');
+      // Two subjects at once are Discussions, which the header names (ADR 0078).
+      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(0);
+      await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('aria-current', 'page');
 
       const rowLink = page.locator('.discussion-title', { hasText: topic });
       await expect(rowLink).toBeVisible();
-      await expect(page.locator('.discussion-row', { has: rowLink }).locator('.discussion-tag')).toHaveText(['Accessibility', 'Keyboards']);
+      // Every row here has both subjects, so it prints the topic's others (ADRs 0077, 0078).
+      await expect(page.locator('.discussion-row', { has: rowLink }).locator('.discussion-tag')).toHaveText(['Ergonomics', 'Switches']);
       await rowLink.click();
       await expect(page).toHaveURL(/\/t\/\d+-/);
       await expectFits(page);
       // Topic header orders Primary tags first (by position), then Secondary alphabetically.
-      await expect(page.locator('.thread-study-tags a')).toHaveText(['Accessibility', 'Keyboards', 'Ergonomics', 'Switches']);
-      await expect(page.locator('.thread-study-tags a').nth(0)).toHaveAttribute('data-tag-kind', 'primary');
-      await expect(page.locator('.thread-study-tags a').nth(2)).toHaveAttribute('data-tag-kind', 'secondary');
+      await expect(page.locator('.thread-study-tags:visible a')).toHaveText(['Accessibility', 'Keyboards', 'Ergonomics', 'Switches']);
+      await expect(page.locator('.thread-study-tags:visible a').nth(0)).toHaveAttribute('data-tag-kind', 'primary');
+      await expect(page.locator('.thread-study-tags:visible a').nth(2)).toHaveAttribute('data-tag-kind', 'secondary');
       await capture(page, `${cfg.label}-topic`);
 
       await page.getByRole('link', { name: 'Back to Discussions' }).click();
@@ -356,7 +358,7 @@ test.describe('Admin curation and 320 px Large-text dark hierarchy (JavaScript o
   });
 });
 
-test('followed Primary deduplicates in the rail and keeps one active link', async ({ page }) => {
+test('followed Primary deduplicates in the rail and keeps at most one active link', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, 'tagreader@retro.test');
 
@@ -377,8 +379,8 @@ test('followed Primary deduplicates in the rail and keeps one active link', asyn
   await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('href', '/tags/accessibility');
 
   await page.goto(intersection);
-  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
-  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('data-directory-link', 'discussions');
+  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(0);
+  await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('aria-current', 'page');
 
   // Keyboard focus check on Primary rail link.
   const firstPrimary = page.locator('[data-primary-tags] a[data-primary-tag]').first();
@@ -497,15 +499,20 @@ test('forced colors retain visible Primary borders, swatch dot, and focus outlin
   const forced = await activeRail.evaluate(el => {
     const style = getComputedStyle(el);
     const dot = getComputedStyle(el.querySelector('.primary-tag-dot')!);
-    const rowPill = document.querySelector('.discussion-tag[data-tag-kind="primary"] .subject-pill');
-    const pillStyle = rowPill ? getComputedStyle(rowPill) : null;
     return {
       active: matchMedia('(forced-colors: active)').matches,
       focusOutline: el.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
       dotBorder: dot.borderTopStyle === 'solid' && parseFloat(dot.borderTopWidth) >= 1,
-      pillBorder: pillStyle !== null && pillStyle.borderTopStyle === 'solid' && parseFloat(pillStyle.borderTopWidth) >= 1,
     };
   });
-  expect(forced).toEqual({ active: true, focusOutline: true, dotBorder: true, pillBorder: true });
+  expect(forced).toEqual({ active: true, focusOutline: true, dotBorder: true });
   await capture(page, 'forced-colors-1440');
+
+  // A row prints the subject as a word beside its square, so the square is what keeps an edge (ADR 0078).
+  await page.goto('/discussions');
+  const square = page.locator('.discussion-tag[data-tag-kind="primary"] .primary-tag-dot').first();
+  expect(await square.evaluate(el => {
+    const style = getComputedStyle(el);
+    return style.borderTopStyle === 'solid' && parseFloat(style.borderTopWidth) >= 1;
+  })).toBe(true);
 });

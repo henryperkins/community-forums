@@ -131,8 +131,8 @@ test('member shell shortcuts persist panels and suppress while typing', async ({
   await page.goto('/compose?board=general');
 
   if (info.project.name === 'desktop') {
-    await expect(page.locator('.forum-bar')).toHaveCSS('height', '62px');
-    await expect(page.locator('.board-rail')).toHaveCSS('width', '272px');
+    await expect(page.locator('.forum-bar')).toHaveCSS('height', '56px');
+    await expect(page.locator('.board-rail')).toHaveCSS('width', '232px');
 
     const body = page.locator('body');
     await expect(body).toHaveClass(/is-rail-open/);
@@ -157,7 +157,9 @@ test('member shell shortcuts persist panels and suppress while typing', async ({
     await page.reload();
     await expect(body).toHaveClass(/is-reading-closed/);
   } else {
-    await expect(page.locator('.forum-bar')).toHaveCSS('height', '108px');
+    // A phone's writing page has a row of its own in place of the header (ADR 0077).
+    await expect(page.locator('.forum-bar')).toBeHidden();
+    await expect(page.locator('.writing-page-heading')).toBeVisible();
     await expectNoOverflow(page);
   }
 });
@@ -212,8 +214,8 @@ test('inbox menu, selection, cursor, preview, and fallback remain canonical', as
 
   const rows = page.locator('[data-inbox-row]');
   expect(await rows.count()).toBeGreaterThanOrEqual(2);
-  // On a phone the checkboxes come out with Select (ADR 0077).
-  if (info.project.name === 'mobile') await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
+  // The checkboxes come out with Select (ADRs 0077, 0078).
+  await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
   const boxes = page.locator('[data-inbox-select]');
   await boxes.nth(0).check();
   await boxes.nth(1).check({ modifiers: ['Shift'] });
@@ -320,14 +322,18 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   }
 
   // The shared new-topic draft restores its destination as well as its title.
-  // Its General anonymity state must not be mistaken for Feedback's state.
+  // Its General anonymity state must not be mistaken for Feedback's state, so a
+  // link to write on Feedback asks about it first (ADR 0078).
   await expect.poll(() => page.evaluate(() => {
     const saved = localStorage.getItem('rb-draft-state:alice:/threads');
     return saved ? JSON.parse(saved).fields.title : null;
   })).toBe('A draft title');
   await page.goto('/compose?board=feedback');
+  const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+  await expect(ask).toContainText('A draft title');
+  await expect(page.locator('[data-compose-title]')).toHaveValue('');
+  await ask.getByRole('link', { name: /^Resume/ }).click();
   await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
-  await expect(page).toHaveURL(/\/compose\?board=general$/);
   await expect(page.locator('[data-compose-title]')).toHaveValue('A draft title');
   await openPostingIdentity(page.locator('#compose-topic-form'));
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
@@ -373,7 +379,7 @@ test('board viewing changes replace the current URL, redraw, and persist without
   await page.evaluate(() => { (window as Window & { memberSurfaceSentinel?: boolean }).memberSurfaceSentinel = true; });
 
   const viewbar = page.locator(`[data-viewbar="${info.project.name === 'mobile' ? 'narrow' : 'wide'}"]`);
-  if (info.project.name === 'mobile') await viewbar.locator('summary').click();
+  await viewbar.locator('summary').first().click();
   await viewbar.locator('[data-directory-sort-option="newest"]').click();
   await expect(page).toHaveURL(/\?pane=boards&sort=newest&peek=3$/);
   await expect(page.locator('[data-directory-sort="newest"]')).toBeVisible();
@@ -392,6 +398,7 @@ test('member surfaces keep their no-JavaScript routes and forms', async ({ brows
   const newestForm = newest.locator('xpath=ancestor::form');
   await expect(newestForm).toHaveAttribute('action', '/settings/member-surfaces');
   await expect(newestForm.locator('input[name="return"]')).toHaveValue(/sort=newest/);
+  await nojs.locator('[data-directory-menu="sort"] > summary').click();
   await newest.click();
   await expect(nojs).toHaveURL(/sort=newest/);
 

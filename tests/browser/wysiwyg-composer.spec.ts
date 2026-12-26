@@ -88,10 +88,14 @@ async function login(page: Page, email: string): Promise<void> {
 }
 
 async function dismissTour(page: Page): Promise<void> {
-  const skip = page.getByRole('button', { name: 'Skip' });
-  if (await skip.isVisible({ timeout: 1000 }).catch(() => false)) {
-    await skip.click();
-    await expect(page.locator('.tour-popover')).toHaveCount(0);
+  // The first signed-in visit can start its tour after navigation resolves.
+  // Wait for completion before moving on, including on a fresh Firefox profile.
+  if (await page.locator('html.has-js body[data-tour="1"]').count()) {
+    const tour = page.locator('.tour-popover');
+    const complete = page.waitForResponse(response => new URL(response.url()).pathname === '/onboarding/complete');
+    await tour.getByRole('button', { name: 'Skip', exact: true }).click();
+    expect((await complete).ok()).toBeTruthy();
+    await expect(tour).toHaveCount(0);
   }
 }
 
@@ -333,12 +337,25 @@ test('pages without a composer do not fetch Milkdown, including a later inbox in
   const reply = `Lazy inbox editor ${Date.now()}`;
   await editor.fill(reply);
   const rail = page.getByRole('button', { name: 'Board rail', exact: true });
+  const drawer = page.locator('[data-nav-toggle]');
   const reading = page.getByRole('button', { name: 'Reading pane', exact: true });
-  for (const shortcut of ['Control+b', 'Control+j', 'Meta+b', 'Meta+j']) {
-    await page.keyboard.press(shortcut);
-    await expect(editor).toBeFocused();
-    await expect(rail).toHaveAttribute('aria-pressed', 'true');
-    await expect(reading).toHaveAttribute('aria-pressed', 'true');
+  // In the editor, formatting shortcuts must leave both the temporary
+  // navigation at laptop widths and the wider permanent rail alone.
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(drawer).toBeVisible({ visible: width === 1280 });
+    for (const shortcut of ['Control+b', 'Control+j', 'Meta+b', 'Meta+j']) {
+      await page.keyboard.press(shortcut);
+      await expect(editor).toBeFocused();
+      if (width === 1280) {
+        await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('[data-sidebar]')).toBeHidden();
+      } else {
+        await expect(rail).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('[data-sidebar]')).toBeVisible();
+      }
+      await expect(reading).toHaveAttribute('aria-pressed', 'true');
+    }
   }
   await page.screenshot({ path: info.outputPath('lazy-inbox-composer.png') });
   await form.locator('button[type="submit"]').click();
@@ -994,6 +1011,60 @@ test('pasted text stays literal inside a code fence and under paste-as-plain-tex
   await expect(editor.locator('h2')).toHaveCount(0);
 });
 
+test('switching to rich text keeps exact Source Markdown until the first rich edit', async ({ page }) => {
+  setWysiwygComposer(true);
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const editor = form.locator('.ProseMirror');
+  const textarea = form.locator('textarea.composer-input');
+  const original = 'Walk notes\n\n- first stop\n- last stop';
+  await expect(editor).toBeVisible();
+  await switchEditorMode(form);
+  await textarea.fill(original);
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor.locator('li')).toHaveCount(2);
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(original);
+
+  await switchEditorMode(form, 'Rich text');
+  await editor.locator('li').last().click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' by the river');
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(/last stop by the river$/);
+});
+
+test('formatting just after a Source change survives an immediate switch back', async ({ page }) => {
+  setWysiwygComposer(true);
+  await page.clock.install();
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const editor = form.locator('.ProseMirror');
+  const textarea = form.locator('textarea.composer-input');
+  await expect(editor).toBeVisible();
+  await switchEditorMode(form);
+  await textarea.fill('Walk notes');
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor).toHaveText('Walk notes');
+  await editor.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+
+  // Switch while Milkdown's delayed change listener is still pending.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 10000));
+  await form.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true }).click();
+  await expect(editor.locator('strong')).toHaveText('Walk notes');
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue('**Walk notes**');
+
+  // The pending listener must also leave a subsequent Source change alone.
+  const replacement = 'Sunday walk\n\n- first stop';
+  await textarea.fill(replacement);
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor.locator('li')).toHaveText('first stop');
+  await page.clock.runFor(500);
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(replacement);
+});
+
 test('no-op edit does not rewrite body', async ({ page }) => {
   setWysiwygComposer(false);
   await login(page, 'bob@retro.test');
@@ -1014,14 +1085,17 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   // Edit is in the post's pill under a mouse (thread-view audit U2) and in the
   // post menu on touch, where the menu opens first.
   await post.hover();
-  if (!(await post.locator(`.post-toolbar > [data-post-disclosure-open="post-edit-${before.id}"]`).isVisible())) {
+  if (!(await post.locator(`.post-toolbar-quick > [data-post-disclosure-open="post-edit-${before.id}"]`).isVisible())) {
     await post.locator('[data-post-menu] > summary').click();
   }
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).filter({ visible: true }).click();
   const mode = post.locator('.wysiwyg-source-toggle');
   await expect(mode).toBeAttached();
-  // Lazy enhancement preserves a focused native correction. Exercise this case in rich mode.
-  if (await mode.textContent() === 'Rich text') await switchEditorMode(post, 'Rich text');
+  // A fast load opens in rich mode. A late load keeps the focused Source field.
+  // In either case, show the existing Markdown in both modes without editing it.
+  if (await mode.textContent() === 'Source') await switchEditorMode(post);
+  await expect(post.locator('textarea.composer-input')).toHaveValue(originalBody);
+  await switchEditorMode(post, 'Rich text');
   await expect(post.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
   const [saved] = await Promise.all([
     page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/posts/' + before.id + '/edit'),

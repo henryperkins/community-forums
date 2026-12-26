@@ -88,7 +88,8 @@ test('For You distinguishes direct attention from named follow reasons in senten
 
   const cue = (el: Element) => {
     const s = getComputedStyle(el);
-    return { transform: s.textTransform, color: s.color, background: s.backgroundColor, text: el.textContent?.trim() };
+    const ground = getComputedStyle(el.closest('.inbox-list')!).backgroundColor;
+    return { transform: s.textTransform, color: s.color, weight: Number(s.fontWeight), box: s.backgroundColor, ground, text: el.textContent?.trim() };
   };
   const direct = page.locator('[data-inbox-row] .thread-row-chips .chip-reason.is-direct').first();
   const passive = page.locator('[data-inbox-row] .thread-row-chips .chip-reason:not(.is-direct)').first();
@@ -96,20 +97,22 @@ test('For You distinguishes direct attention from named follow reasons in senten
   // text is matched after the mark's whitespace. A starred topic has no
   // reason pill: the filled star at the row's end says it.
   await expect(direct).toHaveText(/^\s*(Assigned to you|Mentioned you|Replies to your topic)$/);
-  await expect(passive).toHaveText(/^\s*(Watched topic|Watched board|Followed board|Because you follow .+)$/);
+  await expect(passive).toHaveText(/^\s*(Watched topic|Watched board|Followed board|You follow .+)$/);
   await expect(page.locator('[data-inbox-row] .chip-reason', { hasText: 'Starred by you' })).toHaveCount(0);
 
   const followedTopic = page.locator('[data-inbox-row]').filter({ hasText: 'Council conduct — read before posting' });
-  await expect(followedTopic.locator('.chip-reason')).toHaveText('Because you follow conduct');
+  await expect(followedTopic.locator('.chip-reason')).toHaveText('You follow conduct');
   const prominent = await direct.evaluate(cue);
   expect(prominent.transform).toBe('none');
   expect(prominent.text).toMatch(/^[A-Z][a-z]/);
   const quiet = await passive.evaluate(cue);
   expect(quiet.transform).toBe('none');
+  // Neither is a pill (ADR 0078): what calls on the reader is bolder and has the accent.
+  expect([prominent.box, quiet.box]).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
   expect(prominent.color).not.toBe(quiet.color);
-  expect(prominent.background).not.toBe(quiet.background);
-  expect(contrast(prominent.color, prominent.background)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(quiet.color, quiet.background)).toBeGreaterThanOrEqual(4.5);
+  expect(prominent.weight).toBeGreaterThan(quiet.weight);
+  expect(contrast(prominent.color, prominent.ground)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(quiet.color, quiet.ground)).toBeGreaterThanOrEqual(4.5);
   const reasons = page.locator('[data-inbox-row] .thread-row-chips .chip-reason');
   await expect(page.locator('[data-inbox-row] .thread-row-chips .chip-reason > svg.icon')).toHaveCount(await reasons.count());
 
@@ -138,20 +141,20 @@ test('the unread count is a sentence, not a shout', async ({ page }) => {
   await expect(pill).toHaveText(/^\d+ unread$/);
 });
 
-/** One hairline separates the consolidated context row from its topics. */
-test('the shared Inbox context carries one rule, beneath it', async ({ page }) => {
+/** The page's line has no rule of its own (ADR 0078): the queue under it draws the hairline over its rows. */
+test('the shared Inbox context carries no rule', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   await page.goto('/inbox?scope=for_you&order=active');
   const row = page.locator('[data-subheader]');
   await expect(row).toHaveCSS('border-top-width', '0px');
-  await expect(row).toHaveCSS('border-bottom-width', '1px');
+  await expect(row).toHaveCSS('border-bottom-width', '0px');
   await expect(row.locator('.inbox-view-bar')).toHaveCSS('border-bottom-width', '0px');
   await expect(page.locator('[data-inbox] .inbox-view-bar')).toHaveCount(0);
 
-  // Both independent choices have explicit visible labels; preferences live in Settings.
-  await expect(page.locator('[data-inbox-scope-menu] > summary')).toContainText('Show:');
-  await expect(page.locator('.inbox-sort-menu > summary')).toContainText('Sort:');
+  // Both independent choices are named; preferences live in Settings.
+  await expect(page.locator('[data-inbox-scope-menu] > summary')).toHaveAccessibleName(/^Show: /);
+  await expect(page.locator('.inbox-sort-menu > summary')).toHaveAccessibleName(/^Sort: /);
 });
 
 /**
@@ -165,17 +168,18 @@ test('commends appear in the commended order and nowhere else', async ({ page })
   await expect(page.locator('[data-inbox-row] .thread-meta-commends')).toHaveCount(0);
 
   // The one-line promise is the full-width queue's. Beside an open reading pane
-  // the queue is the 410px rail, whose meta shares its line with the star and
+  // the queue is the 408px rail, whose meta shares its line with the star and
   // menu and may wrap (2026-11-07); that row is pinned by inbox-reading-hardening.spec.ts.
   await setReadingPane(page, false);
   await page.goto('/inbox?scope=for_you&order=commended');
   await expect(page.locator('[data-inbox-row] .thread-meta-commends').first()).toBeVisible();
 
-  // One line, still: the meta row must not have wrapped.
-  const meta = page.locator('[data-inbox-row] .thread-meta').first();
-  const box = (await meta.boundingBox())!;
-  const lineHeight = await meta.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-  expect(box.height).toBeLessThan(lineHeight * 1.8);
+  // One line, still: they stand among the row's facts, which must not have wrapped.
+  const row = page.locator('[data-inbox-row]').filter({ has: page.locator('.thread-meta-commends') }).first();
+  const middles = await row.locator('.thread-meta-commends, .row-who, .thread-row-star').evaluateAll((els) => els
+    .map((el) => { const box = el.getBoundingClientRect(); return (box.top + box.bottom) / 2; }));
+  expect(middles).toHaveLength(3);
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(3);
 
   await page.screenshot({ path: shot('02-queue-commended-order.png') });
   await setReadingPane(page, true);
@@ -229,9 +233,9 @@ test('the reading pane names the topic author and leads with the opening post', 
   await expect(pane.locator('.inbox-preview-attribution .monogram')).toBeVisible();
   await expect(pane.locator('.inbox-preview-lede')).toBeVisible();
 
-  // The byline rules off the header, and the reply count is pinned to its right.
+  // The byline is ruled off from the header above it, and the reply count is pinned to its right.
   const row = pane.locator('.inbox-preview-attribution');
-  await expect(row).toHaveCSS('border-bottom-width', '1px');
+  await expect(row).toHaveCSS('border-top-width', '1px');
   const rowBox = (await row.boundingBox())!;
   const countBox = (await pane.locator('.inbox-preview-count').boundingBox())!;
   expect(rowBox.x + rowBox.width - (countBox.x + countBox.width)).toBeLessThan(120);
@@ -250,8 +254,8 @@ test('the reading pane names the topic author and leads with the opening post', 
   // The column keeps the measure a topic gets on its own page.
   const width = await page
     .locator('.inbox-reading > [data-inbox-reading-content]')
-    .evaluate((el) => parseFloat(getComputedStyle(el).maxWidth));
-  expect(width).toBe(760);
+    .evaluate((el) => { const s = getComputedStyle(el); return parseFloat(s.maxWidth) - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
+  expect(width).toBe(780);
 
   await page.screenshot({ path: shot('04-reading-pane.png') });
 });
@@ -354,41 +358,23 @@ test('one hairline separates two rows', async ({ page }) => {
   expect(['normal', '0px']).toContain(gap.row);
 });
 
-/**
- * Compact is the triage register, and the design states it in four rules its own
- * inline row styles then outrank. Production applies what those rules say.
- */
-test('compact density applies the register the design states', async ({ page }) => {
+/** Compact brings the topics closer together and leaves nothing out (ADR 0078). */
+test('compact density brings the topics closer together', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await signIn(page);
-  await setAppearance(page, 'density', 'compact');
-  await page.goto('/inbox?scope=for_you&order=active');
-  await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
-
-  const seen = await page.locator('[data-inbox-row]').first().evaluate((el) => {
-    const row = getComputedStyle(el);
-    const title = getComputedStyle(el.querySelector('.thread-title')!);
-    const meta = getComputedStyle(el.querySelector('.thread-meta')!);
-    const chips = getComputedStyle(el.querySelector('.thread-row-chips')!);
-    return {
-      pad: row.paddingTop, gap: row.columnGap, title: title.fontSize,
-      metaTop: meta.marginTop, metaSize: meta.fontSize, chipGap: chips.gap,
-    };
-  });
-  expect(seen.pad).toBe('4px');
-  // Between the row's columns, in either geometry: the full-width flex row and,
-  // beside an open reading pane, the queue's grid (whose lines stack ungapped).
-  expect(seen.gap).toBe('9px');
-  expect(seen.title).toBe('15.84px');   // .99rem
-  expect(seen.metaTop).toBe('1px');
-  expect(seen.metaSize).toBe('10.72px'); // .67rem
-  expect(seen.chipGap).toBe('5px');
-
-  await expect(page.locator('[data-inbox-row] .thread-snippet').first()).toBeHidden();
-
-  await setAppearance(page, 'density', 'comfortable');
-  await page.goto('/inbox?scope=for_you&order=active');
-  await expect(page.locator('[data-inbox-row] .thread-snippet').first()).toBeVisible();
+  const seen = async (density: 'compact' | 'comfortable') => {
+    await setAppearance(page, 'density', density);
+    await page.goto('/inbox?scope=for_you&order=active');
+    await expect(page.locator('html')).toHaveAttribute('data-density', density);
+    return page.locator('[data-inbox-row]').first().evaluate((el) => ({
+      pad: getComputedStyle(el).paddingTop, title: getComputedStyle(el.querySelector('.thread-title')!).fontSize,
+      words: (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+    }));
+  };
+  const compact = await seen('compact');
+  const comfortable = await seen('comfortable');
+  expect([compact.pad, comfortable.pad]).toEqual(['6px', '9px']);
+  expect([compact.title, compact.words]).toEqual([comfortable.title, comfortable.words]);
   await page.screenshot({ path: shot('08-queue-comfortable.png') });
   await setAppearance(page, 'density', 'compact');
 });

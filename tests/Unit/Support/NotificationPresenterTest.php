@@ -23,7 +23,10 @@ final class NotificationPresenterTest extends TestCase
             $item = $this->item(['type' => $type, 'thread_id' => 1]);
             self::assertStringContainsString($copy, $item['message']);
             self::assertTrue(Icons::has($item['icon']), $type . ' draws a Fluent icon');
-            self::assertSame(['id','type','icon','message','context','is_read','created_at','relative_time','full_time','action_label'], array_keys($item));
+            $namesActor = in_array($type, ['reply', 'new_thread', 'new_post', 'mention', 'reaction', 'follow', 'dm'], true);
+            self::assertSame($namesActor ? 'A Reader' : null, $item['actor']);
+            self::assertStringNotContainsString('A Reader', $item['message']);
+            self::assertSame(['id','type','icon','actor','message','context','is_read','created_at','relative_time','full_time','action_label'], array_keys($item));
         }
     }
 
@@ -41,8 +44,13 @@ final class NotificationPresenterTest extends TestCase
 
     public function test_anonymous_missing_actors_and_targetless_appeals(): void
     {
-        self::assertSame('Anonymous replied to', $this->item(['actor_display_name' => 'Anonymous', 'actor_username' => null])['message']);
-        self::assertSame('Someone replied to', $this->item(['actor_display_name' => null, 'actor_username' => null])['message']);
+        foreach (['Anonymous', null] as $actor) {
+            $item = $this->item(['actor_display_name' => $actor, 'actor_username' => null]);
+            self::assertSame([$actor ?? 'Someone', 'replied to'], [$item['actor'], $item['message']]);
+        }
+        self::assertSame('started a topic', $this->item(['type' => 'new_thread'])['message']);
+        self::assertSame('reacted to your post', $this->item(['type' => 'reaction'])['message']);
+        self::assertSame('reacted to your post', $this->item(['type' => 'reaction', 'thread_title' => null])['message']);
         $appeal = $this->item(['type' => 'mod', 'thread_id' => null, 'post_id' => null, 'conversation_id' => null, 'thread_title' => null]);
         self::assertSame('Your appeal has been resolved', $appeal['message']);
         self::assertSame('Acknowledge notification', $appeal['action_label']);
@@ -53,11 +61,12 @@ final class NotificationPresenterTest extends TestCase
         $label = str_repeat('Long', 64) . '<script>alert(1)</script>';
         $item = $this->item(['actor_display_name' => $label, 'thread_title' => $label]);
         self::assertSame($label, $item['context']);
+        self::assertSame($label, $item['actor']);
         $view = new View(dirname(__DIR__, 3) . '/templates');
         $view->share(['csrf_token' => 'token']);
         $html = $view->partial('partials/notification_row', ['item' => $item, 'return_path' => '/notifications']);
         self::assertStringNotContainsString('<script>', $html);
-        self::assertStringContainsString('&lt;script&gt;', $html);
+        self::assertSame(2, substr_count($html, '&lt;script&gt;'));
         self::assertStringContainsString('datetime="2026-01-01T12:30:00+00:00"', $html);
         self::assertStringContainsString('Unread.', $html);
         // The row draws the type's Fluent icon through the shared partial.

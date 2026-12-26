@@ -7,6 +7,7 @@ declare(strict_types=1);
  * private and archived, for the phone layout spec (ADR 0077).
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup writing
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php cleanup
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php announce ["words"]
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php quiet
@@ -143,7 +144,7 @@ if ($command === 'cleanup') {
         foreach (array_keys($presence) as $username) {
             $db->run('UPDATE users SET last_seen_at = NULL, show_presence = 1 WHERE username = ?', [$username]);
         }
-        foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
+        foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic', 'phone-unlisted')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
             if ($threads !== []) {
                 $marks = implode(', ', array_fill(0, count($threads), '?'));
@@ -210,6 +211,12 @@ $atticId = $row('boards', ['slug' => 'phone-attic'], [
     'category_id' => $categoryId, 'name' => 'The attic', 'visibility' => 'private', 'is_archived' => 1, 'position' => 2, 'created_at' => $ago(60000),
 ]);
 $db->run('INSERT IGNORE INTO board_members (board_id, user_id) VALUES (?, ?)', [$atticId, $reader]);
+// A member can write here by following a link, but won't see it in the ordinary board picker.
+if (($argv[2] ?? '') === 'writing') {
+    $row('boards', ['slug' => 'phone-unlisted'], [
+        'category_id' => $categoryId, 'name' => 'Camp plans', 'visibility' => 'hidden', 'position' => 3, 'created_at' => $ago(60000),
+    ]);
+}
 // Unread and never-opened topics are only counted after the launch cutover.
 (new SettingRepository($db))->set('engagement_cutover_at', '2000-01-01 00:00:00');
 
@@ -255,6 +262,8 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
             foreach ([['bartholomew', '👍'], ['perry', '👍'], ['bartholomew', '🔥']] as [$who, $reaction]) {
                 $db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)', [$openingId, $people[$who], $reaction, $created]);
             }
+            $db->run('DELETE FROM thread_status_history WHERE thread_id = ?', [$threadId]);
+            $db->run("INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, created_at) VALUES (?, ?, 'open', 'solved', ?)", [$threadId, $authorId, $lastAt]);
         }
         if ($replies > 0) {
             $answer = 'Thank you, that is exactly what I was missing.';

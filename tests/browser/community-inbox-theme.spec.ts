@@ -576,7 +576,7 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
   test.skip(info.project.name !== 'desktop', 'the reading pane is a column from 1280px');
   await login(page);
   const { reading, form } = await openShortcutInboxTopic(page);
-  // Beside the 410px queue the pane takes the rest of the frame, about 590px
+  // Beside the 408px queue the pane takes the rest of the frame, about 590px
   // at 1280 with the board rail open, no longer the 340px column it was.
   expect((await reading.boundingBox())!.width).toBeGreaterThanOrEqual(560);
   const editor = form.locator('.ProseMirror:visible, textarea[name="body"]:visible').first();

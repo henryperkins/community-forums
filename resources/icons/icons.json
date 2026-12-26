@@ -43,7 +43,6 @@
     "copy": {"fluent": "copy", "sizes": [16, 20]},
     "check": {"fluent": "checkmark", "sizes": [16, 20]},
     "lock": {"fluent": "lock_closed", "sizes": [16, 20]},
-    "public": {"fluent": "globe", "sizes": [16, 20]},
     "hidden": {"fluent": "eye_off", "sizes": [16, 20]},
     "saved-feed": {"fluent": "filter", "sizes": [16, 20]},
     "pin": {"fluent": "pin", "sizes": [16, 20], "styles": ["filled"]},
@@ -53,7 +52,6 @@
     "emoji-add": {"fluent": "emoji_add", "sizes": [16, 20]},
     "delete": {"fluent": "delete", "sizes": [16, 20]},
     "boards": {"fluent": "number_symbol", "sizes": [16, 20], "styles": ["regular", "filled"]},
-    "discussions": {"fluent": "comment_multiple", "sizes": [16, 20]},
     "new-topic": {"fluent": "comment_add", "sizes": [16, 20]},
     "new-message": {"fluent": "chat_add", "sizes": [16, 20]},
     "post-link": {"fluent": "comment_link", "sizes": [16, 20]},
@@ -114,6 +112,6 @@
     "flash-error": {"fluent": "warning", "sizes": [16]}
   },
   "scripts": {
-    "public/assets/composer.js": ["text-bold", "text-italic", "text-strikethrough", "code", "quote", "heading", "list-bullet", "list-numbered", "task-list", "code-block", "spoiler", "link", "mention", "number-symbol", "slash-forward", "emoji", "attach", "check", "plus", "x", "eye", "chevron-down"]
+    "public/assets/composer.js": ["text-bold", "text-italic", "text-strikethrough", "code", "quote", "heading", "list-bullet", "list-numbered", "task-list", "code-block", "spoiler", "link", "mention", "number-symbol", "slash-forward", "emoji", "attach", "check", "plus", "x", "eye", "chevron-down", "search"]
   }
 }

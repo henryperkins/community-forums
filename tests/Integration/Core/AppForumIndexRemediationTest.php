@@ -85,8 +85,9 @@ final class AppForumIndexRemediationTest extends TestCase
         $this->actingAs($reader);
 
         $unread = $this->get('/', ['pane' => 'notices'])->body();
-        self::assertStringContainsString('Remediation Author mentioned you in', $unread);
-        self::assertStringContainsString('class="notification-context"><span class="wide-label">“</span>Reading attention as a map<span class="wide-label">”</span>', $unread);
+        self::assertStringContainsString('Remediation Author mentioned you in', strip_tags($unread));
+        self::assertStringContainsString('<strong class="notification-actor">Remediation Author</strong> mentioned you in', $unread);
+        self::assertStringContainsString('class="notification-context">Reading attention as a map</span>', $unread);
         self::assertStringContainsString('class="notification-row is-unread"', $unread);
         // Unread never rests on colour alone.
         self::assertStringContainsString('class="sr-only">Unread.', $unread);

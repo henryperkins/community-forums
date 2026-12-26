@@ -16,7 +16,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * no-JavaScript heights and the drawer's focus order.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 test.describe('the header', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
@@ -380,7 +380,7 @@ test.describe('a board', () => {
   test.afterAll(() => { fixture('cleanup'); });
 
   const PARTS = {
-    back: '.board-identity .phone-back', name: '.board-identity h1', follow: '[data-follow-board]', about: '.board-identity-description',
+    back: '.board-identity .page-back', name: '.board-identity h1', follow: '[data-follow-board]', about: '.board-identity-description',
     count: '.board-topics-heading h2', order: '.board-topics-order', unread: '[data-board-unread]', read: '[data-mark-board-read]',
     info: '.board-details > summary', panel: '.board-details-panel', facts: '.board-identity-facts', first: '.board-topics-list .thread-title',
   };
@@ -503,25 +503,6 @@ test.describe('a board', () => {
     expect(await line.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.backgroundColor, s.fontSize]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)', '14px']);
     await expect(page.locator(PARTS.follow)).toHaveCount(0);
   });
-
-  test('keeps its own heading on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'perry@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto('/c/phone-rows');
-      const at = await drawn(page, PARTS);
-      expect(at.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
-      expect(at.facts, `${width}px: the register is printed`).toBeDefined();
-      await expect(page.locator('.board-view').getByRole('link', { name: 'New topic' }).first()).toBeVisible();
-      await expect(page.locator('.board-topics-heading h2')).toHaveText(/^Topics 14/);
-      const details = page.locator('.board-details');
-      await details.locator('summary').click();
-      await expect(details.locator('.board-details-access')).toBeHidden();
-      await page.locator('.board-topics-heading h2').click();
-      await expect(details, `${width}px: in the page's flow it stays open`).toHaveAttribute('open', '');
-    }
-  });
 });
 
 test.describe('a topic', () => {
@@ -530,7 +511,7 @@ test.describe('a topic', () => {
   test.afterAll(() => { fixture('cleanup'); });
 
   const PARTS = {
-    back: '.thread-head .phone-back', star: '.thread-head .star-btn', watch: '.thread-watch-open', tools: 'button.topic-tools-open',
+    back: '.thread-head .page-back', star: '.thread-head .star-btn', watch: '.thread-watch-open', tools: 'button.topic-tools-open',
     title: '.thread-study-title', status: '.thread-status-chip', answer: '.thread-answer-link', byline: '.thread-byline', people: '.thread-participants-rule > summary',
     head: '.thread-study-head', words: '.post-op .post-body p', dock: '.thread-dock', box: '.thread-dock .composer-box', panel: '.thread-watch-panel',
   };
@@ -579,6 +560,7 @@ test.describe('a topic', () => {
     await shot(page, 'topic-whole', true);
     await page.locator(PARTS.answer).tap();
     await expect(page).toHaveURL(/#p\d+$/);
+    await page.waitForLoadState();
     // Between what stays at the top of the screen and the reply box.
     await expect.poll(async () => {
       const { flag, dock } = await drawn(page, { flag: '.post-accepted .accepted-flag', dock: '.thread-dock' });
@@ -621,6 +603,17 @@ test.describe('a topic', () => {
     });
   }
 
+  test('starts a chip that gets a line of its own where the name starts', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(at.wiki);
+    await enlarge(page);
+    const { name, chip } = await drawn(page, { name: '.post-op .post-author', chip: '.post-op .post-who > .badge:last-child' });
+    expect(chip!.top, 'the name and its first chip fill a line').toBeGreaterThan(name!.bottom - 1);
+    expect(chip!.left).toBeCloseTo(name!.left, 0);
+  });
+
   test('prints a post across the page, under two quiet lines about its author', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await signInAs(page, 'perry@retro.test');
@@ -641,7 +634,7 @@ test.describe('a topic', () => {
           drawn: [style.borderLeftWidth, style.borderRightWidth, style.backgroundColor], rule: style.borderTopWidth,
           type: [getComputedStyle(body).fontSize, getComputedStyle(body).lineHeight],
           body: box('.post-body')!, name: box('.post-author'), time: box('.post-time')!, standing: box('.post-standing'), menu: box('.post-menu > summary')!,
-          stamp: post.querySelector<HTMLElement>('.post-time .phone-label')!.innerText, says: post.querySelector<HTMLElement>('.post-standing')?.innerText ?? '',
+          stamp: post.querySelector<HTMLElement>('.post-time > [aria-hidden="true"]')!.innerText, says: post.querySelector<HTMLElement>('.post-standing')?.innerText ?? '',
         };
       }));
       expect(posts, where).toHaveLength(4);
@@ -804,6 +797,8 @@ test.describe('a topic', () => {
       const on = await drawn(page, PARTS), where = `${width}px`;
       expect(on.wiki!.height, `${where}: the wiki's own line`).toBeLessThanOrEqual(48);
       for (const name of ['edit', 'version', 'revert', 'remove'] as const) { expect(on[name]!.height, `${where}: ${name}`).toBeGreaterThanOrEqual(44); }
+      await page.locator(PARTS.remove).scrollIntoViewIfNeeded();
+      expect((await answers(page.locator(PARTS.remove))).height, `${where}: nothing lies over it`).toBeGreaterThanOrEqual(44);
       expect(on.edit!.right, where).toBeLessThanOrEqual(on.version!.left);
       expect(on.version!.width, `${where}: enough of the version to know it by`).toBeGreaterThanOrEqual(96);
       expect(on.version!.right, where).toBeLessThanOrEqual(on.revert!.left);
@@ -833,7 +828,6 @@ test.describe('a topic', () => {
     await line.tap();
     await expect(copy).toBeVisible();
     await expect(page.locator('.living-brief-curator')).toBeVisible();
-    await expect(page.locator('.living-brief-empty-eyebrow')).toBeHidden();
 
     // Topic tools leads to the same panel, also where the browser would not open
     // a closed disclosure around a link's target by itself.
@@ -862,26 +856,6 @@ test.describe('a topic', () => {
       expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
     }
     await shot(page, 'topic-guest');
-  });
-
-  test('keeps its own head on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'admin@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(`${at.solved}?return=/discussions`);
-      const on = await drawn(page, { ...PARTS, standing: '.post-standing', word: '.regard-label', trail: '.breadcrumb-board', briefLine: '.living-brief-empty > summary', briefCopy: '.living-brief-empty-copy', stamp: '.post-op .post-time .wide-word' });
-      expect(on.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
-      expect(on.trail, width.toString()).toBeDefined();
-      expect(on.watch!.width, `${width}px: Watch keeps its words`).toBeGreaterThan(80);
-      expect(on.tools!.width, `${width}px: and so do Topic tools`).toBeGreaterThan(80);
-      expect(on.standing, width.toString()).toBeUndefined();
-      expect(on.word, `${width}px: the reputation is under the picture`).toBeDefined();
-      expect(on.stamp, `${width}px: with the time of day`).toBeDefined();
-      expect(on.briefLine, `${width}px: the brief's panel is open`).toBeUndefined();
-      expect(on.briefCopy, width.toString()).toBeDefined();
-      await expect(page.locator(PARTS.byline).getByRole('link')).toHaveCount(0);
-    }
   });
 });
 
@@ -1074,6 +1048,9 @@ test.describe('writing', () => {
       await page.goto(at.mine);
       const where = `${width}px`;
       const form = '.post-edit[open] .writing-form';
+      // This checks the rich toolbar. Opening the native field during
+      // import can intentionally keep the edit in source mode.
+      await expect(page.locator('.post-op .post-edit .ProseMirror')).toBeAttached();
       await page.locator('.post-op .post-menu > summary').tap();
       await page.locator('.post-op .post-menu').getByRole('button', { name: 'Edit', exact: true }).tap();
       await expect(page.locator(`${form} .ProseMirror`)).toBeVisible();
@@ -1152,7 +1129,7 @@ test.describe('topic rows', () => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await page.setViewportSize({ width: 390, height: 664 });
     // In the Inbox each topic also says why it is there, such as "Watched board".
-    for (const [list, first, whole] of [['discussions', 150, 4], ['inbox', 150, 3]] as const) {
+    for (const [list, first, whole] of [['discussions', 152, 4], ['inbox', 152, 3]] as const) {
       await page.goto(LISTS[list].url);
       const drawn = await rows(page, list);
       expect(drawn[0].title.top, `${list}: the first title`).toBeLessThanOrEqual(first);
@@ -1166,15 +1143,8 @@ test.describe('topic rows', () => {
     await menu.locator('summary').click();
     await expect(menu).toHaveAttribute('data-inbox-menu-positioned', '1');
     const size = menu.getByRole('link', { name: 'Row size: Comfortable' });
-    const line = page.locator('.discussion-density');
-    if (info.project.name !== 'mobile') {
-      await expect(size).toBeHidden();
-      await expect(line).toHaveText('Comfortable rows Change');
-      return;
-    }
-    await expect(line).toBeHidden();
     const [choice, own] = [(await menu.locator('.inbox-menu-panel > a:nth-last-of-type(2)').boundingBox())!, (await size.boundingBox())!];
-    expect(own.height, 'a whole target').toBeGreaterThanOrEqual(43.9);
+    expect(own.height, 'a whole target').toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 43.9 : 35.9);
     expect(own.y - (choice.y + choice.height), 'apart from the orders, with a line between').toBeGreaterThanOrEqual(8);
     await size.click();
     await expect(page).toHaveURL(/\/settings\/appearance$/);
@@ -1247,22 +1217,19 @@ test.describe('topic rows', () => {
     await expect(page.locator('[data-inbox-sweep]')).toBeHidden();
   });
 
-  test('keep the star button and the checkboxes on a computer', async ({ page }) => {
+  test('keep the star button on a computer, where the checkboxes wait for Select too', async ({ page }) => {
     for (const width of [861, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(LISTS.inbox.url);
       const row = page.locator('[data-inbox-row]').filter({ has: page.getByRole('link', { name: 'Moving the weekly digest to Monday mornings', exact: true }) });
       await expect(row.getByRole('button', { name: /^Star /, pressed: true })).toBeVisible();
+      await expect(row.getByRole('checkbox')).toBeHidden();
+      await page.locator('.inbox-select-mode').click();
       await expect(row.getByRole('checkbox')).toBeVisible();
-      await expect(page.locator('.inbox-select-mode')).toBeHidden();
       await expect(row.locator('.thread-star-mark')).toBeHidden();
       await row.getByLabel(/^More actions for/).click();
       await expect(row.getByRole('button', { name: 'Mark unread' })).toBeVisible();
       await expect(row.locator('.thread-row-menu-star')).toBeHidden();
-      await page.goto(LISTS.discussions.url);
-      await expect(page.locator('.discussion-columns')).toBeVisible();
-      await expect(page.getByText('Filter by tag')).toBeVisible();
-      await expect(page.locator('.subject-shortcuts')).toBeHidden();
     }
   });
 });
@@ -1421,7 +1388,9 @@ test.describe('the Inbox', () => {
 /** Each board of the directory as it is drawn, with the words that are in sight. */
 const directory = (page: Page) => page.evaluate(() => {
   const box = (el: Element) => { const { left, right, top, bottom, width, height } = el.getBoundingClientRect(); return { left, right, top, bottom, width, height }; };
-  const clipped = (el: Element | null): boolean => !!el && el !== document.body && ((el.getBoundingClientRect().width <= 1 && el.getBoundingClientRect().height <= 1) || clipped(el.parentElement));
+  /** An element that draws no box of its own (`display: contents`) hides nothing. */
+  const boxless = (el: Element) => getComputedStyle(el).display === 'contents';
+  const clipped = (el: Element | null): boolean => !!el && el !== document.body && ((!boxless(el) && el.getBoundingClientRect().width <= 1 && el.getBoundingClientRect().height <= 1) || clipped(el.parentElement));
   /** The text in sight, and the box around it. */
   const seen = (el: Element | null) => {
     if (!el) { return null; }
@@ -1462,6 +1431,11 @@ test.describe('the Boards page', () => {
   test.afterAll(() => { fixture('cleanup'); });
   const HOME = '/?pane=boards&sort=category&peek=3';
   const control = '[data-directory-view-sheet] > summary';
+  // The large board includes a topic with 12,345 replies. The phone shows
+  // the topic count and preserves both grouped totals for screen readers.
+  const spokenTotals = (slug: string) => slug === 'phone-rows'
+    ? / 14 topics · 12,450 posts$/
+    : / \d{1,3} topics? · \d{1,3} posts?$/;
 
   // Before this layout a member's first topic stood 541px down the page, under a title bar, an introduction and a box.
   test('starts with its name and its order on one line, then each board and its topics', async ({ page }, info) => {
@@ -1471,7 +1445,7 @@ test.describe('the Boards page', () => {
     for (const width of [860, 768, ...PHONES]) {
       await page.setViewportSize({ width, height: 844 });
       const where = `${width}px`;
-      const at = await drawn(page, { name: 'h1', control, category: '.forum-directory__group > h2', welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about' });
+      const at = await drawn(page, { name: 'h1', control, category: '.forum-directory__group > h2', welcome: '.forum-directory__hero', bar: '[data-viewbar="wide"]', about: '.forum-directory__about' });
       expect([at.welcome, at.bar], `${where}: neither the introduction nor the computer's controls come first`).toEqual([undefined, undefined]);
       expect(at.name!.left, where).toBeCloseTo(16, 0);
       expect(at.name!.top, `${where}: right under the header`).toBeLessThanOrEqual(NAME_ROW + SECTIONS_ROW + 12);
@@ -1488,7 +1462,7 @@ test.describe('the Boards page', () => {
         const which = `${where}: ${board.name}`;
         expect(board.title.left, which).toBeCloseTo(16, 0);
         expect(board.facts.text, `${which}: how many topics`).toMatch(/^\d+ topics?$/);
-        expect(board.says, `${which}: the rest is still read out`).toMatch(/\d+ topics? · \d+ posts?$/);
+        expect(board.says, `${which}: the rest is still read out`).toMatch(spokenTotals(board.name));
         expect(board.facts.right, `${which}: at the end of the line`).toBeCloseTo(width - 16, 0);
         expect(Math.abs(middle(board.facts) - middle(board.title)), `${which}: on the name's line`).toBeLessThanOrEqual(3);
         if (board.about) { expect(board.about.top, `${which}: what it is for goes under both`).toBeGreaterThanOrEqual(board.title.bottom - 4); }
@@ -1514,7 +1488,7 @@ test.describe('the Boards page', () => {
     const about = page.locator('.forum-directory__about');
     await expect(about.getByRole('link', { name: 'inbox' })).toHaveAttribute('href', '/inbox');
     await expect(about).toContainText('6 boards');
-    const subjects = (await about.getByRole('link', { name: 'Browse by subject' }).boundingBox())!;
+    const subjects = (await about.getByRole('link', { name: 'Browse all tags' }).boundingBox())!;
     expect(subjects.height).toBeGreaterThanOrEqual(44);
 
     await page.setViewportSize({ width: 390, height: 664 });
@@ -1599,7 +1573,7 @@ test.describe('the Boards page', () => {
       for (const one of boards) {
         // A board with nothing to rank says how many topics it has.
         expect(one.facts.text, `${order}: ${one.name}`).toMatch(one.topics.length > 0 ? board : /^\d+ (topic|commend)s?$/);
-        expect(one.says, `${order}: ${one.name}: read out whole`).toMatch(/\d+ topics? · \d+ posts?$/);
+        expect(one.says, `${order}: ${one.name}: read out whole`).toMatch(spokenTotals(one.name));
         for (const line of one.topics) {
           expect(line.aside!.text, `${order}: ${line.title.text}`).toMatch(topic);
           expect(line.says, `${order}: ${line.title.text}`).toMatch(topicSays);
@@ -1623,7 +1597,7 @@ test.describe('the Boards page', () => {
       expect(at.control!.top, `${where}: the order is on the name's line`).toBeLessThan(at.name!.bottom);
       expect(at.words!.top, where).toBeGreaterThanOrEqual(at.name!.bottom - 12);
       expect(at.totals!.top, where).toBeGreaterThanOrEqual(at.words!.bottom);
-      expect(at.subjects!.height, `${where}: Browse by subject`).toBeGreaterThanOrEqual(44);
+      expect(at.subjects!.height, `${where}: Browse all tags`).toBeGreaterThanOrEqual(44);
       if (at.subjects!.left >= at.totals!.right) {
         expect(Math.abs(middle(at.subjects!) - middle(at.totals!)), `${where}: beside the totals`).toBeLessThanOrEqual(3);
       } else {
@@ -1658,24 +1632,6 @@ test.describe('the Boards page', () => {
     expect(await page.locator('.forum-directory__peek a').evaluateAll((links) => links.filter((link) => link.scrollWidth > link.clientWidth + 1).map((link) => link.textContent))).toEqual([]);
     expect(await crushedLines(page, '.main'), 'lines that touch').toEqual([]);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
-  });
-
-  test('keeps its own layout on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'perry@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(HOME);
-      const at = await drawn(page, { control, welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about', subjects: '.subject-entry' });
-      expect(Object.keys(at).sort(), `${width}px`).toEqual(['bar', 'welcome']);
-      const general = (await directory(page)).find((board) => board.name === 'general')!;
-      expect(general.facts.text).toMatch(/^\d+ topics · \d+ posts$/);
-      expect(general.topics[0].aside!.text).toMatch(/^\S.* · .*(ago|now|yesterday)$/i);
-      await page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }).click();
-      await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', 'active');
-      await expect(page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }), 'the choice keeps the focus').toBeFocused();
-    }
-    await page.goto(HOME);
   });
 });
 

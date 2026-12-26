@@ -131,7 +131,7 @@ final class RowPartialsTest extends TestCase
             ['watched_topic', 'Watched topic', false, 'chip chip-reason', 'icon icon-bell'],
             ['watched_board', 'Watched board', false, 'chip chip-reason', 'icon icon-bell'],
             ['followed_board', 'Followed board', false, 'chip chip-reason', 'icon icon-number-symbol'],
-            ['followed_tag', 'Because you follow conduct', false, 'chip chip-reason', 'icon icon-tag'],
+            ['followed_tag', 'You follow conduct', false, 'chip chip-reason', 'icon icon-tag'],
         ] as [$kind, $label, $direct, $class, $icon]) {
             $dom = self::dom(self::render('partials/inbox_reason', ['kind' => $kind, 'label' => $label, 'direct' => $direct]));
             self::assertSame(1, $dom->query('//span[@class="' . $class . '"]')->length, $kind);

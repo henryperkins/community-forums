@@ -1,6 +1,6 @@
 # RetroBoards — User Account, Preferences & Profile Design
 
-**Status:** v0.15 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-22
+**Status:** v0.16 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-23
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) and [ADMIN.md](ADMIN.md).** PRODUCT_DESIGN.md is the source of truth; ADMIN.md owns the operator surface; **this doc owns the member's own surface** — how a person signs in, configures their account, tailors their experience, and presents themselves. Same conventions (P0/P1/P2/P3; InnoDB / `utf8mb4`).
 
 > Older phase assignments in this design are scope history, not a live status ledger. Current shipped capability is in `PRODUCT.md`, `FeatureFlags::DEFAULTS`, and the relevant runbook; open member carryovers are recorded in ADRs 0014 and 0035.
@@ -202,7 +202,7 @@ These make the forum *theirs*. Defaults are inherited from site settings (ADMIN.
 | Icon size | Standard · Larger |
 | Reduce motion | On · Off (also respects OS `prefers-reduced-motion`) |
 
-Icon size draws icons at 16px (Standard, the default) or 20px (Larger) in menus, toolbars (the composer's included), the settings rail, buttons and the notification list; row marks, small marks inside fields, reactions and empty-state marks keep their own sizes (ADR 0060).
+Icon size draws icons at 16px (Standard, the default) or 20px (Larger) in menus, toolbars (the composer's included), the list of settings sections, buttons and the notification list; row marks, small marks inside fields, reactions and empty-state marks keep their own sizes (ADR 0060).
 
 Appearance prefs are **client-applied** (instant) and override the site default for that user only. The Light, Dark and System choices show thumbnails of the community's resolved theme — the active package or style preset with operator colours (ADR 0054). Until a member saves a density, the community's default density applies; saving the appearance page records the member's own choice, which a later change to the community default never overrides.
 
@@ -256,39 +256,51 @@ edits the selection. The daily digest excludes anonymous posts and limits
 each tagged source to posts eligible when the digest was scheduled.
 See [ADR 0064](docs/adr/0064-tag-saved-feeds-and-digests.md).
 
-**Primary and Secondary tags (ADR 0065).** Enabled public Primary tags appear
-immediately below Explore in the rail for guests and members, and first in a
-phone's side menu, which has no Explore because the header above it holds
-Discussions and Boards (ADR 0077). They are ordered by display order, name and
+Settings and Messages give the side list's space to the page at 861–1199px.
+Larger text can do the same in wider windows, including in the Inbox. Open
+the list with the first button in the header or Ctrl+B (⌘B on a Mac). Escape
+closes the drawer. Without scripts, use the header link and the close link
+in the list. Your usual sidebar choice stays in effect when space permits.
+If only one pane fits, use the back link above the topic or conversation to
+return to the list. **All settings** opens the sections when they no longer
+fit beside the fields (ADR 0078).
+
+**Primary and Secondary tags (ADR 0065).** Enabled public Primary tags come
+first in the side list for guests and members, and in a phone's side menu,
+which is the same list. It has no Discussions and Boards, because the header
+holds them (ADRs 0077 and 0078). They are ordered by display order, name and
 ID and link to `/tags/{slug}`. A followed
 Primary tag renders once in Primary tags rather than repeating under Followed
 tags. The tag catalogue (`/tags` and `/?pane=tags`) groups ordered Primary tags
 ahead of alphabetical Secondary tags on browse (keeping a simple list when all
 tags are Secondary) and retains exact/prefix match priority on search.
-Discussion rows, board rows and topic headers order Primary subjects ahead of
-alphabetical Secondary subjects using an accessible eight-tone palette.
+Discussion rows, board rows and topic headers order Primary tags ahead of
+alphabetical Secondary tags using an accessible eight-tone palette.
 
-At 860 px and narrower, **Browse by subject** follows the introduction a guest
+At 860 px and narrower, **Browse all tags** follows the introduction a guest
 meets on Boards, and a member's boards. It opens the catalogue at the first
-curated Primary tag. Press Enter on that link to open the subject. On every
-list in Discussions, **Subjects** beside the order lists every Primary subject
-and **All tags**. Choosing a subject opens its page. Filtering still combines
-tags. Open a matching topic and use the link above its title, which names the
-subject, to return to its row. These links work with the side menu closed and
+curated Primary tag. Press Enter on that link to open the tag. On every
+list in Discussions, **Tags** beside the order lists the Primary tags
+and **Browse all tags**. Choosing a tag opens its page. In Discussions and
+Search, **Filter by tag** narrows the results. **Any tag** removes that
+restriction. Discussions also lets you combine tags and **Apply filter**.
+Open a matching topic and use the link above its title, which names the
+tag, to return to its row. These links work with the side menu closed and
 with JavaScript disabled.
 
 **Discussions and catching up (Release A, ADR 0069).** The top bar offers
 **Discussions** ahead of **Boards**, for guests and members. Discussions is
-current on Discussions, the tag catalogue and subject pages; Boards on the
-Boards pane, board pages and topics opened from a board. **Followed tags** in
-the rail open the subject page (`/tags/{slug}`), with its description and
+current on Discussions, the tag catalogue and tag pages. Boards is current
+on the Boards pane, board pages and topics opened from a board. **Followed tags** in
+the rail open the tag page (`/tags/{slug}`), with its description and
 **Unfollow tag**. On a phone the four sections keep full labels at a readable
 size in a row of their own, which stays at the top while a page scrolls; where
 enlarged text leaves no room for four, they pair up. Members start a topic from
-**New** in the top bar at every width.
+**New** in the top bar at every width. On a board, a topic or a tag page it
+brings that board or tag along.
 
-With `engagement` on, a signed-in member sees **All** and **Unread** above
-Discussions and every subject page. **Unread** lists topics with posts the
+With `engagement` on, a signed-in member sees **All** and **Unread** on the line
+above the list, in Discussions and on every tag page. **Unread** lists topics with posts the
 member has not read, by the same rule as board pages: unlike the Inbox, it
 includes muted boards and snoozed topics. The lens keeps the tags and sort,
 and pagination, sort links and **Back to Discussions** or **Back to tag**
@@ -297,10 +309,8 @@ keep the lens. Without `engagement`, or for a guest, the lens is absent and
 
 Rows carry these cues:
 
-- An unread topic has a dot in the left gutter, a bolder title and an
-  **Unread →** link to its first unread post. Read and unread titles share one
-  left edge. On a phone the dot stands in the margin and the title itself opens
-  the first unread post, so the separate link is left out.
+- An unread topic has a dot in the margin and a bolder title, which opens its
+  first unread post. Read and unread titles share one left edge.
 - **New topic** marks an unread topic the member has never opened. Starring,
   snoozing or marking a topic unread does not make it new. A phone reads this
   out and does not draw it.
@@ -340,18 +350,19 @@ script fails to load.
 
 **On a board page**, the member also controls their own read state directly:
 
-- The **gutter marker** on each row toggles that topic between read and unread
-  — a gold dot when unread, a hollow ring when read. It posts an explicit
-  target state, so a repeated submit lands where the member clicked rather than
-  flipping past it.
-- **Mark all read** clears every unread topic on that board. It appears beside
-  the `{N} unread` count and disappears with it, so the control is never
+- The **marker** in each row's margin toggles that topic between read and unread
+  — a dot when unread, a hollow ring when read. With a mouse the ring shows on
+  the row you point at or reach with the keyboard; by touch it is always there.
+  It posts an explicit target state, so a repeated submit lands where the member
+  clicked rather than flipping past it.
+- **Mark all read** clears every unread topic on that board. It stands on the
+  line of the `{N} unread` count and disappears with it, so the control is never
   offered when it would do nothing.
 - At 860 px and narrower a read topic has no ring. To mark it unread, open it
   and choose **Mark unread from here** in the menu of its first post.
 - Both are ordinary form POSTs and work with no JavaScript. Both require the
-  `engagement` feature; without it the gutter is still reserved (so the rows
-  keep one left edge) but carries no control.
+  `engagement` feature; without it the margin carries no control, and the rows
+  keep their left edge.
 
 The board row also shows the member's **own** state on a topic — starred,
 assigned to, hidden until tomorrow or until restoration — because a topic you starred must read as starred
@@ -526,7 +537,7 @@ refresh and explicit automation-resume controls (COMMUNITY.md §1.1; ADMIN.md
 
 ### 5.1 Profile page anatomy (`/u/{username}`)
 
-- **Header:** avatar, display name, `@username`, title/rank, presence dot (if shown), "Member since {date}", location, last-seen.
+- **Header:** avatar, display name, `@username`, title/rank, presence dot (if shown), "Joined {month and year}", location, last-seen, on the page's own ground (ADR 0078).
 - **Stats (light):** post count, threads started, and **reputation** — a simple, Twitter-like count of likes/reactions received (PRODUCT_DESIGN.md §6.16). Online/offline presence shows by the name when the member allows it (§4.7). *(Badges, trust levels, and the fuller reputation system are the community pass — §5.5.)*
 - **Actions:** Message · Block · Report. *(Follow is stubbed — community pass.)*
 - **Tabs:** Overview · Threads started · Posts · Reactions · About.
@@ -542,6 +553,7 @@ What's visible respects the profile's privacy setting (§4.7): **guests** may se
 | **Sources** | Generated **monogram** (the mockup default) · **uploaded image** · **Gravatar** (optional, by email hash) · **OAuth provider import** (on signup). |
 | **Fallback chain** | upload → OAuth import → Gravatar → monogram (always a sensible default, never broken). |
 | **Upload** | Crop-to-square UI; allowed types png/jpg/webp; max file size + dimensions; auto-resize and generate thumbnail sizes; stored via the media/CDN integration (ADMIN.md §8.7). |
+| **Initials** | The same public username gives the same color across the forum. The six light and dark pairs carry no rank or staff meaning. Anonymous posts share one masked identity and never use the member's picture. |
 | **Moderation** | Avatars are public content — reportable; a mod can remove one (reverts to monogram). NSFW/abuse handled like any content (ADMIN.md §3). |
 | **Animated** | Not in v1 (performance + abuse); reconsider P2. |
 
@@ -709,6 +721,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.16 | 2026-12-23 | The slimmer computer layout (ADR 0078): the side list starts with Primary tags, **New** brings the board or tag along, an unread topic's title opens its first unread post at every width, and when a board's read marker shows. |
 | v0.15 | 2026-12-22 | The slimmer phone layout (ADR 0077): where Primary tags, **Browse by subject**, **Subjects**, **New** and the way back to a list stand at 860px and narrower, the cues a topic’s row keeps there, how a read topic is marked unread, and where a due tour starts (§5.7). |
 | v0.14 | 2026-09-25 | Marked the username and email changes in §3.2 and the §6 email-change flow as unshipped target behaviour (ADRs 0035/0014). The digest preview, test send and re-enable in §4.6 are specified-not-built, and per-thread mute joins the ADR 0014 carryovers. §4.2 threads-per-page adds the default 20 option, and the §4.3/§4.4 folder P2 items note that board and bookmark folders shipped. §7.3 cites `0005_sessions.php` and the real notification-preference storage. Status pointers now name the `docs/history/` archive. |
 | v0.13 | 2026-09-23 | Replaced the obsolete member-account phase roadmap and original-question register with the phase, ADR, and runbook records that now own status and decisions. |

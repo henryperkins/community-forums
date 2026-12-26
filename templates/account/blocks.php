@@ -1,16 +1,13 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php $this->layout('layout'); $this->section('title', 'Blocked users'); ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Blocks']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Blocks']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'blocks']) ?>
 
         <div class="settings-pane">
     <section class="scribe-panel is-list">
-        <h2 class="scribe-panel-head wide-word">Blocked members</h2>
+        <h2 class="sr-only">Blocked members</h2>
         <p class="muted">A blocked member cannot open a conversation with you or @mention you, and their notifications to you are suppressed. Their posts stay readable — blocking is not moderation.</p>
         <?php if (empty($blocked)): ?>
             <p class="account-note">You have not blocked anyone.</p>

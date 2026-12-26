@@ -113,15 +113,14 @@ test.afterAll(async ({}, info) => {
     }, null, 2) + '\n');
 });
 async function contract(page: Page, route: string, width: number, theme: string, large: boolean, signedIn: boolean, dms = true, javaScriptEnabled = true) {
-    // A phone (ADR 0077) keeps creation in the header too, drops the title row where the
-    // page starts with its own way back, and lets the page scroll instead of its lists.
+    // A phone (ADR 0077) keeps creation in the header too, and lets the page scroll instead of its lists.
     const phone = width <= 860;
     await page.goto(route);
     await appearance(page, theme, large, signedIn);
     const hasHeader = await page.locator('header.forum-bar').count() > 0;
-    const leading = (route === '/' && signedIn) || route === '/c/general' || route === topic;
-    // Only a page that gives a heading or tools of its own has a title row.
-    const emptyRow = ['/compose', '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
+    // A list has its line for a visitor too. A board's and a topic's name and tools are part of their page (ADR 0078).
+    const leading = ['/', '/tags', '/search'].includes(route);
+    const emptyRow = ['/compose', '/c/general', topic, '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
     const hasRow = leading || (signedIn && !emptyRow);
     const row = page.locator('[data-subheader]');
     await expect(row, route).toHaveCount(hasHeader && hasRow ? 1 : 0);
@@ -154,7 +153,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
         if (dms)
             await expect(owner.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
         const box = (await trigger.boundingBox())!;
-        expect(box.height, route).toBeGreaterThanOrEqual(44);
+        // A computer's is drawn for a mouse, and full-size on a touch screen (ADR 0078).
+        expect(box.height, route).toBeGreaterThanOrEqual(phone ? 44 : 36);
         expect(box.width, route).toBeGreaterThanOrEqual(44);
         if (phone) {
             expect(box.width, route).toBe(44);
@@ -186,7 +186,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
             }
         } else {
             await expect(trigger.locator('.create-label')).toBeVisible();
-            const next = page.locator('.forum-bar :is([data-panel-form] button, [data-bell], .identity-menu > summary):visible').first();
+            const next = page.locator('.forum-bar :is([data-bell], .identity-menu > summary):visible').first();
             const nextBox = (await next.boundingBox())!;
             expect(box.x + box.width, route).toBeLessThanOrEqual(nextBox.x + 1);
             expect(box.y, route).toBeLessThan(nextBox.y + nextBox.height);
@@ -200,13 +200,13 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
-    const expectedHeaderHeight = phone ? 93 : 72;
+    const expectedHeaderHeight = phone ? 93 : 56;
     const header = page.locator('header.forum-bar');
     // Four member routes pair up on narrow phones rather than shrinking below
     // the text floor (ADR 0077). A wrapped bar is taller than 93px, and
     // --topbar-h still covers it; otherwise the bar keeps 93px.
     // From 861px a bar whose one row would overflow puts its routes on a
-    // second row instead (ADR 0073), held to the same rule against 72px.
+    // second row instead (ADR 0073), held to the same rule against 56px.
     await expect.poll(async () => header.evaluate((el, expected) => {
         const height = el.getBoundingClientRect().height;
         const lines = new Set(Array.from(el.querySelectorAll('.forum-bar-surfaces > .forum-bar-surface'))
@@ -224,8 +224,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
             : undefined;
         return { w: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, h: innerHeight,
         bar: document.querySelector('.forum-bar')!.getBoundingClientRect().height, first: document.querySelector('main')?.firstElementChild?.hasAttribute('data-subheader'),
-        room: document.querySelector('.dm-shell,.inbox-shell')?.getBoundingClientRect().top,
-        roomBottom: document.querySelector('.dm-shell,.inbox-shell')?.getBoundingClientRect().bottom,
+        // The Inbox's own wrapper draws no box beside the reading pane: its list is the room. A conversation has a line of its own beside the list's (ADR 0078).
+        ...(room => ({ room: room?.top, roomBottom: room?.bottom }))(Array.from(document.querySelectorAll('.inbox-list, .dm-listpane, .dm-threadpane')).find(pane => pane.getClientRects().length > 0)?.getBoundingClientRect()),
         row: document.querySelector('[data-subheader]')?.getBoundingClientRect().bottom,
         rowHeight: document.querySelector('[data-subheader]')?.getBoundingClientRect().height,
         rowPhone: document.querySelector('[data-subheader]')?.getAttribute('data-phone'),
@@ -237,8 +237,9 @@ async function contract(page: Page, route: string, width: number, theme: string,
         expect(await page.locator('#main').evaluate(el => getComputedStyle(el).getPropertyValue('--subheader-h').trim()), route).toBe('0px');
     } else {
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
-        // On a phone the page may start with its own way back, or its title may only be read out.
-        if (phone && g.rowPhone) expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
+        // On a phone the page may start with its own way back, or its title may only be read out. A conversation starts with it wherever it has no list beside it.
+        // A line of tools whose name alone is only read out keeps its height.
+        if (g.rowPhone === 'none' ? width <= 900 : phone && g.rowPhone === 'read') expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
         else expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
     }
     let noPageScroll = true;
@@ -253,20 +254,24 @@ async function contract(page: Page, route: string, width: number, theme: string,
             expect(g.sendVisibleIntersection, `${route}: Send visibly docked`).toBeGreaterThanOrEqual(0.99);
         }
     }
-    if (leading) {
-        if (route === '/') {
-            await expect(row.locator('h1')).toHaveText('Community boards');
-            await expect(row.locator('[data-directory-context]')).toHaveCount(0);
-            await expect(page.locator('[data-sidebar] [data-directory-nav]')).toHaveCount(1);
-            await expect(row.locator('[data-directory-nav]')).toHaveCount(0);
-        } else if (phone) {
-            // One way back stands in for the path above a board or a topic.
-            await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
-            await expect(page.locator('.phone-back')).toHaveAccessibleName(route === topic ? 'Back to General' : 'Back to Boards');
-        } else {
-            await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
-            await expect(row.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
-        }
+    if (leading) await expect(row.locator('h1')).toHaveCount(1);
+    if (route === '/') {
+        await expect(row.locator('h1')).toHaveText('Community boards');
+        await expect(row.locator('[data-directory-context]')).toHaveCount(0);
+        await expect(page.locator('[data-directory-nav]')).toHaveCount(0);
+        await expect(page.locator('main h1')).toHaveCount(1);
+    }
+    if (route === topic) {
+        // One way back stands in for the path above a topic (ADRs 0077, 0078).
+        await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+        await expect(page.locator('.page-back')).toHaveAccessibleName('Back to General');
+        await expect(page.locator('main h1')).toHaveCount(1);
+    }
+    if (route === '/c/general') {
+        await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+        // The way back stands before the name on a phone; a computer's header has Boards on it (ADRs 0077, 0078).
+        if (phone) await expect(page.locator('.board-identity .page-back')).toHaveAccessibleName('Back to Boards');
+        else await expect(page.locator('.forum-bar-surfaces').getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
         await expect(page.locator('main h1')).toHaveCount(1);
     }
     const composerInViewport = g.dock === undefined || g.dock <= g.h + 1;
@@ -312,7 +317,8 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
     await expect(page.locator('select[name=board_id] option:checked')).toContainText('General');
-    await page.goto('/inbox');
+    // The view that has topics for a new member, so the list has something to scroll.
+    await page.goto('/inbox?scope=needs_answer');
     await page.locator('[data-create-trigger]:visible').click();
     await page.locator('[data-inbox-scope-menu]:visible > summary, .inbox-compact-menu:visible > summary').focus();
     await page.keyboard.press('Enter');

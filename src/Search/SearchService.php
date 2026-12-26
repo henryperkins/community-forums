@@ -15,6 +15,8 @@ use App\Domain\User;
  *            'title'=>string, 'snippet'=>string (HTML-safe), 'board_slug'=>string,
  *            'board_name'=>string, 'url'=>string, 'score'=>float,
  *            'created_at'=>string, 'author_id'=>int].
+ * Optional author_label is the display-safe, anonymity-masked byline of the
+ * matching post. Omit it when unavailable. Never render author_id.
  */
 interface SearchService
 {

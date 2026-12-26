@@ -44,7 +44,7 @@ final class AppPresenceDirectoryTest extends TestCase
     /** The profile's own avatar cell — not the topbar's dot, nor the rail's. */
     private function profileAvatar(Response $response): string
     {
-        return $this->region($response->body(), 'profile-avatar', 'profile-id');
+        return $this->region($response->body(), 'profile-avatar', 'profile-who');
     }
 
     private function region(string $html, string $from, string $to): string
@@ -149,7 +149,7 @@ final class AppPresenceDirectoryTest extends TestCase
     /** The account-menu avatar cell only — not the rail, not the roll. */
     private function topbar(Response $response): string
     {
-        return $this->region($response->body(), 'forum-bar-user', 'forum-bar-username');
+        return $this->region($response->body(), 'class="forum-bar-user"', '</summary>');
     }
 
     // ── The members-only leak (the defect the review itself missed) ──────────
@@ -162,7 +162,7 @@ final class AppPresenceDirectoryTest extends TestCase
 
         // A guest cannot open this profile, so presence must not hand them the
         // name, the handle, or a link to it — in the rail, the JSON, or search.
-        $this->assertDontSeeText($this->get('/'), $this->row('onlymembers'));
+        $this->assertDontSeeText($this->get('/'), 'onlymembers');
         $this->assertDontSeeText($this->get('/presence'), '"username":"onlymembers"');
         self::assertStringNotContainsString($this->row('onlymembers'), $this->directory($this->get('/users-online')));
         // Searching the exact handle is the sharpest probe there is. The term is
@@ -300,7 +300,7 @@ final class AppPresenceDirectoryTest extends TestCase
         $this->assertStatus(200, $this->get('/users-online', ['filter' => 'nonsense']));
     }
 
-    public function test_the_rail_caps_its_rows_and_says_how_many_it_left_out(): void
+    public function test_the_rail_shows_the_first_few_and_counts_everyone(): void
     {
         for ($i = 0; $i < 9; $i++) {
             $this->seen($this->makeUser(['username' => 'railer' . $i]), 30);
@@ -311,25 +311,17 @@ final class AppPresenceDirectoryTest extends TestCase
         // Server and poller share one cap, published on the element so they
         // cannot drift: the rail used to render 6 and then reflow to 20.
         self::assertStringContainsString('data-presence-limit="5"', $shell->body());
-        self::assertSame(5, substr_count($shell->body(), 'data-presence-row='));
-        // With JavaScript off the badge used to read "9" over six names with no
-        // affordance to see the rest. Assert the RENDERED TEXT and the arithmetic:
-        // `assertStringContainsString('more', ...)` would be satisfied by the
-        // `presence-more` class name the template emits unconditionally, which is
-        // a tautology dressed up as a regression guard.
-        self::assertMatchesRegularExpression(
-            '#<p class="presence-more" data-presence-more>\+(\d+) more</p>#',
-            $shell->body(),
-        );
-        self::assertSame(1, preg_match('#data-presence-more>\+(\d+) more#', $shell->body(), $more));
-        // 9 seeded above, minus the 5 the rail shows. The admin from setUp() is
-        // not on the roll: this viewer is a guest, so no heartbeat ever wrote a
+        self::assertSame(5, substr_count($shell->body(), 'data-presence-face='));
+        // Five pictures must not read as five people: the words beside them count
+        // everyone, with JavaScript or without. The admin from setUp() is not on
+        // the roll: this viewer is a guest, so no heartbeat ever wrote a
         // last_seen_at for that account.
-        self::assertSame(4, (int) $more[1]);
+        self::assertStringContainsString('data-presence-words>9 online<', $shell->body());
 
-        // And it is genuinely absent, not merely empty, when nothing is left out.
         $this->db->run("UPDATE users SET last_seen_at = NULL WHERE username LIKE 'railer%'");
-        self::assertStringContainsString('data-presence-more hidden', $this->get('/')->body());
+        $empty = $this->get('/')->body();
+        self::assertStringContainsString('data-presence-words>No one online<', $empty);
+        self::assertStringNotContainsString('data-presence-face=', $empty);
     }
 
     // ── Transport posture ────────────────────────────────────────────────────

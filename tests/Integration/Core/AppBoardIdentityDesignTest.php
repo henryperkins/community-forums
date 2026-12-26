@@ -31,41 +31,33 @@ final class AppBoardIdentityDesignTest extends TestCase
         $body = $response->body();
 
         $this->assertStatus(200, $response);
-        self::assertStringContainsString('aria-label="Breadcrumb"', $body);
-        self::assertStringContainsString('href="/?pane=boards">Forum index</a>', $body);
-        self::assertStringContainsString('data-board-identity', $body);
-        // The eyebrow names the category the board files under, not the constant
-        // word "Board".
-        self::assertStringContainsString('<p class="eyebrow">Board identity</p>', $body);
-        // The facts are a labelled register, not an interpunct-separated line:
-        // each value names itself, so "24" is never read as the post count.
-        self::assertStringContainsString('<dl class="board-identity-facts is-ordinary" aria-label="Board facts">', $body);
-        self::assertStringContainsString('data-board-fact="topics"', $body);
-        self::assertStringContainsString('data-board-fact="posts"', $body);
-        self::assertStringContainsString('data-board-fact="visibility"', $body);
-        self::assertStringContainsString('<dt>Access</dt>', $body);
-        // Access is its word led by its mark (ADR 0072, release 3).
-        self::assertMatchesRegularExpression('~<dd><svg class="icon icon-public label-mark"[^>]*>.*?</svg>\\s*Public</dd>~s', $body);
-        self::assertStringContainsString('data-board-topics', $body);
-        self::assertStringContainsString('>Latest activity<', $body);
-        // A phone writes the same count as "1 topic" (ADR 0077).
-        self::assertStringContainsString('<span class="wide-label">Topics <span data-board-fact="topics">1</span></span><span class="phone-label">1 topic</span></h2>', $body);
-        self::assertStringContainsString('Pinned first, then last post', $body);
-        self::assertStringContainsString("Following affects your discovery feed; it does not change this board's order.", $body);
-        self::assertStringContainsString('thread-row-board', $body);
-        self::assertStringContainsString('class="thread-row-activity"', $body);
-        self::assertSame(1, substr_count($body, 'class="row-count"'));
-        self::assertSame(1, substr_count($body, 'id="new-topic"'));
-        self::assertStringNotContainsString('action="/threads"', $body);
-        self::assertSame(1, substr_count($this->fixedBoardComposer('board-identity')->body(), 'action="/threads"'));
-        // Scope the order assertion to this board's identity slab. The shared
-        // member shell now has its own earlier New topic destination, which is
-        // intentionally independent from the board-local Follow/New controls.
-        $identityStart = strpos($body, '<header class="board-identity"');
+        // One line: the way back, the name and what a reader can do with the board (ADR 0078).
+        self::assertStringNotContainsString('aria-label="Breadcrumb"', $body);
+        $identityStart = strpos($body, '<header class="board-identity" data-board-identity>');
         self::assertNotFalse($identityStart);
         $identityEnd = strpos($body, '</header>', $identityStart);
         self::assertNotFalse($identityEnd);
-        $this->assertOrder(substr($body, $identityStart, $identityEnd - $identityStart), ['data-follow-board', 'New topic']);
+        $identity = substr($body, $identityStart, $identityEnd - $identityStart);
+        $this->assertOrder($identity, ['class="page-back" href="/?pane=boards"', '<h1><span class="hash">#</span>Board Identity</h1>',
+            'A board with a distinct purpose.', 'data-follow-board', 'data-board-details']);
+        // That a board is public and how much it holds is under Board details, with
+        // the category the board files under and what following it does.
+        self::assertStringNotContainsString('board-identity-facts', $body);
+        $this->assertOrder($identity, ['<p>Public board in Board identity</p>', '<p data-board-fact="posts">1 post</p>',
+            "<p>Following affects your discovery feed; it does not change this board's order.</p>"]);
+        self::assertStringContainsString('data-board-topics', $body);
+        self::assertStringContainsString('<h2 id="board-topics-heading"><span data-board-fact="topics">1</span> topic</h2>', $body);
+        self::assertStringContainsString('Pinned first, then last post', $body);
+        self::assertStringNotContainsString('>Latest activity<', $body);
+        self::assertStringContainsString('thread-row-board', $body);
+        self::assertStringContainsString('class="thread-row-activity"', $body);
+        self::assertSame(1, substr_count($body, 'class="row-count"'));
+        // New is in the header, once, and starts in this board.
+        self::assertStringNotContainsString('New topic', $identity);
+        self::assertSame(1, substr_count($body, 'href="/compose?board=board-identity&amp;return=%2Fc%2Fboard-identity"'));
+        self::assertSame(1, substr_count($body, 'href="/compose'));
+        self::assertStringNotContainsString('action="/threads"', $body);
+        self::assertSame(1, substr_count($this->fixedBoardComposer('board-identity')->body(), 'action="/threads"'));
     }
 
     public function test_board_rows_keep_one_left_edge_and_lead_with_the_title(): void
@@ -77,18 +69,16 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $body = $this->get('/c/row-grid')->body();
 
-        // The unread gutter is emitted read or unread, so the monogram column
-        // starts at the same x on every row.
+        // The unread gutter is emitted read or unread, so the titles start at the
+        // same x on every row.
         self::assertSame(1, substr_count($body, 'class="unread-slot"'));
         self::assertStringNotContainsString('<span class="unread-dot"', $body);
         // The title still leads its line.
         self::assertStringContainsString('<span class="thread-title-line">', $body);
         // Board rows carry no chip stack ABOVE the title — status sits after it.
         self::assertStringNotContainsString('thread-row-chips', $body);
-        // Status and star each own a reserved cell, emitted whether or not this
-        // topic fills them, so no row is a different width from its neighbours.
-        self::assertSame(1, substr_count($body, '<span class="thread-row-status">'), 'status cell is reserved');
-        self::assertSame(1, substr_count($body, '<span class="thread-row-star">'), 'star cell is reserved');
+        // The star is a mark after the title, never an empty cell beside it.
+        self::assertStringNotContainsString('thread-row-star', $body);
         // One reply count: the replies mark and the number, with the noun kept
         // in the markup for a screen reader (ADR 0072). Never a second copy.
         self::assertSame(1, substr_count($body, 'class="row-count"'));
@@ -101,7 +91,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertMatchesRegularExpression('/<time class="row-time" datetime="[^"]+" title="[^"]+UTC"><span aria-hidden="true">[^<]+<\/span><span class="sr-only">[^<]+<\/span><\/time>/', $body);
     }
 
-    public function test_board_rows_state_status_once_in_its_own_column(): void
+    public function test_board_rows_state_status_once_after_the_title(): void
     {
         $member = $this->makeUser(['username' => 'board_flag_member']);
         $board = $this->makeBoard($this->makeCategory('Row flags'), ['slug' => 'row-flags']);
@@ -113,14 +103,13 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $body = $this->get('/c/row-flags')->body();
 
-        // Status is a pill in the reserved column AFTER the title, so the title
-        // is still the first thing read — the objection the old meta-line flag
-        // answered — and it is stated exactly once.
+        // Status comes AFTER the title, so the title is still the first thing
+        // read, and it is stated exactly once.
         self::assertStringContainsString('<span class="thread-row-status">', $body);
         self::assertStringContainsString('chip chip-solved', $body);
         self::assertSame(1, substr_count($body, 'chip-solved'), 'status is stated once');
         self::assertStringNotContainsString('thread-flag', $body);
-        // The Solved pill leads with the shared solved mark, not a plain check.
+        // Solved leads with the shared solved mark, not a plain check.
         self::assertSame(1, preg_match('~<span class="chip chip-solved">(.*?)</span>~s', $body, $chip));
         self::assertSame(1, substr_count($chip[1], 'icon-solved'));
         self::assertStringNotContainsString('icon-check', $chip[1]);
@@ -138,27 +127,6 @@ final class AppBoardIdentityDesignTest extends TestCase
         // The row classes survive for the shared presentation's status rule.
         self::assertStringContainsString('thread-status-solved', $body);
         self::assertStringContainsString('thread-pinned', $body);
-    }
-
-    public function test_condensed_identity_duplicates_the_slab_without_a_second_keyboard_stop(): void
-    {
-        $member = $this->makeUser(['username' => 'board_condensed_member']);
-        $board = $this->makeBoard($this->makeCategory('Condensed identity'), [
-            'slug' => 'condensed-identity',
-            'name' => 'Condensed Identity',
-        ]);
-        // Populated on purpose: the empty state carries a THIRD trigger of its
-        // own, and the pair this test guards is the slab's and the bar's echo.
-        $this->makeThread($board, $member, 'A topic so the board is not empty');
-        $this->actingAs($member);
-
-        $body = $this->get('/c/condensed-identity')->body();
-
-        self::assertStringContainsString('<div class="board-identity-sticky" aria-hidden="true">', $body);
-        self::assertStringNotContainsString('class="board-identity-condensed-facts"', $body);
-        $href = '/compose?board=condensed-identity&amp;origin=board&amp;return=%2Fc%2Fcondensed-identity';
-        self::assertStringContainsString('id="new-topic" href="' . $href . '" data-board-new-topic', $body);
-        self::assertStringContainsString('tabindex="-1" href="' . $href . '" data-board-new-topic-sticky', $body);
     }
 
     public function test_following_a_board_asks_for_the_shared_on_state(): void
@@ -266,7 +234,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         // A topic you starred must read as starred on its own board, not only in
         // your inbox. These three columns were rendered but never selected until
         // the board query learned to carry the viewer's state.
-        self::assertStringContainsString('<span class="thread-star" title="Starred"', $body);
+        self::assertStringContainsString('<span class="thread-star-mark" title="Starred" role="img" aria-label="Starred">', $body);
         self::assertStringContainsString('assigned to @board_viewer_mate', $body);
         self::assertStringContainsString('Until Jan 2, 2030', $body);
     }
@@ -284,7 +252,6 @@ final class AppBoardIdentityDesignTest extends TestCase
         // The star belongs to the member who set it, never to whoever is looking.
         self::assertStringNotContainsString('thread-star', $body);
         self::assertStringNotContainsString('unread-toggle', $body);
-        self::assertStringContainsString('<span class="thread-row-star">', $body);
     }
 
     public function test_empty_writable_board_invites_the_first_topic_and_drops_pagination(): void
@@ -399,7 +366,7 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $this->assertStatus(200, $response);
         self::assertMatchesRegularExpression(
-            '~<button\b(?=[^>]*aria-pressed="true")[^>]*>\s*Following\s*</button>~',
+            '~<button\b(?=[^>]*aria-pressed="true")[^>]*><svg class="icon icon-check wide-only"[^>]*>.*?</svg>\s*Following\s*</button>~s',
             $response->body(),
         );
     }

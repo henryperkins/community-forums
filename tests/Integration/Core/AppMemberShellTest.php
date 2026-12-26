@@ -61,7 +61,7 @@ final class AppMemberShellTest extends TestCase
         self::assertSame(1, $this->dom($security->body())->query('//script[contains(@src, "/passkeys-")]')->length);
     }
 
-    public function test_shared_shell_keeps_primary_routes_in_the_topbar_and_directory_navigation_in_the_rail(): void
+    public function test_shared_shell_keeps_primary_routes_in_the_topbar_and_only_places_in_the_rail(): void
     {
         $category = $this->makeCategory('Council places');
         $board = $this->makeBoard($category, ['slug' => 'council-fire', 'name' => 'Council fire']);
@@ -80,17 +80,19 @@ final class AppMemberShellTest extends TestCase
 
             $rail = $this->boardRail($html);
             $dom = $this->dom($html);
-            self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length, $path);
-            foreach (['boards', 'tags', 'connections'] as $directory) {
-                self::assertSame(1, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="' . $directory . '" and @href="/?pane=' . $directory . '"]')->length, $path);
+            // Discussions and Boards are in the header, so the side list has only what isn't (ADR 0078).
+            $places = [];
+            foreach ($dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link]') as $place) {
+                self::assertInstanceOf(\DOMElement::class, $place);
+                $places[$place->getAttribute('data-menu-link')] = $place->getAttribute('href');
             }
-            self::assertSame(0, $dom->query('//main//*[@data-directory-nav] | //*[@data-directory-nav]//a[@data-directory-link="notices"]')->length);
+            self::assertSame(['tags' => '/tags', 'connections' => '/?pane=connections', 'online' => '/users-online'], $places, $path);
             if ($path === '/compose') {
                 self::assertStringContainsString('data-compose-board-picker="council-fire"', $rail);
             } else {
                 self::assertStringContainsString('/c/council-fire', $rail);
             }
-            foreach (['/inbox', '/messages', '/feed', '/drafts', '/leaderboard', '/search'] as $route) {
+            foreach (['/', '/discussions', '/inbox', '/messages', '/feed', '/drafts', '/leaderboard', '/search'] as $route) {
                 self::assertStringNotContainsString('href="' . $route . '"', $rail);
             }
         }
@@ -164,16 +166,19 @@ final class AppMemberShellTest extends TestCase
         (new UserPreferenceRepository($this->db))->merge((int) $user['id'], ['rail_open' => true, 'inbox_reading_open' => false]);
         $this->actingAs($user);
 
-        $topbar = $this->topbar($this->get('/inbox')->body());
+        // The side list's switch is the header's; the reading pane's is one of the Inbox's own tools (ADR 0078).
+        $inbox = $this->get('/inbox')->body();
+        $topbar = $this->topbar($inbox);
         self::assertStringContainsString(
             '<button class="forum-bar-railtoggle is-on" type="submit" aria-controls="sidebar-nav" aria-pressed="true" aria-label="Board rail" title="Board rail" data-shortcut="b">',
             $topbar,
         );
+        self::assertStringNotContainsString('inbox-reading-pane', $topbar);
         self::assertStringContainsString(
             '<button class="forum-bar-railtoggle" type="submit" aria-controls="inbox-reading-pane" aria-pressed="false" aria-label="Reading pane" title="Reading pane" data-shortcut="j">',
-            $topbar,
+            $inbox,
         );
-        self::assertSame(2, preg_match_all('~<button class="forum-bar-railtoggle[^>]*>~', $topbar, $toggles));
+        self::assertSame(2, preg_match_all('~<button class="forum-bar-railtoggle[^>]*>~', $inbox, $toggles));
         foreach ($toggles[0] as $toggle) {
             self::assertStringNotContainsString('aria-expanded', $toggle);
             self::assertDoesNotMatchRegularExpression('~Hide|Show~', $toggle);
@@ -196,9 +201,10 @@ final class AppMemberShellTest extends TestCase
             $rail,
         );
         self::assertSame(1, $this->dom($response->body())->query('//*[@id="sidebar-nav"]//a[@data-board-slug and @aria-current="page"]')->length);
+        // The page of every board is marked in the header, and nothing in the side list is.
         $home = $this->dom($this->get('/')->body());
-        self::assertSame(0, $home->query('//*[@id="sidebar-nav"]//a[@data-board-slug and @aria-current="page"]')->length);
-        self::assertSame(1, $home->query('//*[@data-directory-nav]//a[@data-directory-link="boards" and @aria-current="page"]')->length);
+        self::assertSame(0, $home->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length);
+        self::assertSame(1, $home->query('//header//a[@data-primary-route="boards" and @aria-current="page"]')->length);
     }
 
     public function test_discussions_and_boards_split_primary_route_ownership(): void
@@ -222,10 +228,10 @@ final class AppMemberShellTest extends TestCase
                 $body = $this->get($path, $query)->body();
                 self::assertSame(['discussions'], $current($body), $path);
                 if ($viewer !== null && str_starts_with($path, '/tags')) {
-                    // Kept from the replaced test: the rail's single current item is the Tags link.
+                    // The side list's single current item is Browse all tags.
                     $rail = $this->dom($body);
-                    self::assertSame(1, $rail->query('//*[@data-directory-nav]//a[@data-directory-link="tags" and @aria-current="page"]')->length, $path);
-                    self::assertSame(1, $rail->query('//*[@data-directory-nav]//a[@aria-current="page"]')->length, $path);
+                    self::assertSame(1, $rail->query('//*[@id="sidebar-nav"]//a[@data-menu-link="tags" and @aria-current="page"]')->length, $path);
+                    self::assertSame(1, $rail->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length, $path);
                 }
             }
             foreach ([['/', []], ['/', ['pane' => 'boards']], ['/c/route-board', []], ['/t/' . $topic['thread_id'] . '-' . $topic['slug'], []]] as [$path, $query]) {
@@ -242,7 +248,7 @@ final class AppMemberShellTest extends TestCase
         $this->assertStatus(200, $profile);
         $profileDom = $this->dom($profile->body());
         self::assertSame(1, $profileDom->query('//nav[@aria-label="Profile activity"]//a[@aria-current="page" and contains(@href, "tab=connections")]')->length);
-        self::assertSame(0, $profileDom->query('//*[@data-directory-nav]//a[@data-directory-link="connections" and @aria-current="page"]')->length);
+        self::assertSame(0, $profileDom->query('//*[@id="sidebar-nav"]//a[@data-menu-link="connections" and @aria-current="page"]')->length);
     }
 
     public function test_plain_error_header_omits_controls_for_panes_that_do_not_exist(): void
@@ -261,14 +267,11 @@ final class AppMemberShellTest extends TestCase
             self::assertStringNotContainsString('data-nav-toggle', $topbar);
             self::assertStringNotContainsString('data-nav-fallback', $topbar);
             self::assertStringNotContainsString('aria-current="page"', $topbar);
-            // The divider sets the pane toggles apart, so it goes with them.
-            self::assertStringNotContainsString('forum-bar-divider', $topbar);
         }
 
         self::assertTrue((new UserPreferenceRepository($this->db))->get((int) $user['id'])['rail_open']);
         $home = $this->topbar($this->get('/')->body());
         self::assertStringContainsString('data-panel-form="rail"', $home);
-        self::assertMatchesRegularExpression('~data-panel-form="rail".*?</form>\s*<span class="forum-bar-divider" aria-hidden="true"></span>~s', $home);
     }
 
     public function test_drawer_close_control_is_a_named_cross_at_the_top_of_the_rail(): void
@@ -330,9 +333,19 @@ final class AppMemberShellTest extends TestCase
 
         foreach (['/c/folder-public', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
             $rail = $this->boardRail($this->get($path)->body());
-            self::assertSame(2, preg_match_all('#<a class="board-rail-item is-active"[^>]*href="/c/folder-public"[^>]*aria-current="page"[^>]*>.*?</a>#s', $rail, $rows));
-            self::assertSame($rows[0][0], $rows[0][1]);
+            self::assertSame(2, preg_match_all('#<a class="board-rail-item[^>]*href="/c/folder-public"[^>]*>.*?</a>#s', $rail, $rows));
+            self::assertSame(1, substr_count($rail, 'aria-current="page"'));
+            self::assertStringContainsString('class="board-rail-item is-active"', $rows[0][1]);
+            self::assertStringContainsString('aria-current="page"', $rows[0][1]);
+            self::assertSame($rows[0][0], str_replace([' is-active', ' aria-current="page"'], '', $rows[0][1]), 'Both links and their counts stay in sync.');
         }
+        // A hidden board appears only in personal folders. The first of two
+        // shortcuts should still announce the current page, exactly once.
+        $folders->addBoard($folders->create((int) $user['id'], 'More places'), (int) $hidden['id']);
+        $rail = $this->boardRail($this->get('/c/folder-hidden')->body());
+        self::assertSame(2, substr_count($rail, 'href="/c/folder-hidden"'));
+        self::assertSame(1, substr_count($rail, 'aria-current="page"'));
+        self::assertMatchesRegularExpression('#class="board-rail-item is-active"[^>]*href="/c/folder-hidden"[^>]*aria-current="page"#', $rail);
         // Losing access must remove a stored private shortcut as well as its category row.
         (new BoardMemberRepository($this->db))->remove((int) $private['id'], (int) $user['id']);
         self::assertStringNotContainsString('folder-private', $this->boardRail($this->get('/')->body()));

@@ -23,7 +23,7 @@ system defines the appearance of tag links, pills and rail dots. [Forum visual s
 
 - `GET /tags`
 - `GET /tags/{slug}`
-- Subject links on board rows, intersections and related counts on `GET /discussions`, tag-scoped full-text search, and the Primary and Followed tags in the rail
+- Tag links on board rows, intersections and related counts on `GET /discussions`, tag-scoped full-text search, and the Primary and Followed tags in the rail
 - Optional tags when creating a topic and named tag reasons in For You
 - `POST /tags/{slug}/follow` (also requires `expanded_feeds`)
 - `POST /t/{id}/tags`
@@ -48,12 +48,12 @@ audited as `update_thread_tags`. See
 [ADR 0070](../adr/0070-composer-taxonomy-and-tag-governance.md).
 
 The **All** and **Unread** lens, the unread row cues and the **New topic** chip
-on Discussions and subject pages need `engagement` as well; without it they are
+on Discussions and tag pages need `engagement` as well; without it they are
 absent and `?unread=1` is ignored. The empty-intersection panel's keyword search
 link needs `search`; its per-tag counts and other links do not. See
 [ADR 0069](../adr/0069-subject-discovery-release-a.md).
 
-A single subject uses `?tag=slug`. Two to five use `?tags=first,second` in sorted canonical order. A related count includes every matching topic across all pages under the current sort filter. Tag-scoped search applies the same board and subject checks to topic titles and replies. In the admin tag catalogue, expand **Aliases** on the destination row to add or remove a spelling. Each merge writes a `tag.merge` moderation event with both tags and the number of assignments moved. [ADR 0062](../adr/0062-multi-tag-discovery.md)
+A single tag uses `?tag=slug`. Two to five use `?tags=first,second` in sorted canonical order. A related count includes every matching topic across all pages under the current sort filter. Tag-scoped search applies the same board and tag checks to topic titles and replies. In the admin tag catalogue, expand **Aliases** on the destination row to add or remove a spelling. Each merge writes a `tag.merge` moderation event with both tags and the number of assignments moved. [ADR 0062](../adr/0062-multi-tag-discovery.md)
 
 `expanded_feeds` gates:
 
@@ -76,7 +76,9 @@ When disabled, `/leaderboard` remains available under `community`, but it uses
 the legacy all-time `users.reputation` ranking and ignores `window`/`board_id`.
 The ledger rows remain available for repair/re-enable.
 
-## Curate and seed Primary subjects
+<a id="curate-and-seed-primary-subjects"></a>
+
+## Curate and seed Primary tags
 
 Each new Cloud Run service revision applies migrations before taking traffic.
 Migration `0088_tag_taxonomy` gives existing tags and new Release 3 inserts the
@@ -85,30 +87,30 @@ the hierarchy. When it is on, members and guests see the Secondary styling as
 soon as Drop 1 serves traffic. The Primary group appears when the first
 enabled, public Primary tag exists. [Rollout decision](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Migration rehearsal](../evidence/tag-taxonomy-r4/migration-0088.json)
 
-1. After the revision is verified, use the approved list of production subjects,
+1. After the revision is verified, use the approved list of production tags,
    tones and display orders. Open **Admin → Tags** at `/admin/tags` and choose
    **Primary / Order**. Find the existing tag by name or slug. Use **Add tag**
-   only for a new subject.
+   only for a new tag.
 2. Set **Kind** to **Primary**, choose its **Tone**, enter **Display order** and
-   save. A subject must be enabled and public to appear in guest navigation.
+   save. A tag must be enabled and public to appear in guest navigation.
    Zero is valid. A blank or a number outside 0–2,147,483,647 returns HTTP 422
-   and preserves the submitted form. Repeat for each approved subject.
+   and preserves the submitted form. Repeat for each approved tag.
 3. Check the order across the admin catalogue and the signed-out rail. Lower
    positions come first, with ties resolved by name and then ID. A public
    Primary with zero visible topics can still appear. Open its link and check
-   the topic list as a guest. On a member account that follows the subject, it
+   the topic list as a guest. On a member account that follows the tag, it
    should appear once, under **Primary tags**.
 
-To move a subject, edit its display order. To remove it from Primary
+To move a tag, edit its display order. To remove it from Primary
 navigation, set **Kind** to **Secondary** and save. It resumes alphabetical
 order and retains its tone and position for later promotion. These edits keep
 tag IDs, assignments and follows. A merge keeps the destination tag's own
 kind, tone and position. [Admin behavior](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Phone and desktop evidence](../evidence/tag-taxonomy-r4/README.md)
 
 To check curation on a phone, open Boards signed out with the side menu closed.
-Follow **Browse by subject**, open the first Primary tag, open a topic, then
+Follow **Browse all tags**, open the first Primary tag, open a topic, then
 use the link above its title, which names the tag, to return to its row. In
-Discussions, open **Subjects** and check that it lists every Primary subject in
+Discussions, open **Tags** and check that it lists every Primary tag in
 the order of **Primary / Order**. Changing the display order updates both
 entries. Demoting the last public Primary removes them. The catalogue itself
 still opens from a bookmarked fragment.

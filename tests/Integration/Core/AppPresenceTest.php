@@ -88,14 +88,17 @@ final class AppPresenceTest extends TestCase
 
         self::assertStringContainsString('onlinejoe', $serverRoster);
         $this->assertSeeText($res, 'onlinejoe');
+        $online = array_column(json_decode($res->body(), true, flags: JSON_THROW_ON_ERROR)['online'], null, 'username');
+        self::assertSame(monogram_class('onlinejoe'), $online['onlinejoe']['mono']);
+        self::assertStringContainsString('monogram ' . $online['onlinejoe']['mono'], $serverRoster);
         self::assertStringNotContainsString('hiddenkate', $serverRoster);
         $this->assertDontSeeText($res, 'hiddenkate');   // show_presence = 0
         self::assertStringNotContainsString('stalemax', $serverRoster);
         $this->assertDontSeeText($res, 'stalemax');     // not seen recently
-        // The viewer counts themselves (ADR 0031), and is marked so the row can
-        // say "you" — the count a member sees now matches the one a guest sees.
+        // The viewer counts themselves (ADR 0031) — the count a member sees now
+        // matches the one a guest sees.
         self::assertStringContainsString('rosterviewer', $serverRoster);
-        self::assertStringContainsString('data-presence-self', $serverRoster);
+        self::assertStringContainsString('>2 online<', $serverRoster);
         $this->assertSeeText($res, 'rosterviewer');
         $this->assertSeeText($res, '"is_self":true');
     }
@@ -131,10 +134,10 @@ final class AppPresenceTest extends TestCase
 
     private function presenceMarkup(string $html): string
     {
-        // Attribute-agnostic: the section grew data-presence-limit, and pinning
-        // class= as its only attribute made this helper break on markup changes
-        // that had nothing to do with what the tests actually assert.
-        self::assertSame(1, preg_match('#<section class="presence-widget"[^>]*>.*?</section>#s', $html, $match));
+        // Attribute-agnostic: the line carries several, and pinning them all made
+        // this helper break on markup changes that had nothing to do with what the
+        // tests actually assert.
+        self::assertSame(1, preg_match('#<a class="board-rail-item[^"]*"[^>]* data-presence [^>]*>.*?</a>#s', $html, $match));
         return $match[0];
     }
 }

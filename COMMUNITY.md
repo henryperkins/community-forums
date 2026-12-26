@@ -132,8 +132,9 @@ A clear split keeps the product coherent:
 - **Inbox** (PRODUCT_DESIGN.md) = *triage of what concerns you* — replies to you, mentions, watched/assigned topics.
 - **Following feed** (this layer) = *discovery from who you follow* — a reverse-chronological stream of new threads and notable posts from the users (and P2: tags/boards) you follow. Each item is **topic-anchored**: it links straight to the durable thread, so the feed feeds the forum rather than competing with it.
 
-The board rail carries neither entry point: it is stable place chrome containing
-only the community's boards and public presence. **Inbox** is a primary topbar
+The board rail carries neither entry point: it names places (tags, your folders
+and saved feeds, the community's boards, Connections) and ends with one line of
+public presence. **Inbox** is a primary topbar
 destination. **Following** remains its own `/feed` personalized discovery
 surface and is available from the signed-in identity/secondary menu. It must not
 return as a pane or row set on the non-personalized Board Index. A feed item

@@ -262,7 +262,13 @@ test('enlarged Inbox text keeps controls and queue content within their panes', 
               pageOverflow: document.documentElement.scrollWidth - innerWidth,
               listOverflow: list.scrollWidth - list.clientWidth,
               clippedControls: controls.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent?.trim()),
-              smallControls: controls.filter(el => { const b = el.getBoundingClientRect(); return b.width < 43.5 || b.height < 43.5; }).map(el => el.getAttribute('aria-label')),
+              // With a mouse a row's star and menu are 28 by 32, and beside the reading pane the
+              // line's own menu is 36 wide; everything else, and a phone's, is 44 (ADR 0078).
+              smallControls: controls.filter(el => {
+                const b = el.getBoundingClientRect(), mouse = innerWidth > 860 && matchMedia('(pointer: fine)').matches;
+                const [width, height] = mouse && el.closest('[data-inbox-row]') ? [28, 32] : mouse && innerWidth >= 1280 && el.closest('.inbox-actions') ? [36, 44] : [44, 44];
+                return b.width < width - .5 || b.height < height - .5;
+              }).map(el => el.getAttribute('aria-label')),
               identityOverlaps,
               splitWords,
               scopeLines: [...document.querySelectorAll('.inbox-selected-scope')].filter(visible).map(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),

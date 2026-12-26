@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScripts, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
+import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScripts, holdsStill, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
@@ -10,7 +10,7 @@ import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScri
  * iPhone to zoom in on it.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 // Most of these open every page, some at four sizes.
 test.describe.configure({ timeout: 120_000 });
@@ -105,20 +105,22 @@ test('leaves one space before every word that a computer adds', async ({ page })
   expect(apart).toEqual([]);
 });
 
-// Paper is narrower than 860px, and what a phone shortens has nothing to spell it out there.
-test('prints a time that a phone shortens as a computer does', async ({ page }) => {
+// Paper is read later and has nothing to ask for the rest, so a time that is drawn short is printed whole, upright or on its side.
+test('prints a time whole that a screen shortens', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.emulateMedia({ media: 'print' });
-  await page.setViewportSize({ width: 718, height: 1000 });
-  for (const route of [made.solved, '/messages', '/notifications', '/feed', '/u/wren', '/settings/blocks']) {
-    await page.goto(route);
-    const times = await page.locator('.main').evaluate((main) => Array.from(main.querySelectorAll('time .phone-label, time.phone-label')).map((short) => {
-      const full = short.matches('time') ? short.previousElementSibling! : short.parentElement!.querySelector('.wide-word')!;
-      const drawn = (el: Element) => el.getBoundingClientRect().width > 1;
-      return { words: full.textContent!.trim(), full: drawn(full), short: drawn(short) };
-    }));
-    expect(times.length, route).toBeGreaterThan(0);
-    for (const time of times) { expect(time, route).toMatchObject({ full: true, short: false }); }
+  for (const [width, height] of [[718, 1000], [1000, 718]]) {
+    await page.setViewportSize({ width, height });
+    for (const route of [made.solved, '/messages', '/notifications', '/feed', '/u/wren', '/settings/blocks']) {
+      await page.goto(route);
+      const times = await page.locator('.main').evaluate((main) => Array.from(main.querySelectorAll('time:not(.row-time) > [aria-hidden="true"], time.phone-label')).map((short) => {
+        const full = short.matches('time') ? short.previousElementSibling! : short.parentElement!.querySelector('.wide-word, .sr-only')!;
+        const drawn = (el: Element) => el.getBoundingClientRect().width > 1;
+        return { words: full.textContent!.trim(), full: drawn(full), short: drawn(short) };
+      }));
+      expect(times.length, `${route} at ${width}px`).toBeGreaterThan(0);
+      for (const time of times) { expect(time, `${route} at ${width}px`).toMatchObject({ full: true, short: false }); }
+    }
   }
 });
 
@@ -159,11 +161,6 @@ test('keeps the sections in sight to the end of every page', async ({ page }) =>
 
 // The page is painted before its scripts have run, even when they are in the cache.
 test.describe('while its scripts load', () => {
-  /** Where each part of a page stands, by its first class or id. */
-  const standing = (page: Page, parts: string) => page.locator(parts).evaluateAll((all) => all
-    .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-    .map((el) => { const box = el.getBoundingClientRect(); return [el.id || el.className.toString().split(' ')[0], ...[box.left, box.top, box.width].map(Math.round)].join(' '); }));
-
   const pages: Array<[string, () => string, string]> = [
     ['a topic', () => made.solved, '.thread-study-head, .post, .post-body, .thread-study-tags, .thread-dock, .reply-composer .composer-box'],
     ['a topic opened from its last reply', () => `${made.mine}#latest`, '.post, .post-body, .thread-dock'],
@@ -174,17 +171,7 @@ test.describe('while its scripts load', () => {
       test(`${name} holds still at ${width}px`, async ({ page }) => {
         await signInAs(page, 'admin@retro.test');
         await page.setViewportSize({ width, height: 664 });
-        const release = await holdScripts(page);
-        await page.goto(route(), { waitUntil: 'commit' });
-        await expect(page.locator(parts).last()).toBeAttached();
-        await expect(page.locator('html')).not.toHaveClass(/has-js/);
-        let before = await standing(page, parts);
-        await expect.poll(async () => { const now = await standing(page, parts); const same = now.join() === before.join(); before = now; return same; }).toBe(true);
-        release();
-        await expect(page.locator('html')).toHaveClass(/has-js/);
-        await page.waitForLoadState('load');
-        expect(before.length, 'there is something to hold still').toBeGreaterThan(3);
-        await expect.poll(() => standing(page, parts)).toEqual(before);
+        await holdsStill(page, route(), parts);
       });
     }
   }
@@ -385,7 +372,7 @@ test.describe('with a keyboard', () => {
 test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.setViewportSize({ width: 768, height: 1024 });
-  for (const [route, note] of [['/leaderboard', '.lb-note.phone-only'], ['/notifications', '.notification-prose.phone-only'], ['/?pane=connections', '.connections-note'], ['/tags/phone-questions', '[data-tag-follow-help].phone-only'], ['/settings/blocks', '.settings-pane .is-list > p.muted']]) {
+  for (const [route, note] of [['/leaderboard', '.lb-note'], ['/notifications', '.notification-prose'], ['/?pane=connections', '.connections-note'], ['/tags/phone-questions', '[data-tag-follow-help]'], ['/settings/blocks', '.settings-pane .is-list > p.muted']]) {
     await page.goto(route);
     const at = await drawn(page, { note });
     expect([at.note?.left, at.note?.right], route).toEqual([MARGIN, 768 - MARGIN]);

@@ -6,8 +6,14 @@
             <span class="notification-icon"><?= $this->partial('partials/icon', ['name' => $item['icon']]) ?></span>
             <span class="notification-body">
                 <?php if (!$item['is_read']): ?><span class="notification-unread-dot" aria-hidden="true"></span><span class="sr-only">Unread. </span><?php endif; ?>
-                <span class="notification-message"><?= $e($item['message']) ?></span>
-                <?php if ($item['context'] !== ''): ?><span class="notification-context"><span class="wide-label">“</span><?= $e($item['context']) ?><span class="wide-label">”</span></span><?php endif; ?>
+                <span class="notification-message"><?php if ($item['actor'] !== null): ?><strong class="notification-actor"><?= $e($item['actor']) ?></strong> <?php endif; ?><?= $e($item['message']) ?></span>
+                <?php if ($item['context'] !== ''): ?>
+                    <?php // On phones the title starts a line. Keep the preposition in the spoken sentence. ?>
+                    <?php if ($item['type'] === 'new_thread'): ?><span class="wide-label" aria-hidden="true">·</span>
+                    <?php elseif ($item['type'] === 'reaction'): ?><span class="wide-word">in</span>
+                    <?php endif; ?>
+                    <span class="notification-context"><?= $e($item['context']) ?></span>
+                <?php endif; ?>
                 <span class="sr-only">. <?= $e($item['action_label']) ?>.</span>
             </span>
             <?= $this->partial('partials/event_time', ['at' => $item['created_at']]) ?>

@@ -10,7 +10,7 @@ import {
  * opens and closes the menu, and where focus goes, is kept by the header specs.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const HEADER = NAME_ROW + SECTIONS_ROW;
 const MENU = '#sidebar-nav';
@@ -42,7 +42,7 @@ test('is subjects, then boards, then people, in one column of names', async ({ p
     await open(page);
     const at = await rows(page), names = at.map((row) => row.name.text), where = `${width}px`;
     // The reader's folder has the board too, so what counts is its place among the boards.
-    const order = ['Questions', 'Ideas', 'Accessibility and assistive technology', 'All tags', 'Questions from the road', 'Field notes', 'Connections'];
+    const order = ['Questions', 'Ideas', 'Accessibility and assistive technology', 'Browse all tags', 'Questions from the road', 'Field notes', 'Connections'];
     const places = order.map((name) => names.lastIndexOf(name));
     expect(Math.min(...places), `${where}: ${names.join(', ')}`).toBeGreaterThanOrEqual(0);
     expect(places, `${where}: ${names.join(', ')}`).toEqual([...places].sort((a, b) => a - b));
@@ -104,7 +104,7 @@ test('takes no more room than its rows and headings need', async ({ page }) => {
 test('fills the row the reader is on, and prints unread topics as a plain number', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.setViewportSize({ width: 390, height: 664 });
-  for (const [route, name] of [['/tags/phone-questions', 'Questions'], ['/tags', 'All tags'], ['/tags/phone-keyboard', 'All tags'], ['/?pane=connections', 'Connections']]) {
+  for (const [route, name] of [['/tags/phone-questions', 'Questions'], ['/tags', 'Browse all tags'], ['/tags/phone-keyboard', 'Browse all tags'], ['/?pane=connections', 'Connections']]) {
     await page.goto(route);
     await open(page);
     const current = page.locator(`${MENU} [aria-current="page"]:visible`);
@@ -140,7 +140,7 @@ test('says who is online in one line that keeps up', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/discussions');
   await open(page);
-  const line = page.locator(`${MENU} [data-menu-link="online"]`), faces = line.locator('[data-presence-faces] > .monogram');
+  const line = page.locator(`${MENU} [data-menu-link="online"]`), faces = line.locator('[data-presence-faces] .monogram');
   const ask = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
   const says = async (words: string, pictures: number) => {
     await expect(line.locator('.board-rail-name')).toHaveText(words);
@@ -161,7 +161,7 @@ test('says who is online in one line that keeps up', async ({ page }) => {
   // As many whole pictures as the line has room for, never a part of one.
   const at = await line.evaluate((row) => {
     const box = row.querySelector('[data-presence-faces]')!.getBoundingClientRect(), outer = row.getBoundingClientRect();
-    const shown = Array.from(row.querySelectorAll('[data-presence-faces] > .monogram')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom);
+    const shown = Array.from(row.querySelectorAll('[data-presence-faces] .monogram')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom);
     return { height: outer.height, count: shown.length, whole: shown.every((face) => face.width === 24 && face.height === 24 && face.bottom <= box.bottom + .5 && face.right <= outer.right - 7 && face.left >= box.left - .5) };
   });
   expect(at.height, 'one line').toBeLessThanOrEqual(46);

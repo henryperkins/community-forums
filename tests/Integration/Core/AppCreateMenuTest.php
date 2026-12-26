@@ -52,6 +52,7 @@ final class AppCreateMenuTest extends TestCase
             self::assertCount(1, $topicLinks, $path);
             self::assertCount(1, $messageLinks, $path);
             self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
+            self::assertSame($path === '/c/create-room' ? 'new-topic' : '', $topicLinks->item(0)->getAttribute('id'), $path);
             self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
             self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
         }
@@ -62,12 +63,14 @@ final class AppCreateMenuTest extends TestCase
     {
         $board = $this->makeBoard($this->makeCategory());
         $topic = $this->makeThread($board, $this->makeUser());
-        foreach (['/' => 0, '/c/' . $board['slug'] => 1, '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 1,
-            '/tags' => 0, '/search' => 0, '/missing-create-page' => 0] as $path => $bands) {
+        // A list has its name and its tools on one line for a visitor too. A board and a topic say in their own first line
+        // where the reader is, so neither needs a trail above it (ADR 0078).
+        foreach (['/' => 1, '/c/' . $board['slug'] => 0, '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 0, '/tags' => 1, '/search' => 1, '/missing-create-page' => 0] as $path => $rows) {
             $response = $this->get($path);
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
-            self::assertSame($bands, $dom->query('//*[@data-subheader]')->length, $path);
+            self::assertSame($rows, $dom->query('//*[@data-subheader]')->length, $path);
+            self::assertSame($rows, $dom->query('//*[@data-subheader]//h1')->length, $path . ' prints no line without its name');
             self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-create-trigger]')->length, $path);
         }
     }
@@ -78,22 +81,25 @@ final class AppCreateMenuTest extends TestCase
         $board = $this->makeBoard($this->makeCategory());
         $topic = $this->makeThread($board, $member);
         $this->actingAs($member);
-        foreach (['/c/' . $board['slug'] => 'Breadcrumb',
-            '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 'Breadcrumb'] as $path => $label) {
-            $response = $this->get($path);
-            self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
-            $dom = $this->dom($response->body());
-            self::assertSame(1, $dom->query('//nav[@aria-label="' . $label . '"]')->length);
-            self::assertSame(1, $dom->query('//*[@data-subheader]//nav[@aria-label="' . $label . '"]')->length);
-            self::assertSame(1, $dom->query('//main//h1')->length);
-            self::assertSame(0, $dom->query('//*[@data-subheader]//h1')->length);
-        }
+        $response = $this->get('/t/' . $topic['thread_id'] . '-' . $topic['slug']);
+        $this->assertStatus(200, $response);
+        $dom = $this->dom($response->body());
+        self::assertSame(0, $dom->query('//*[@data-subheader] | //nav[@aria-label="Breadcrumb"]')->length);
+        self::assertSame(1, $dom->query('//main//h1')->length);
+        self::assertSame(1, $dom->query('//header//a[@class="page-back"][@href="/c/' . $board['slug'] . '"]')->length);
+
+        $response = $this->get('/c/' . $board['slug']);
+        $this->assertStatus(200, $response);
+        $dom = $this->dom($response->body());
+        self::assertSame(0, $dom->query('//*[@data-subheader] | //nav[@aria-label="Breadcrumb"]')->length);
+        self::assertSame(1, $dom->query('//main//h1')->length);
+        self::assertSame(1, $dom->query('//header[@data-board-identity]//h1')->length);
 
         $home = $this->get('/');
         $this->assertStatus(200, $home);
         $dom = $this->dom($home->body());
-        self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length);
-        self::assertSame(0, $dom->query('//main//*[@data-directory-nav] | //nav[@aria-label="Board index panes"]')->length);
+        self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link="tags"]')->length);
+        self::assertSame(0, $dom->query('//main//a[@data-menu-link] | //nav[@aria-label="Board index panes"]')->length);
         self::assertSame(0, $dom->query('//*[@data-directory-context]')->length);
         self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Community boards"]')->length);
         self::assertSame(1, $dom->query('//main//h1')->length);
@@ -111,11 +117,12 @@ final class AppCreateMenuTest extends TestCase
         }
 
         $this->logoutClient();
-        foreach (['boards', 'tags', 'connections'] as $pane) {
+        foreach (['boards', 'tags', 'connections', 'notices'] as $pane) {
             $response = $this->get('/', ['pane' => $pane]);
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $pane . ' adds no guest creation band.');
+            self::assertSame(1, $dom->query('//*[@data-subheader]//h1')->length, $pane . ' has its name on its line.');
+            self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-create-trigger]')->length, $pane . ' offers a visitor nothing to create.');
             self::assertSame(1, $dom->query('//main//h1')->length, $pane . ' keeps its content heading.');
         }
     }
@@ -133,6 +140,7 @@ final class AppCreateMenuTest extends TestCase
             $link = $dom->query('//a[@data-create-trigger]');
             self::assertCount(1, $link, $path);
             self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            self::assertSame($path === '/c/topic-only' ? 'new-topic' : '', $link->item(0)->getAttribute('id'), $path);
         }
         self::assertGreaterThan(0, $board['id']);
     }

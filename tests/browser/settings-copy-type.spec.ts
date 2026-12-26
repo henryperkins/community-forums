@@ -55,20 +55,19 @@ test('settings clarity and type roles remain coherent across themes', async ({ p
   const metrics: Array<Record<string, unknown>> = [];
   for (const route of ['account', 'boards', 'notifications', 'appearance', 'preferences', 'privacy']) {
     await page.goto(`/settings/${route}`);
-    await expect(page.locator('.settings-head p')).toHaveText('Manage your profile, preferences, and account security.');
     for (const register of ['light', 'dark']) {
       await theme(page, register);
       const observed = await page.locator('.settings-pane').first().evaluate(pane => {
-        const label = pane.querySelector('.field > span:first-child')!;
+        const label = pane.querySelector('.field:not(.photo-field) > span:first-child')!;
         const caption = pane.querySelector('.scribe-panel-head')!;
         const style = getComputedStyle(label);
         const head = getComputedStyle(caption);
         return {
           rootSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
-          labelSize: parseFloat(style.fontSize), labelWeight: style.fontWeight, labelFamily: style.fontFamily,
+          labelSize: parseFloat(style.fontSize), labelWeight: style.fontWeight,
           captionSize: parseFloat(head.fontSize), captionWeight: head.fontWeight,
+          oneTypeface: style.fontFamily === head.fontFamily,
           buttons: Array.from(pane.querySelectorAll('button')).filter(node => node.getClientRects().length).map(node => node.getBoundingClientRect().height),
-          labelFontReady: document.fonts.check('400 16px "Marcellus"'),
         };
       });
       metrics.push({ route, register, ...observed });
@@ -76,13 +75,14 @@ test('settings clarity and type roles remain coherent across themes', async ({ p
       fs.mkdirSync(directory, { recursive: true });
       fs.writeFileSync(path.join(directory, 'type-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
       await capture(page, info, `type-${route}-${register}`);
-      expect(observed.labelSize).toBeCloseTo(observed.rootSize * 0.86, 2);
-      expect(observed.labelWeight).toBe('400');
-      expect(observed.labelFamily).toContain('Marcellus');
-      expect(observed.captionSize).toBeCloseTo(observed.rootSize * 0.78, 2);
-      expect(observed.captionWeight).toBe('400');
-      expect(observed.labelFontReady).toBe(true);
-      expect(observed.buttons.every(height => height >= 44)).toBe(true);
+      // A group's name stands over its fields' labels in the one typeface (ADRs 0056, 0078).
+      expect(observed.labelSize).toBeCloseTo(observed.rootSize * 0.875, 2);
+      expect(observed.labelWeight).toBe('600');
+      expect(observed.captionSize).toBeCloseTo(observed.rootSize * 1.0625, 2);
+      expect(observed.captionWeight).toBe('700');
+      expect(observed.oneTypeface).toBe(true);
+      // A mouse's button is drawn 36px high, a finger's 44px.
+      expect(Math.min(...observed.buttons)).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 44 : 36);
       await fits(page);
       const result = await new AxeBuilder({ page }).include('.settings-screen')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

@@ -154,24 +154,21 @@ test('the bar and the rail are the design system\'s, at its geometry, in both re
 
   const bar = page.locator('header.forum-bar');
   await expect(bar).toBeVisible();
-  await expect(bar).toHaveCSS('height', testInfo.project.name === 'mobile' ? '93px' : '72px');
+  await expect(bar).toHaveCSS('height', testInfo.project.name === 'mobile' ? '93px' : '56px');
   await expect(page.locator('.forum-bar-surfaces[aria-label="Primary"]')).toBeVisible();
   await expect(page.locator('.forum-bar-surface.is-active[aria-current="page"]')).toHaveText('Boards');
   await expect(page.locator('.forum-bar-search')).toHaveAttribute('href', '/search');
 
   if (testInfo.project.name === 'desktop') {
-    // The design's 22px gutter is the floor; wider viewports centre the contents.
-    const padding = await bar.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-    expect(padding).toBeGreaterThanOrEqual(22);
     const rail = page.locator('nav.board-rail');
     await expect(rail).toBeVisible();
-    await expect(rail).toHaveCSS('width', '240px');
-    // A retired transfer rule would have kept the old 3px inset shadow; the
-    // design marks the active board with a 2px gold left rule.
+    await expect(rail).toHaveCSS('width', '232px');
+    // The row a reader is on is filled, and has no rule at its side (ADR 0078).
     await page.goto('/c/general');
     const active = page.locator('.board-rail-item.is-active[aria-current="page"]');
     await expect(active).toHaveCount(1);
-    await expect(active).toHaveCSS('border-left-width', '2px');
+    await expect(active).toHaveCSS('border-left-width', '0px');
+    await expect(active).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.goto('/');
   }
 
@@ -205,37 +202,16 @@ test('long stored account names fit the bar and keep the account menu reachable'
   };
   const account = page.locator('.identity-menu > summary');
   const menu = page.locator('.identity-menu-panel');
-  const label = account.locator('.forum-bar-username');
   const desktop = testInfo.project.name === 'desktop';
 
-  storeDisplayName('Elrond Peredhel');
   await signIn(page);
-  await page.goto('/inbox');
-  await page.evaluate(() => document.fonts.ready);
-  if (desktop) {
-    // A short name still uses the design's natural 30px avatar, label, 14px
-    // chevron, and two 9px gaps; the overflow fix must not reserve a large seat.
-    await expect(label).toBeVisible();
-    await expect(account.locator('.monogram')).toHaveCSS('width', '30px');
-    await expect(account.locator('> .icon')).toHaveCSS('width', '14px');
-    const geometry = await account.evaluate((el) => ({
-      width: el.getBoundingClientRect().width,
-      children: Array.from(el.children).reduce((sum, child) => sum + child.getBoundingClientRect().width, 0),
-      labelFits: el.querySelector('.forum-bar-username')!.scrollWidth === el.querySelector('.forum-bar-username')!.clientWidth,
-    }));
-    expect(geometry.labelFits).toBe(true);
-    expect(geometry.width).toBeCloseTo(geometry.children + 18, 0);
-  }
-
-  // Start at the reported failure width, then exercise both sides of the
-  // 1080px label breakpoint, the narrow desktop bar, and the standard capture.
+  // From the narrowest computer bar, where the forum's name gives way, to the standard capture.
   const widths = desktop ? [1100, 901, 924, 1024, 1080, 1081, 1280] : [390];
   const names = ['Elrond Peredhel Keeper of the Last House', 'W'.repeat(64)];
   for (const name of names) {
     storeDisplayName(name);
     await page.goto('/inbox');
     await page.evaluate(() => document.fonts.ready);
-    await expect(label).toHaveText(name);
     for (const width of widths) {
       await page.setViewportSize({ width, height: desktop ? 800 : 844 });
       for (const theme of ['light', 'dark']) {
@@ -244,8 +220,9 @@ test('long stored account names fit the bar and keep the account menu reachable'
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
           await withinViewport(account);
           await expect(account).toHaveAccessibleName(`Account menu for ${name}`);
-          // Two pixels smaller in the phone's slimmer header (ADR 0077).
-          await expect(account.locator('.monogram')).toHaveCSS('width', desktop ? '30px' : '28px');
+          // The picture stands for the name, which is the control's accessible one (ADR 0078).
+          await expect(account.locator('.monogram')).toHaveCSS('width', desktop ? '32px' : '28px');
+          expect((await account.boundingBox())!.width, 'whatever the name').toBe(44);
 
           // Native summary activation and real Tab order prove that shrinking
           // the identity cannot hide or clip the account's actual destinations.
@@ -284,8 +261,8 @@ test('long stored account names fit the bar and keep the account menu reachable'
   await account.press('Enter');
   await menu.locator('a[href="/settings/account"]').press('Enter');
   await expect(page).toHaveURL(/\/settings\/account$/);
-  // A phone names the page after its section.
-  await expect(page.getByRole('heading', { level: 1, name: desktop ? 'Account settings' : 'Profile', exact: true })).toBeVisible();
+  // The page is named after its section.
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
 });
 
 // ── The cascade cases the unlayered restatements used to cover ──────────────
@@ -316,8 +293,8 @@ test('the seat\'s leaf and the profile dot still take the away colour from the l
   expect(profileAwayColour).not.toBe(profileHereColour);
 });
 
-/** Who is online: a computer's rail lists them, a phone's menu counts them on one row (ADR 0077). */
-const onlinePart = (page: Page) => page.locator(test.info().project.name === 'mobile' ? '[data-menu-link="online"]' : '[data-presence]');
+/** Who is online: one row, with how many and the first few pictures (ADR 0078). */
+const onlinePart = (page: Page) => page.locator('[data-menu-link="online"]');
 
 test('a rail row without an avatar keeps a dot with a box', async ({ page }) => {
   await signIn(page);
@@ -343,28 +320,16 @@ test('a rail row without an avatar keeps a dot with a box', async ({ page }) => 
   await page.locator('form:has(input[name="show_avatars"]) button[type="submit"]').first().click();
 });
 
-test('rail rows hover without an underline and "See everyone online" takes the accent', async ({ page }, testInfo) => {
+test('the row for who is online hovers without an underline and leads to everyone', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
   if (await railIsOffCanvas(page)) { await page.locator('.nav-toggle[data-nav-toggle]').click(); }
 
-  // The transfer block's unlayered `.presence-list a:hover` is gone, and the
-  // layer's `a.presence-person:hover` cannot beat app.css's own unlayered
-  // `a:hover` underline — the "Member chrome" block suppresses it explicitly.
-  const phone = testInfo.project.name === 'mobile';
-  const row = phone ? onlinePart(page) : onlinePart(page).locator('a.presence-person').first();
+  // app.css's own unlayered `a:hover` underlines, so the rail's rows suppress it explicitly.
+  const row = onlinePart(page);
   await row.hover();
-  const decoration = await row.evaluate((el) => getComputedStyle(el).textDecorationLine);
-  expect(decoration).toBe('none');
-  // On a phone that row is itself the way to everyone online.
-  if (phone) { await expect(row).toHaveAttribute('href', '/users-online'); return; }
-
-  // The bridge's unlayered `.presence-all { color: --text-muted }` swallowed
-  // the design's hover accent for as long as it existed.
-  const all = page.locator('[data-presence] .presence-all');
-  const rest = await all.evaluate((el) => getComputedStyle(el).color);
-  await all.hover();
-  await expect.poll(() => all.evaluate((el) => getComputedStyle(el).color)).not.toBe(rest);
+  expect(await row.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
+  await expect(row).toHaveAttribute('href', '/users-online');
 });
 
 // ── The state the design leaves to the client, kept server-owned here ───────
@@ -426,9 +391,11 @@ echo json_encode($fixture, JSON_THROW_ON_ERROR);
       await page.locator('[data-inbox-row] .thread-title').first().click();
       await expect(page.locator('[data-inbox-preview]')).toBeVisible();
       await expect(count).toHaveAttribute('data-inbox-unread-count', String(remaining));
-      // Both responsive copies remain in the DOM and must stay synchronized.
+      // Both responsive copies remain in the DOM and must stay synchronized. Only
+      // the phone's prints the noun; the other reads it out (ADR 0078).
       await expect(page.locator('[data-inbox-current-count]')).toHaveText([String(remaining), String(remaining)]);
-      await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText(['topics', 'topics']);
+      await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText(['topics']);
+      await expect(page.locator('[data-inbox-scope-menu] > summary')).toHaveAttribute('aria-label', `Show: Unread, ${remaining} topics`);
       await expect(count).toHaveText(remaining > 99 ? '99+' : '99');
       await expect(inboxLink).toHaveAccessibleName(`Inbox, ${remaining} unread topics`);
       await expect(railCount).toHaveAttribute('data-board-unread-count', String(remaining));
@@ -454,13 +421,14 @@ foreach (array_slice($threads, 2) as $thread) {
     await page.goto('/inbox?scope=unread&order=newest');
     await expect(count).toHaveText('2');
     await expect(page.locator('[data-subheader] [data-inbox-current-count]')).toHaveText(['2', '2']);
-    await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText(['topics', 'topics']);
+    await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText(['topics']);
     for (const remaining of [1, 0]) {
       await page.locator('[data-inbox-row] .thread-title').first().click();
       await expect(page.locator('[data-inbox-preview]')).toBeVisible();
       await expect(page.locator('[data-inbox-current-count]')).toHaveText([String(remaining), String(remaining)]);
       const countLabel = remaining === 1 ? 'topic' : 'topics';
-      await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText([countLabel, countLabel]);
+      await expect(page.locator('[data-subheader] [data-inbox-count-label]')).toHaveText([countLabel]);
+      await expect(page.locator('[data-inbox-scope-menu] > summary')).toHaveAttribute('aria-label', `Show: Unread, ${remaining} ${countLabel}`);
       if (remaining === 1) {
         await expect(count).toHaveText('1');
         await expect(inboxLink).toHaveAccessibleName('Inbox, 1 unread topic');

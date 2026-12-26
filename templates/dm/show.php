@@ -46,7 +46,7 @@ $this->section('subheader_phone', 'none');
             <div class="dm-thread-id">
                 <?= $this->partial('partials/monogram', ['name' => !empty($is_group) ? $title : $otherName, 'username' => !empty($is_group) ? ('group-' . (int) $conversation_id) : (string) ($other['username'] ?? $otherName), 'avatar_path' => !empty($is_group) ? null : ($other['avatar_path'] ?? null), 'gilt' => true]) ?>
                 <div>
-                    <span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="wide-word"><?= !empty($is_group) ? 'Private group' : 'Private conversation' ?></span></span>
+                    <span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only"><?= !empty($is_group) ? 'Private group' : 'Private conversation' ?></span></span>
                     <h1 class="dm-thread-title">
                         <?php if (!empty($is_group)): ?>
                             <?= $e($title) ?>

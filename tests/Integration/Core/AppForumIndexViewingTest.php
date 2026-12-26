@@ -12,6 +12,7 @@ use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
 use App\Repository\UserPreferenceRepository;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use Tests\Support\TestCase;
 
@@ -218,7 +219,7 @@ final class AppForumIndexViewingTest extends TestCase
 
         $notices = $this->get('/', ['pane' => 'notices'])->body();
         $this->assertDirectoryPane($notices, 'notices');
-        self::assertStringContainsString('directory_author followed you', $notices);
+        self::assertStringContainsString('<strong class="notification-actor">directory_author</strong> followed you', $notices);
         self::assertStringContainsString('action="/notifications/' . $noticeId . '/read"', $notices);
         self::assertStringContainsString('action="/notifications/read-all"', $notices);
         self::assertStringContainsString('action="/notifications/clear"', $notices);
@@ -258,9 +259,9 @@ final class AppForumIndexViewingTest extends TestCase
                 $document = new DOMDocument();
                 @$document->loadHTML($response->body());
                 $dom = new DOMXPath($document);
-                self::assertSame($tagsOn ? 1 : 0, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="tags"]')->length, $path);
-                self::assertSame($communityOn ? 1 : 0, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="connections"]')->length, $path);
-                self::assertSame(0, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="notices"]')->length);
+                self::assertSame($tagsOn ? 1 : 0, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link="tags"]')->length, $path);
+                self::assertSame($communityOn ? 1 : 0, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link="connections"]')->length, $path);
+                self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//a[contains(@href, "notices")]')->length);
             }
         }
     }
@@ -322,18 +323,22 @@ final class AppForumIndexViewingTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($body);
         $dom = new DOMXPath($document);
-        self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length);
-        self::assertSame(0, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="notices"]')->length);
+        self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]')->length);
+        self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//a[contains(@href, "notices")]')->length);
         self::assertSame(0, $dom->query('//*[@data-subheader]//nav[@aria-label="Board index panes"]')->length);
-        if ($pane === 'notices') {
-            self::assertSame(0, $dom->query('//*[@data-directory-nav]//a[@aria-current="page"]')->length);
-            self::assertSame(0, $dom->query('//*[@data-primary-route="boards" and @aria-current="page"]')->length);
-            if ($dom->query('//*[@data-bell]')->length > 0) {
-                self::assertSame(1, $dom->query('//*[@data-bell and @aria-current="page"]')->length);
-            }
-        } else {
-            self::assertSame(1, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="' . $pane . '" and @href="/?pane=' . $pane . '" and @aria-current="page"]')->length);
-            self::assertSame(1, $dom->query('//*[@data-directory-nav]//a[@aria-current="page"]')->length);
+        // One place says where you are: the header for the boards, the bell for
+        // notifications, the side list for the two pages it leads to (ADR 0078).
+        $marked = [];
+        foreach ($dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]') as $link) {
+            self::assertInstanceOf(DOMElement::class, $link);
+            $marked[] = $link->getAttribute('data-menu-link');
+        }
+        self::assertSame(in_array($pane, ['tags', 'connections'], true) ? [$pane] : [], $marked);
+        if ($pane === 'boards' || $pane === 'notices') {
+            self::assertSame($pane === 'boards' ? 1 : 0, $dom->query('//header//a[@data-primary-route="boards" and @aria-current="page"]')->length);
+        }
+        if ($pane === 'notices' && $dom->query('//*[@data-bell]')->length > 0) {
+            self::assertSame(1, $dom->query('//*[@data-bell and @aria-current="page"]')->length);
         }
     }
 

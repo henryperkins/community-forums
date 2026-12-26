@@ -7,6 +7,28 @@
     // off-canvas nav drawer) without ever trapping no-JS users behind them.
     document.documentElement.classList.add('has-js');
 
+    // WebKit can suspend the CSS reveal clock while the deferred editor is
+    // still loading. Release only the initial paint guard after the same second.
+    // Draft recovery and posting restrictions keep their own field locks.
+    var pendingTopic = document.querySelector('.compose-topic-form[data-awaits-composer]');
+    if (pendingTopic) {
+        window.setTimeout(function () { pendingTopic.removeAttribute('data-awaits-composer'); }, 1000);
+    }
+
+    // Safari before 26.5 (WebKit bug 310086) keeps the old width's styles when
+    // the window crosses a breakpoint, if the page has both a size container
+    // and a viewport unit, as every page here does: an iPad turned sideways
+    // kept the phone's layout until the next page. It reads the media queries
+    // again before a layout that no container's styles are part of, so the root
+    // asks for one. This listener stays the first, so that the others measure
+    // the new layout.
+    window.addEventListener('resize', function () {
+        var root = document.documentElement;
+        root.style.minHeight = '1px';
+        root.getBoundingClientRect();
+        root.style.minHeight = '';
+    });
+
     // Enlarged phone text can add a primary-route line. Measure the content
     // height for the drawer and pane offsets; CSS owns an independent minimum
     // so a later reduction in text size can shrink the bar again.
@@ -18,13 +40,22 @@
     // widens. A desktop bar taller than the stylesheet's height sets the token
     // for the sticky offsets; the standard bar leaves the stylesheet's value.
     var memberBar = document.querySelector('.forum-bar');
-    var syncBoardObserver, syncTopicsHeight, placeMemberRoutes;
+    var placeMemberRoutes, syncNavMode;
     if (memberBar) {
         var compactMemberBar = window.matchMedia('(max-width: 860px)');
+        // WebKit can run the deferred script while the header is still an
+        // unstyled block. Let the first styled resize supply its dimensions.
+        var barHasStyles = function () {
+            return getComputedStyle(memberBar).getPropertyValue('--topbar-h') !== '';
+        };
         var stackMemberBar = function () {
             var wasStacked = memberBar.hasAttribute('data-bar-stacked');
             if (wasStacked) { memberBar.removeAttribute('data-bar-stacked'); }
-            var stacked = !compactMemberBar.matches && memberBar.scrollWidth > memberBar.clientWidth + 1;
+            // Its last controls keep their place at the end, or the account menu
+            // that hangs from them would open past the window.
+            var end = memberBar.querySelector('.forum-bar-right');
+            var room = memberBar.clientWidth - (parseFloat(getComputedStyle(memberBar).paddingInlineEnd) || 0);
+            var stacked = !compactMemberBar.matches && (end ? end.offsetLeft + end.offsetWidth > room + 1 : memberBar.scrollWidth > memberBar.clientWidth + 1);
             if (stacked) { memberBar.setAttribute('data-bar-stacked', ''); }
             if (stacked !== wasStacked && placeMemberRoutes) { placeMemberRoutes(); }
         };
@@ -41,14 +72,18 @@
                 }
                 if (height) { root.style.setProperty('--topbar-h', height); }
             }
-            if (syncTopicsHeight) { syncTopicsHeight(); }
-            if (syncBoardObserver) { syncBoardObserver(); }
         };
         var syncMemberBar = function () {
+            if (!barHasStyles()) { return; }
             stackMemberBar();
+            if (syncNavMode) { syncNavMode(); }
             syncMemberBarHeight();
         };
         syncMemberBar();
+        // WebKit can finish the deferred scripts before applying the sheets.
+        // Choose the rail at load too, before the observer's next frame can
+        // move a queue or a focused control by the width of the sidebar.
+        window.addEventListener('load', syncMemberBar, { once: true });
         window.addEventListener('resize', syncMemberBar);
         if (window.ResizeObserver) {
             // The bar and its parts resize when text, a count or a name
@@ -56,6 +91,7 @@
             // frame instead of resizing what the observer is reporting.
             var restackFrame = 0;
             var memberBarObserver = new ResizeObserver(function () {
+                if (!barHasStyles()) { return; }
                 syncMemberBarHeight();
                 if (!restackFrame && !compactMemberBar.matches) {
                     restackFrame = window.requestAnimationFrame(function () {
@@ -70,7 +106,7 @@
     }
 
     // On a phone the header's first row scrolls away and returns for a keyboard
-    // reader (phone.css). A tap withdraws the mark, so focus that a script
+    // reader (layout.css). A tap withdraws the mark, so focus that a script
     // restores after one, as when the drawer closes, does not hold the row.
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Tab') { document.documentElement.setAttribute('data-tab-used', ''); }
@@ -315,10 +351,9 @@
                     var focused = canRestoreReactionFocus() && chip === initiatingButton;
                     chip.remove();
                     if (focused) {
-                        var add = post.querySelector('.reaction-add');
-                        var menu = post.querySelector(add && window.getComputedStyle(add).display !== 'none'
-                            ? '.reaction-add > summary' : '.post-menu > summary');
-                        if (menu) { menu.focus({ preventScroll: true }); }
+                        var add = post.querySelector('.reaction-add > summary');
+                        var next = add && add.getClientRects().length > 0 ? add : post.querySelector('.post-menu > summary');
+                        if (next) { next.focus({ preventScroll: true }); }
                     }
                 }
             } else {
@@ -591,206 +626,67 @@
         });
     }
 
-    // Presence roster (P2-11, ADR 0031). The server owns the whole visibility
-    // ladder — feature flag, banned, show_presence, profile_visibility, the
-    // window, blocks both ways — so the client only renders what it is handed.
-    //
-    // Two rules this used to break. It rendered TWENTY rows where the server
-    // rendered six, so the rail silently reflowed from 264px to 595px about a
-    // second after load; the cap is now the server's own, read off the element.
-    // And it replaced the list's innerHTML wholesale every cycle inside an
-    // aria-live region, so a screen reader re-read the entire roster once a
-    // minute whether or not anything had changed; rows now carry a signature and
-    // an unchanged row is left alone, with a short summary as the only live text.
+    // Match partials/monogram without deriving identity from a display name.
+    // A typed, unconfirmed recipient or an older poll can lack a palette key.
+    function memberPicture(name, item) {
+        var avatar = item && (item.avatar_path || item.avatar);
+        var picture;
+        if (typeof avatar === 'string' && /^\/media\/\d+$/.test(avatar)) {
+            picture = document.createElement('img');
+            picture.className = 'monogram avatar-img';
+            picture.src = avatar;
+            picture.alt = '';
+            picture.decoding = 'async';
+        } else {
+            var words = name.trim().split(/[\s_\-.]+/).filter(Boolean);
+            picture = document.createElement('span');
+            picture.className = 'monogram';
+            if (item && /^mono-\d$/.test(item.mono)) { picture.classList.add(item.mono); }
+            picture.textContent = (item && item.initials) || (words.length > 1
+                ? Array.from(words[0])[0] + Array.from(words[1])[0]
+                : Array.from(name.trim()).slice(0, 2).join('')).toUpperCase() || '?';
+        }
+        picture.setAttribute('aria-hidden', 'true');
+        return picture;
+    }
+
+    // Who is online, on the side list's last line (P2-11, ADRs 0031, 0078). The
+    // server owns the whole visibility ladder — feature flag, banned,
+    // show_presence, profile_visibility, the window, blocks both ways — so the
+    // client only renders what it is handed: how many are here now, and a picture
+    // of the first few. Someone who is still here keeps the picture the server
+    // drew, so its color stays and nothing moves.
     var presence = document.querySelector('[data-presence]');
     if (presence) {
-        var pList = presence.querySelector('[data-presence-list]');
-        var pCount = presence.querySelector('[data-presence-count]');
-        var pSummary = presence.querySelector('[data-presence-summary]');
-        var pEmpty = presence.querySelector('[data-presence-empty]');
-        var pMore = presence.querySelector('[data-presence-more]');
-        // The side menu says the same in one line on a phone (ADR 0077).
-        var pWords = document.querySelector('[data-presence-words]');
-        var pFaces = document.querySelector('[data-presence-faces]');
-        var pLimit = parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
+        var presenceWords = presence.querySelector('[data-presence-words]');
+        var presenceFaces = presence.querySelector('[data-presence-faces]');
+        var presenceLimit = presence.getAttribute('data-presence-avatars') === '0' ? 0
+            : parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
 
-        function presenceRow(u) {
-            var state = u.state === 'away' ? 'away' : 'online';
+        function presenceFace(u) {
             var name = u.display_name || u.username;
-
-            var li = document.createElement('li');
-            li.className = 'presence-row';
-            li.setAttribute('data-presence-row', u.username);
-            li.setAttribute(
-                'data-presence-sig',
-                u.username + ':' + state + ':' + (u.is_staff ? 's' : '-') + ':' + (u.is_self ? 'y' : '-')
-            );
-
-            var a = document.createElement('a');
-            a.className = 'presence-person';
-            a.href = '/u/' + encodeURIComponent(u.username);
-            a.setAttribute('data-presence-state', state);
-            if (u.is_self) { a.setAttribute('data-presence-self', '1'); }
-
-            var dot = document.createElement('span');
-            dot.setAttribute('aria-hidden', 'true');
-            // Mirror presence_person.php: with the reader's "Show avatars" off
-            // the dot stands alone, exactly as the server drew the row.
-            var lead = dot;
-            if (presence.getAttribute('data-presence-avatars') === '0') {
-                dot.className = 'presence-dot presence-dot-bare' + (state === 'away' ? ' is-away' : '');
-            } else {
-                dot.className = 'presence-dot' + (state === 'away' ? ' is-away' : '');
-                var mono;
-                if (typeof u.avatar_path === 'string' && u.avatar_path !== '') {
-                    // An uploaded avatar, drawn as partials/monogram.php draws it.
-                    mono = document.createElement('img');
-                    mono.className = 'monogram avatar-img';
-                    mono.src = u.avatar_path;
-                    mono.alt = '';
-                    mono.loading = 'lazy';
-                    mono.decoding = 'async';
-                } else {
-                    mono = document.createElement('span');
-                    // monogram_class()/monogram_initials() are server-side; the poll
-                    // cannot reproduce the palette hash, so a refreshed row uses the
-                    // neutral variant rather than guessing at a different colour.
-                    mono.className = 'monogram';
-                    // Mirror Str::initials(): up to two initials, splitting on the same
-                    // separators, one CODE POINT each (Array.from, so an astral first
-                    // character is not sliced into half a surrogate pair). The palette
-                    // class is a server-side md5 hash and genuinely cannot be reproduced
-                    // here, so a row rebuilt by the poll is the neutral variant — that
-                    // half is a recorded deferral; the initials had no such excuse.
-                    mono.textContent = (function (raw) {
-                        var parts = raw.trim().split(/[\s_\-.]+/);
-                        var letters = [];
-                        for (var p = 0; p < parts.length && letters.length < 2; p++) {
-                            var first = Array.from(parts[p])[0];
-                            if (first) { letters.push(first); }
-                        }
-                        return letters.length ? letters.join('').toUpperCase() : '?';
-                    })(name);
-                }
-                mono.setAttribute('aria-hidden', 'true');
-                var wrap = document.createElement('span');
-                wrap.className = 'avatar-wrap';
-                wrap.appendChild(mono);
-                wrap.appendChild(dot);
-                lead = wrap;
-            }
-
-            var id = document.createElement('span');
-            id.className = 'presence-person-id';
-            var nameEl = document.createElement('span');
-            nameEl.className = 'presence-name';
-            // Mirror partials/presence_person.php: the name sits in its own
-            // span so a long name truncates while the You/Staff tags stay whole.
-            var nameText = document.createElement('span');
-            nameText.className = 'presence-name-text';
-            nameText.textContent = name;
-            nameEl.appendChild(nameText);
-            if (u.is_self) {
-                var you = document.createElement('span');
-                you.className = 'presence-you';
-                you.textContent = 'You';
-                nameEl.appendChild(you);
-            }
-            if (u.is_staff) {
-                var staff = document.createElement('span');
-                staff.className = 'presence-staff';
-                staff.textContent = 'Staff';
-                nameEl.appendChild(staff);
-            }
-            var sub = document.createElement('span');
-            sub.className = 'presence-sub';
-            sub.textContent = '@' + u.username + ' · ' + (state === 'away' ? 'Away' : 'Here now');
-            id.appendChild(nameEl);
-            id.appendChild(sub);
-
-            a.appendChild(lead);
-            a.appendChild(id);
-            li.appendChild(a);
-            return li;
+            var face = document.createElement('span');
+            face.setAttribute('data-presence-face', u.username);
+            face.title = name;
+            face.appendChild(memberPicture(name, u));
+            return face;
         }
 
         shortPoll('/presence?format=json', 60000, function (data) {
-            if (!pList) { return; }
-            var members = (data.online || []).slice(0, pLimit);
             var here = typeof data.here === 'number' ? data.here : (data.count || 0);
-            var total = typeof data.total === 'number' ? data.total : members.length;
-            var suffix = data.capped ? '+' : '';
+            var words = (here === 0 ? 'No one' : here + (data.capped ? '+' : '')) + ' online';
+            if (presenceWords && presenceWords.textContent !== words) { presenceWords.textContent = words; }
+            if (!presenceFaces) { return; }
 
-            // Reconcile by signature: an unchanged row keeps its node, so the
-            // server-rendered monogram palette survives and nothing reflows.
             // Object.create(null) because "constructor", "toString" and
             // "valueOf" are all legal usernames.
-            var existing = Object.create(null);
-            var i;
-            var rows = pList.querySelectorAll('[data-presence-row]');
-            for (i = 0; i < rows.length; i++) {
-                existing[rows[i].getAttribute('data-presence-row')] = rows[i];
+            var drawn = Object.create(null);
+            Array.from(presenceFaces.children).forEach(function (face) { drawn[face.getAttribute('data-presence-face')] = face; });
+            var faces = (data.online || []).filter(function (u) { return u.state !== 'away'; }).slice(0, presenceLimit)
+                .map(function (u) { return drawn[u.username] || presenceFace(u); });
+            if (faces.length !== presenceFaces.children.length || faces.some(function (face, i) { return presenceFaces.children[i] !== face; })) {
+                presenceFaces.replaceChildren.apply(presenceFaces, faces);
             }
-            var wanted = [];
-            for (i = 0; i < members.length; i++) {
-                var m = members[i];
-                var sig = m.username + ':' + (m.state === 'away' ? 'away' : 'online')
-                    + ':' + (m.is_staff ? 's' : '-') + ':' + (m.is_self ? 'y' : '-');
-                var node = existing[m.username];
-                if (node && node.getAttribute('data-presence-sig') === sig) {
-                    delete existing[m.username];
-                } else {
-                    // The superseded node has to leave the DOM, not just the map.
-                    // The removal loop below only visits what is still in
-                    // `existing`, and insertBefore puts the fresh node BESIDE the
-                    // stale one rather than replacing it — so merely deleting the
-                    // map entry left both in the list, and the rail grew by one
-                    // row per changed member per poll, forever.
-                    if (node) { node.remove(); delete existing[m.username]; }
-                    node = presenceRow(m);
-                }
-                wanted.push(node);
-            }
-            for (var gone in existing) { existing[gone].remove(); }
-            for (i = 0; i < wanted.length; i++) {
-                if (pList.children[i] !== wanted[i]) {
-                    pList.insertBefore(wanted[i], pList.children[i] || null);
-                }
-            }
-            // Belt and braces: nothing should be left past the wanted list, and
-            // an unbounded list is the one failure mode worth spending three
-            // lines to make structurally impossible.
-            // A second, independent guard against the same failure: nothing may
-            // survive past the wanted list. Either this or the node.remove()
-            // above is sufficient on its own (verified by reverting each), and
-            // both are kept deliberately — an unbounded, compounding list is the
-            // one failure mode here worth making structurally impossible.
-            while (pList.children.length > wanted.length) {
-                pList.removeChild(pList.lastChild);
-            }
-
-            if (pCount) { pCount.textContent = here + suffix; }
-            if (pSummary) {
-                pSummary.textContent = here + ' member' + (here === 1 ? '' : 's') + ' here now'
-                    + (total > here ? ', ' + (total - here) + ' away' : '') + '.';
-            }
-            if (pEmpty) { pEmpty.hidden = total !== 0; }
-            if (pMore) {
-                var more = Math.max(0, total - members.length);
-                pMore.textContent = more > 0 ? '+' + more + ' more' : '';
-                pMore.hidden = more === 0;
-            }
-            if (pWords) { pWords.textContent = (here === 0 ? 'No one' : here + suffix) + ' online'; }
-            if (pFaces) {
-                // The pictures the rows above already have, so their colors stay.
-                pFaces.textContent = '';
-                pList.querySelectorAll('[data-presence-state="online"] .monogram').forEach(function (face) {
-                    pFaces.appendChild(face.cloneNode(true));
-                });
-            }
-            // Deliberately NOT hidden when empty: this widget carries the shell's
-            // only link to /users-online, and with JS off it is never hidden, so
-            // hiding it here would be a progressive-enhancement divergence.
         });
     }
 
@@ -1557,11 +1453,11 @@
         return quoteSelection && quoteSelection.body === body ? quoteSelection.range : null;
     }
 
-    // Opening a post's menu, or pressing the pill's Quote, can clear the
+    // Opening a post's menu, or pressing the Quote beside its time, can clear the
     // reader's selection before the click lands (a tap does), so note it first.
     document.addEventListener('pointerdown', function (event) {
         var target = event.target;
-        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar > [data-quote-post]')) { return; }
+        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar-quick > [data-quote-post]')) { return; }
         quoteSelection = null;
         var selection = window.getSelection ? window.getSelection() : null;
         if (!selection || selection.isCollapsed || !selection.rangeCount) { return; }
@@ -1830,6 +1726,8 @@
                 event.preventDefault();
                 return;
             }
+            // So does a menu open in the header, which a full-screen correction leaves in use.
+            if (document.querySelector('.forum-bar details[open]')) { return; }
             var watches = openFloatingPanels();
             for (var wi = watches.length - 1; wi >= 0; wi--) {
                 if (!visible(watches[wi])) { continue; }
@@ -2054,6 +1952,26 @@
             titles[event.key === 'j' ? Math.min(titles.length - 1, index + 1) : Math.max(0, index - 1)].focus();
         });
     }
+    // Times, counts and marks sit above the row link so their tooltips work.
+    // Forward clicks to the topic or post, preserving the post fragment.
+    // The Inbox's list has already answered a plain click.
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || !event.target.closest) { return; }
+        var fact = event.target.closest('.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time, :is(.feed-item, .profile-activity-row, .profile-row, .search-result) time[title]');
+        var row = fact && !fact.closest('a, button') && fact.closest('.discussion-row, .thread-row, [data-directory-topic], .feed-item, .profile-activity-row, .profile-row, .search-result');
+        var link = row && row.querySelector('.discussion-title, .thread-title, .profile-row-title, .search-result-title, :scope > a');
+        if (!link) { return; }
+        // Synthetic clicks lose the modifiers in WebKit, so a modified click
+        // replaces this tab instead of opening one of its own.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            event.preventDefault();
+            window.open(link.href, '_blank', 'noopener');
+            return;
+        }
+        link.dispatchEvent(new MouseEvent('click', {
+            bubbles: true, cancelable: true, view: window
+        }));
+    });
     var panelField = function (kind) { return kind === 'reading' ? 'inbox_reading_open' : 'rail_open'; };
     var panelIsOpen = function (kind) { return document.body.classList.contains(kind === 'reading' ? 'is-reading-open' : 'is-rail-open'); };
     var renderPanelState = function (kind, open) {
@@ -2084,7 +2002,7 @@
         }
     };
     // A shortcut acts only while its toggle is drawn: behind the phone drawer
-    // (rail) or below the inbox's 1280px column (reading pane) the persisted
+    // (rail) or when the preview replaces the queue (reading pane) the persisted
     // state has nothing to show, and flipping it unseen would surprise later.
     var panelAvailable = function (kind) {
         var form = panelForms[kind];
@@ -2147,6 +2065,11 @@
             var railOpen = !panelIsOpen('rail');
             renderPanelState('rail', railOpen);
             persistPanelState('rail', railOpen);
+        } else if (key === 'b' && navMode === 'desktop-drawer') {
+            // On a narrow computer the board drawer is temporary. Leave the
+            // member's saved preference for pages with a full sidebar alone.
+            event.preventDefault();
+            navToggle.click();
         } else if (key === 'j' && panelAvailable('reading')) {
             event.preventDefault();
             var readingOpen = !panelIsOpen('reading');
@@ -2162,16 +2085,16 @@
 
     // The directory controls remain native POST forms. With JavaScript they save
     // through the same endpoint, follow its canonical redirect, then print again
-    // only the boards and the phone's sheet, so changing the view does not add a
-    // document navigation to the member's history. The pane and the sheet keep
-    // their own elements: the sheet carries its behavior, and an open sheet has
-    // made the pane inert and has to be able to give it back.
+    // only the boards and what the menus and the phone's sheet hold, so changing
+    // the view does not add a document navigation to the member's history. Those
+    // keep their own elements: they carry their behavior and the focus, and an
+    // open sheet has made the pane inert and has to be able to give it back.
     var directoryPane = document.querySelector('[data-directory-pane]');
     if (directoryPane && window.fetch && window.FormData && window.history) {
         var directoryRequest = null;
         document.addEventListener('submit', function (event) {
             var form = event.target && event.target.closest
-                ? event.target.closest('[data-directory-pane] form[action="/settings/member-surfaces"], [data-directory-view-sheet] form[action="/settings/member-surfaces"]')
+                ? event.target.closest(':is([data-directory-menu], [data-directory-view-sheet]) form[action="/settings/member-surfaces"]')
                 : null;
             if (!form || (!form.querySelector('input[name="directory_sort"]') && !form.querySelector('input[name="directory_peek"]'))) { return; }
             event.preventDefault();
@@ -2186,9 +2109,9 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             };
             if (request) { options.signal = request.signal; }
-            // A choice made in the sheet closes it, which gives the page back.
+            // A choice closes what it was made in. The sheet gives the page back.
             var choiceSheet = form.closest('[data-directory-view-sheet]');
-            if (choiceSheet) { choiceSheet.open = false; }
+            if (choiceSheet) { choiceSheet.open = false; } else { closeInboxMenus(true); }
             fetch(form.action, options).then(function (response) {
                 if (!response.ok) { throw new Error('Directory preference save failed.'); }
                 return response.text().then(function (html) { return { html: html, url: response.url }; });
@@ -2197,19 +2120,16 @@
                 var probe = document.createElement('template');
                 probe.innerHTML = result.html;
                 if (!probe.content.querySelector('[data-directory-pane]')) { throw new Error('Directory response did not contain the board pane.'); }
-                // Focus stays on the choice it was on, which is about to be printed again.
-                var focused = document.activeElement;
-                var focusedBar = focused && focused.closest ? focused.closest('[data-viewbar]') : null;
-                var focusedAxis = focusedBar && ['sort', 'peek'].filter(function (axis) { return focused.hasAttribute('data-directory-' + axis + '-option'); })[0];
-                var focusedChoice = focusedAxis ? '[data-viewbar="' + focusedBar.getAttribute('data-viewbar') + '"] [data-directory-' + focusedAxis + '-option="' + focused.getAttribute('data-directory-' + focusedAxis + '-option') + '"]' : null;
-                ['[data-directory-pane]', '[data-directory-view-sheet] > summary', '.directory-viewbar-mobile-panel'].forEach(function (selector) {
+                [
+                    '[data-directory-pane]', '[data-directory-view-sheet] > summary', '[data-directory-view-sheet] > div',
+                    '[data-directory-menu="sort"] > summary', '[data-directory-menu="sort"] > div',
+                    '[data-directory-menu="peek"] > summary', '[data-directory-menu="peek"] > div'
+                ].forEach(function (selector) {
                     var part = document.querySelector(selector);
                     var nextPart = probe.content.querySelector(selector);
                     if (part && nextPart) { part.innerHTML = nextPart.innerHTML; }
                 });
                 directoryPane.removeAttribute('aria-busy');
-                var sameChoice = focusedChoice ? document.querySelector(focusedChoice) : null;
-                if (sameChoice) { sameChoice.focus({ preventScroll: true }); }
                 var nextUrl = new URL(result.url, window.location.href);
                 history.replaceState(history.state, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
                 directoryRequest = null;
@@ -2251,10 +2171,15 @@
         if (!menu || !menu.open || !trigger || !panel) { clearInboxMenuPosition(menu); return; }
         var margin = 8;
         var gap = 8;
-        panel.style.maxWidth = Math.max(0, document.documentElement.clientWidth - margin * 2) + 'px';
+        // A stable scrollbar gutter can be included in clientWidth even
+        // when the page itself is narrower. Keep the full menu on the page.
+        var root = document.documentElement;
+        var width = Math.min(root.clientWidth, root.getBoundingClientRect().width);
+        panel.style.maxWidth = Math.max(0, width - margin * 2) + 'px';
         var triggerRect = trigger.getBoundingClientRect();
-        // The settings sections fill a phone, so they scroll in the room under
-        // their control rather than cover it, unless that is only a sliver.
+        // A long menu, such as the settings sections on a phone or a list's
+        // subjects, takes the room under its control and scrolls there rather
+        // than cover it, unless that is only a sliver.
         if (panel.hasAttribute('data-menu-panel')) {
             panel.style.maxHeight = Math.max(240, window.innerHeight - triggerRect.bottom - gap - margin) + 'px';
         }
@@ -2262,7 +2187,7 @@
         var alignEnd = menu.matches('[data-inbox-row-menu], [data-inbox-menu-align="end"]');
         var left = alignEnd ? triggerRect.right - panelRect.width : triggerRect.left;
         var top = triggerRect.bottom + gap;
-        left = Math.max(margin, Math.min(left, document.documentElement.clientWidth - panelRect.width - margin));
+        left = Math.max(margin, Math.min(left, width - panelRect.width - margin));
         if (top + panelRect.height > window.innerHeight - margin) {
             top = triggerRect.top - panelRect.height - gap;
         }
@@ -2324,18 +2249,19 @@
         if (event.target.closest && event.target.closest(inboxMenuSelector)) { return; }
         closeInboxMenus(false);
     }, { capture: true, passive: true });
-    // A phone opens the settings sections over the page, as one of these menus.
-    // On a wider window they open in the page, where scrolling and clicking must
-    // not close them, so there the chooser does not carry the menus' hook.
+    // The section chooser replaces the list on phones and with enlarged
+    // text. Only an actual menu should close on scroll or outside click.
     var settingsChooser = document.querySelector('[data-settings-mobile-nav]');
     if (settingsChooser) {
-        var phoneSettings = window.matchMedia('(max-width: 860px)');
         var placeSettingsChooser = function () {
-            settingsChooser.toggleAttribute('data-inbox-menu', phoneSettings.matches);
-            if (phoneSettings.matches) { positionInboxMenu(settingsChooser); } else { clearInboxMenuPosition(settingsChooser); }
+            var compact = !!settingsChooser.getClientRects().length;
+            settingsChooser.toggleAttribute('data-inbox-menu', compact);
+            if (compact) { positionInboxMenu(settingsChooser); }
+            else { settingsChooser.open = false; clearInboxMenuPosition(settingsChooser); }
         };
         placeSettingsChooser();
-        phoneSettings.addEventListener('change', placeSettingsChooser);
+        if (window.ResizeObserver) { new ResizeObserver(placeSettingsChooser).observe(settingsChooser); }
+        else { window.addEventListener('resize', placeSettingsChooser); }
     }
     // A phone keeps your photo to one line. The button that sends a picture, and
     // the note on what that saves, follow once a file is chosen. Until this has
@@ -2543,7 +2469,7 @@
             count--;
             nameCountedLink(badge, 'topic', count);
             if (count === 0) { badge.remove(); return; }
-            var label = count + ' unread topic' + (count === 1 ? '' : 's');
+            var label = count.toLocaleString('en-US') + ' unread topic' + (count === 1 ? '' : 's');
             badge.setAttribute(attribute, String(count));
             badge.textContent = capped ? (count > 99 ? '99+' : String(count)) : count + ' unread';
             if (badge.hasAttribute('aria-label')) { badge.setAttribute('aria-label', label); }
@@ -2619,6 +2545,10 @@
                 if (cursorRow === row) { cursorRow = null; }
                 if (!allRows().length) {
                     if (threadList) { threadList.hidden = true; }
+                    if (selectMode) {
+                        selectMode.checked = false;
+                        selectMode.closest('label').remove();
+                    }
                     if (selectAll) { selectAll.closest('label').hidden = true; }
                     if (sweep) { sweep.hidden = true; }
                     if (shownCount) { shownCount.hidden = true; }
@@ -2873,7 +2803,7 @@
                     syncSelection();
                 });
             }
-            // A phone shows the checkboxes while Select is on. Leaving it drops the
+            // The checkboxes show while Select is on. Leaving it drops the
             // selection, so no topic stays selected out of sight.
             var selectMode = document.querySelector('[data-inbox-select-mode]');
             if (selectMode) {
@@ -3000,7 +2930,7 @@
                 if (active && !note) {
                     note = document.createElement('span');
                     note.className = 'board-rail-note';
-                    note.textContent = 'posting here';
+                    note.textContent = picker.disabled ? 'Posting paused' : 'posting here';
                     picker.appendChild(note);
                 } else if (!active && note) {
                     note.remove();
@@ -3012,11 +2942,16 @@
                 var checkbox = control.querySelector('input[type="checkbox"]');
                 if (checkbox) { checkbox.disabled = !anonymousAllowed; if (!anonymousAllowed) { checkbox.checked = false; } }
             });
-            if (replaceUrl && slug) {
+            // An address that names a board names the one the topic is for, also
+            // when a saved topic for another board has been opened here. A reload
+            // then has nothing to ask (composer.js, draftForOtherBoard).
+            var namedBoard = composeForm && composeForm.dataset.composeNamedBoard;
+            if (slug && (replaceUrl || namedBoard && namedBoard !== option.value)) {
                 var url = '/compose?board=' + encodeURIComponent(slug);
                 if (composeReturn) { url += '&return=' + encodeURIComponent(composeReturn.value); }
                 if (composeTagQuery !== '') { url += '&' + composeTagQuery; }
                 history.replaceState(history.state, '', url);
+                if (namedBoard) { composeForm.dataset.composeNamedBoard = option.value; }
             }
             // A restore/initial render is never a member edit.
             if (replaceUrl) { composeSelect.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -3035,6 +2970,7 @@
                 var option = optionBySlug(picker.getAttribute('data-compose-board-picker'));
                 if (!option || option.disabled) { return; }
                 event.preventDefault();
+                if (navMode === 'desktop-drawer') { setNav(false); }
                 composeSelect.value = option.value;
                 composeSelect.dispatchEvent(new Event('change', { bubbles: true }));
             });
@@ -3047,18 +2983,17 @@
     // which only the composer enhancement owns. The Community Inbox already
     // re-enhances injected topics through RetroBoardsComposer.enhanceWithin.
 
-    // Mobile navigation drawer (Phase 4): the sidebar rail slides in over a scrim
-    // on small screens. Without JS the rail simply stacks above the content (the
-    // server-rendered nav stays reachable). With scripting enabled CSS already
-    // supplies the drawer and fragment links. Enhancement owns focus while the
-    // main page is covered, and gives it back before the drawer becomes hidden.
+    // The board drawer covers the page on phones and on computers where the
+    // header needs two lines or a local list needs the space. Without JS the
+    // desktop rail keeps its ordinary form and phones have fragment links.
     var navToggle = document.querySelector('[data-nav-toggle]');
     var navScrim = document.querySelector('[data-nav-scrim]');
     var sidebar = document.querySelector('[data-sidebar]');
     var identityMenu = document.querySelector('details.identity-menu');
     var identitySeat = identityMenu && identityMenu.querySelector(':scope > summary');
+    var navMode;
     if (navToggle && sidebar) {
-        var navViewport = window.matchMedia('(max-width: 860px)');
+        var railSwitch = memberBar.querySelector('[data-panel-form="rail"] button');
         var navMain = document.getElementById('main');
         var navMainWasInert = false;
         var navOpenWidth, navOpenTop;
@@ -3066,7 +3001,7 @@
             // The opener scrolls away in short landscape. Keep the reader
             // in the visible content instead of focusing a hidden control.
             // A pinned header brings the opener's row back for a keyboard
-            // reader (phone.css), so there it can always take focus.
+            // reader (layout.css), so there it can always take focus.
             var rect = navToggle.getBoundingClientRect();
             var pinned = memberBar && getComputedStyle(memberBar).position === 'sticky';
             var target = rect.height && (pinned || (rect.top >= 0 && rect.bottom <= window.innerHeight)) ? navToggle : navMain;
@@ -3081,7 +3016,7 @@
         window.addEventListener('resize', function () {
             // Some mobile browsers reset the document to the top on rotation.
             // Recover only that reset while the drawer still covers the page.
-            if (!navViewport.matches || !document.body.classList.contains('nav-open') || navOpenWidth === window.innerWidth) { return; }
+            if (!document.body.classList.contains('nav-open') || navOpenWidth === window.innerWidth) { return; }
             if (navOpenTop > 0 && window.scrollY === 0) {
                 window.scrollTo({ top: navOpenTop, behavior: 'instant' });
             }
@@ -3093,6 +3028,28 @@
         document.addEventListener('focusin', function (e) {
             if (e.target !== document.body) { navLastFocused = e.target; }
         });
+        // A list and its compact control swap places on both resize and text
+        // enlargement. Follow a keyboard user only if their control vanished.
+        function followLocalList(list, compact, active) {
+            if (!list || !compact || !window.ResizeObserver) { return; }
+            var folded = !!compact.getClientRects().length;
+            new ResizeObserver(function () {
+                var next = !!compact.getClientRects().length;
+                if (next === folded) { return; }
+                folded = next;
+                var from = document.activeElement === document.body ? navLastFocused : document.activeElement;
+                if (!from || from.getClientRects().length) { return; }
+                if (folded && list.contains(from)) {
+                    compact.focus();
+                } else if (!folded && (compact.closest('details') || compact).contains(from)) {
+                    var current = list.querySelector(active);
+                    if (current) { current.focus(); }
+                }
+            }).observe(compact);
+        }
+        followLocalList(inboxList, inboxBack, '.is-active .thread-title');
+        followLocalList(document.querySelector('.dm-listpane'), document.querySelector('.dm-back'), '.dm-row.active');
+        followLocalList(document.querySelector('.settings-rail-desktop'), document.querySelector('[data-settings-mobile-nav] > summary'), '[aria-current="page"]');
         var navName = sidebar.querySelector('.nav-drawer-name');
         var headerName = document.querySelector('.forum-bar-wordmark');
         var headerMark = document.querySelector('.forum-bar-mark');
@@ -3107,7 +3064,7 @@
         var nativeNavOpen = window.location.hash === '#' + sidebar.id;
         var navFallbackFocused = document.activeElement && document.activeElement.matches('[data-nav-fallback], [data-nav-close]');
         var setNav = function (open, restoreFocus) {
-            open = !!open && navViewport.matches;
+            open = !!open && navMode !== 'rail';
             var wasOpen = document.body.classList.contains('nav-open');
             if (open && identityMenu) { identityMenu.open = false; }
             if (navMain && open && !wasOpen) {
@@ -3137,7 +3094,7 @@
         });
         if (identitySeat) {
             identitySeat.addEventListener('click', function () {
-                if (!identityMenu.open && navViewport.matches) {
+                if (!identityMenu.open && navMode !== 'rail') {
                     // Release the drawer's Tab trap before the native summary opens.
                     setNav(false, false);
                     identitySeat.focus({ preventScroll: true });
@@ -3160,18 +3117,26 @@
         }
         document.body.setAttribute('data-nav-ready', '1');
         navToggle.hidden = false;
-        setNav(!!nativeNavOpen);
-        if (nativeNavOpen) { clearDrawerFragment(sidebar.id); }
-        if (navFallbackFocused && !document.body.classList.contains('nav-open')) { restoreNavFocus(); }
-        navViewport.addEventListener('change', function () {
+        syncNavMode = function () {
+            var mode = compactMemberBar.matches ? 'phone'
+                : memberBar.hasAttribute('data-bar-stacked') || getComputedStyle(sidebar).getPropertyValue('--rail-mode').trim() === 'drawer'
+                    ? 'desktop-drawer' : 'rail';
+            if (mode === navMode) { return; }
+            var previous = navMode;
+            navMode = mode;
+            document.body.toggleAttribute('data-rail-drawer', mode === 'desktop-drawer');
+            if (mode === 'desktop-drawer') { navToggle.setAttribute('aria-keyshortcuts', applePlatform ? 'Meta+B' : 'Control+B'); }
+            else { navToggle.removeAttribute('aria-keyshortcuts'); }
+            if (!previous || (previous !== 'rail' && mode !== 'rail')) { return; }
             // Some engines blur a CSS-hidden control before firing this change.
             var focused = document.activeElement === document.body ? navLastFocused : document.activeElement;
             var focusedInRail = sidebar.contains(focused);
-            var focusedOnOpener = focused === navToggle;
             setNav(false, false);
-            if (navViewport.matches && focusedInRail) {
+            if (mode !== 'rail' && (focusedInRail || focused === railSwitch)) {
                 restoreNavFocus();
-            } else if (!navViewport.matches && (focusedOnOpener
+            } else if (mode === 'rail' && focused === navToggle && railSwitch) {
+                railSwitch.focus({ preventScroll: true });
+            } else if (mode === 'rail' && (focused === navToggle
                 || (focusedInRail && getComputedStyle(sidebar).display === 'none')
                 // The drawer's close control has no desktop counterpart.
                 || (focusedInRail && focused.getClientRects().length === 0))) {
@@ -3183,7 +3148,11 @@
                     navMain.focus({ preventScroll: true });
                 }
             }
-        });
+        };
+        syncNavMode();
+        setNav(!!nativeNavOpen);
+        if (nativeNavOpen) { clearDrawerFragment(sidebar.id); }
+        if (navFallbackFocused && !document.body.classList.contains('nav-open')) { restoreNavFocus(); }
     }
 
     // Board view choices are native forms/links. On a phone, enhance the
@@ -3262,21 +3231,13 @@
             // A browser may blur the newly hidden controls before this event.
             var active = document.activeElement === document.body ? directoryLastFocus : document.activeElement;
             var fromSheet = directoryShell.contains(active);
-            // Printed again with every choice, so it is looked up when needed.
-            var directoryWideBar = document.querySelector('.directory-viewbar');
-            var fromWideBar = directoryWideBar && directoryWideBar.contains(active);
-            var sort = active && active.getAttribute('data-directory-sort-option');
-            var peek = active && active.getAttribute('data-directory-peek-option');
+            var fromMenu = active && active.closest && active.closest('[data-directory-menu]');
+            var axis = active && active.hasAttribute('data-directory-peek-option') ? 'peek' : 'sort';
             setDirectorySheet(false, false);
-            if (directoryViewport.matches && fromWideBar) {
+            if (directoryViewport.matches && fromMenu) {
                 directorySummary.focus();
-            } else if (!directoryViewport.matches && fromSheet && directoryWideBar) {
-                var equivalent = sort !== null
-                    ? directoryWideBar.querySelector('[data-directory-sort-option="' + sort + '"]')
-                    : peek !== null
-                        ? directoryWideBar.querySelector('[data-directory-peek-option="' + peek + '"]')
-                        : directoryWideBar.querySelector('[aria-pressed="true"], [aria-current="true"]');
-                if (equivalent) { equivalent.focus(); }
+            } else if (!directoryViewport.matches && fromSheet) {
+                document.querySelector('[data-directory-menu="' + axis + '"] > summary').focus();
             }
         });
         window.addEventListener('resize', positionDirectorySheet);
@@ -3340,63 +3301,6 @@
         window.addEventListener('resize', updateOverflowCue);
         window.requestAnimationFrame(updateOverflowCue);
     });
-
-    // Board identity condenses into a sticky bar once the slab scrolls under the
-    // topbar. The Topics heading can gain a line as its controls wrap.
-    var boardView = document.querySelector('.board-view');
-    var boardSlab = document.querySelector('[data-board-identity]');
-    var boardTopicsHeading = boardView && boardView.querySelector('.board-topics-heading');
-    if (boardTopicsHeading && window.ResizeObserver) {
-        syncTopicsHeight = function () {
-            // At the bottom, Topics sticks only as far as its section ends.
-            // Leave a 44px control clear above the space below pagination,
-            // or let Topics scroll away under the compact board bar.
-            var height = Math.ceil(boardTopicsHeading.getBoundingClientRect().height);
-            var inset = parseFloat(getComputedStyle(boardTopicsHeading).top);
-            var end = boardTopicsHeading.parentElement.getBoundingClientRect().bottom + window.scrollY;
-            var afterList = Math.max(0, document.documentElement.scrollHeight - end);
-            var scrolls = inset + height + 44 + afterList > window.innerHeight;
-            boardTopicsHeading.toggleAttribute('data-scrolls-with-list', scrolls);
-            boardView.style.setProperty('--board-topics-h', (scrolls ? 0 : height) + 'px');
-        };
-        syncTopicsHeight();
-        new ResizeObserver(syncTopicsHeight).observe(boardTopicsHeading);
-    }
-    if (boardView && boardSlab && typeof window.IntersectionObserver === 'function') {
-        var condensedTrigger = boardView.querySelector('[data-board-new-topic-sticky]');
-        var boardSticky = boardView.querySelector('.board-identity-sticky');
-        var boardObserver, boardOffset;
-        var showCondensedBoard = function (condensed) {
-            boardView.classList.toggle('is-condensed', condensed);
-            // Keyboard order stays the slab's; the duplicate is pointer-only, and
-            // staying [hidden] while the slab is on screen keeps it out of the
-            // accessibility tree entirely.
-            if (condensedTrigger) { condensedTrigger.hidden = !condensed; }
-        };
-        // An observer's root margin is immutable. Rebind only when the
-        // sticky inset changes, including orientation and route wrapping.
-        syncBoardObserver = function () {
-            var offset = memberBar && getComputedStyle(memberBar).position === 'sticky'
-                ? getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim() : '';
-            if (offset === boardOffset) { return; }
-            boardOffset = offset;
-            if (boardObserver) { boardObserver.disconnect(); }
-            if (!offset) { showCondensedBoard(false); return; }
-            var inset = parseFloat(offset);
-            boardObserver = new window.IntersectionObserver(function (_entries, observer) {
-                if (observer === boardObserver && boardOffset) {
-                    // A long breadcrumb can put the slab entirely below the
-                    // viewport. Hand off only after it passes above the bar.
-                    showCondensedBoard(boardSlab.getBoundingClientRect().bottom < inset);
-                }
-            }, { rootMargin: '-' + offset + ' 0px 0px 0px' });
-            boardObserver.observe(boardSlab);
-            // A jump can skip the entire slab without changing whether it
-            // intersects. Its sticky wrapper enters/leaves the viewport then.
-            if (boardSticky) { boardObserver.observe(boardSticky); }
-        };
-        syncBoardObserver();
-    }
 
     // Following a board is a full round-trip; acknowledge the click while it runs.
     var followBoard = document.querySelector('[data-follow-board]');
@@ -3650,6 +3554,9 @@
                     // it then changes the release target and loses the click.
                     if (dmDockPointers.size) { return; }
                     dmDockRevealPending = false;
+                    // The reader can scroll back to the header between fonts
+                    // settling and this frame. Only explicit focus should follow.
+                    if (window.scrollY !== dmOpenedAt && !dmDock.contains(document.activeElement)) { return; }
                     var box = dmDock.getBoundingClientRect();
                     if (box.bottom > window.innerHeight || box.top < 0) { dmDock.scrollIntoView({ block: 'nearest' }); }
                 });
@@ -3788,17 +3695,21 @@
                 var chip = chipTemplate.content.firstElementChild.cloneNode(true);
                 chip.querySelector('[data-chip-name]').textContent = person.name;
                 var mono = chip.querySelector('.monogram');
-                if (mono) { mono.textContent = person.name.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase(); }
+                if (mono) {
+                    var picture = memberPicture(person.name, person.suggestion);
+                    picture.classList.add('dm-chip-mono');
+                    mono.replaceWith(picture);
+                }
                 var remove = chip.querySelector('button'); remove.setAttribute('aria-label', 'Remove ' + person.name);
                 remove.addEventListener('click', function () { selected.splice(index, 1); renderChips(); sync(); input.focus(); });
                 chips.appendChild(chip);
             });
         }
-        function add(username, name) {
+        function add(username, name, suggestion) {
             username = username.trim().replace(/^@/, '');
             if (!username) { return; }
             if (selected.some(function (p) { return p.username.toLowerCase() === username.toLowerCase(); })) { return; }
-            selected.push({ username: username, name: name || username });
+            selected.push({ username: username, name: name || username, suggestion: suggestion });
         }
         function restoreCanonical() {
             var value = canonical.value;
@@ -3811,7 +3722,7 @@
         restoreCanonical();
         function choose(index) {
             var item = matches[index]; if (!item) { return; }
-            add(item.token, item.meta || item.label.replace(/^@/, ''));
+            add(item.token, item.meta || item.label.replace(/^@/, ''), item);
             input.value = ''; dismiss(); renderChips(); sync(); input.focus();
         }
         function highlight(index) {
@@ -3836,12 +3747,11 @@
                         list.replaceChildren();
                         matches.forEach(function (item, index) {
                             var row = document.createElement('li'); row.className = 'dm-suggest-row'; row.id = list.id + '-' + index; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false');
-                            var mono = document.createElement('span'); mono.className = 'monogram'; mono.setAttribute('aria-hidden', 'true'); mono.textContent = (item.meta || item.label.slice(1)).slice(0, 2).toUpperCase();
                             var identity = document.createElement('span'); identity.className = 'dm-suggest-id';
                             var name = document.createElement('span'); name.className = 'dm-suggest-name'; name.textContent = item.meta || item.label;
                             var handle = document.createElement('span'); handle.className = 'dm-suggest-sub'; handle.textContent = item.label;
                             identity.append(name, handle);
-                            if (picker.dataset.dmAvatars !== '0') { row.appendChild(mono); }
+                            if (picker.dataset.dmAvatars !== '0') { row.appendChild(memberPicture(item.meta || item.label.slice(1), item)); }
                             row.appendChild(identity);
                             // Keep To focused through mousedown, including a
                             // tap's compatibility events. Cancelling pointerdown
@@ -3913,9 +3823,8 @@
     if (railToggle && dmShell && dmRail) {
         var RAIL_KEY = 'rb-dm-rail-collapsed';
         var railIsOpen = function () { return dmShell.classList.contains('rail-open') || location.hash === '#dm-rail'; };
-        // Ask the stylesheet rather than copy its breakpoints: an open rail is
-        // an overlay wherever it is position: fixed (below 1400px, and to 1699px
-        // beside the open board rail). The probe adds and removes the class in
+        // The stylesheet knows when the available text measure requires a
+        // fixed overlay. The probe adds and removes the class in
         // one task, so nothing paints and a hidden rail starts no transition.
         var railIsOverlay = function () {
             var probe = !dmShell.classList.contains('rail-open');
@@ -3971,15 +3880,12 @@
         // opening beside it) would cover the conversation, and on a phone the
         // back control, so it closes; the saved column choice stays as it was.
         if (window.ResizeObserver) {
-            // The rail's breakpoints are viewport widths, and the shell is
-            // capped, so its own width can stay put across them; the board rail
-            // opening beside it changes the shell's width but not the window's.
-            // Both are watched, and only a change in either width re-probes
-            // (a phone's URL bar only changes the height). The first report is
-            // the layout the page loaded with.
+            // Text can grow inside a capped shell without either width changing.
+            // Observe the title too, but ignore height-only window changes.
             var railWidths = null;
             var railWatch = new ResizeObserver(function () {
-                var widths = window.innerWidth + ':' + dmShell.clientWidth, first = railWidths === null;
+                var widths = window.innerWidth + ':' + dmShell.clientWidth + ':' + getComputedStyle(document.documentElement).fontSize;
+                var first = railWidths === null;
                 if (widths === railWidths) { return; }
                 railWidths = widths;
                 if (first) { return; }
@@ -3991,6 +3897,8 @@
             });
             railWatch.observe(document.documentElement);
             railWatch.observe(dmShell);
+            var dmHeading = dmShell.querySelector('.dm-thread-title');
+            if (dmHeading) { railWatch.observe(dmHeading); }
         }
         // With JS the anchor is a disclosure button: aria-expanded carries the
         // state (the .is-active fill shows it), and Space works as on a <button>.
@@ -4119,16 +4027,20 @@
             else { dmDialogEl.removeAttribute('aria-modal'); }
         };
         markComposeModal();
+        var dmComposeOpener = null;
         var closeCompose = function (event) {
             if (event) { event.preventDefault(); }
             if (dmCompose.hidden) { return; }
             dmCompose.hidden = true;
             markComposeModal();
-            // Validation may have loaded a new document, or the viewport may
-            // have crossed the drawer breakpoint while the dialog was open.
-            var trigger = Array.from(document.querySelectorAll('[data-create-trigger]')).find(function (el) {
-                return el.getClientRects().length > 0;
-            });
+            // Focus goes back to the link that opened the window, or to the New
+            // button that is in view: the link in its menu is away with the menu,
+            // validation may have loaded a new document, and the viewport may
+            // have crossed the drawer breakpoint.
+            var shown = function (el) { return el && el.getClientRects().length > 0; };
+            var trigger = shown(dmComposeOpener) ? dmComposeOpener
+                : Array.from(document.querySelectorAll('[data-create-trigger]')).find(shown);
+            dmComposeOpener = null;
             if (trigger) { trigger.focus(); }
         };
         document.addEventListener('click', function (event) {
@@ -4139,6 +4051,7 @@
             if (window.matchMedia('(max-width: 860px)').matches) { return; }
             event.preventDefault();
             closeInboxMenus(false);
+            dmComposeOpener = link.closest('[data-create-menu]') ? null : link;
             dmCompose.hidden = false;
             markComposeModal();
             var toField = dmCompose.querySelector('.dm-to-input') || dmCompose.querySelector('input[name="to"]');
@@ -4304,44 +4217,5 @@
             if (e.target && e.target.matches && e.target.matches('input[name="capabilities[]"]')) { update(); }
         });
         update();
-    });
-})();
-
-// Profile tabs scroll as a strip on a narrow window. A focused tab at the
-// end can sit half off the edge; pull it fully into the strip.
-(function () {
-    'use strict';
-    var strips = document.querySelectorAll('.profile-tabs');
-    for (var i = 0; i < strips.length; i++) {
-        strips[i].addEventListener('focusin', function (event) {
-            var tab = event.target;
-            if (!tab || !tab.classList || !tab.classList.contains('profile-tab')) { return; }
-            var scroller = tab.parentElement;
-            if (!scroller) { return; }
-            var pad = 12;
-            var tabRect = tab.getBoundingClientRect();
-            var scrollerRect = scroller.getBoundingClientRect();
-            if (tabRect.left < scrollerRect.left + pad) {
-                scroller.scrollLeft -= (scrollerRect.left + pad) - tabRect.left;
-            } else if (tabRect.right > scrollerRect.right - pad) {
-                scroller.scrollLeft += tabRect.right - (scrollerRect.right - pad);
-            }
-        });
-    }
-})();
-
-// Profile activity disclosures enhance the server's linked, filtered list.
-(function () {
-    document.querySelectorAll('[data-activity-toggle]').forEach(function (button) {
-        var detail = document.getElementById(button.getAttribute('aria-controls'));
-        if (!detail) { return; }
-        button.addEventListener('click', function () {
-            var expanded = button.getAttribute('aria-expanded') !== 'true';
-            detail.hidden = !expanded;
-            button.setAttribute('aria-expanded', String(expanded));
-            button.setAttribute('aria-label', (expanded ? 'Hide' : 'Show') + ' details: ' + button.getAttribute('data-activity-title'));
-            button.querySelector('path').setAttribute('d', expanded ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6');
-        });
-        button.hidden = false;
     });
 })();
