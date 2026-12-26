@@ -534,6 +534,7 @@ function theming(script: 'theming-remediation-fixture.php' | 'branding-identity-
 const CONTRAST: [string, string, 'text' | 'mark', number][] = [
   ['board hint', '.compose-board-helper', 'text', 4.5],
   ['quick-pick', '.composer-tag-quickpick[aria-pressed="false"]', 'text', 4.5],
+  ['hovered quick-pick', '.composer-tag-quickpick[aria-pressed="false"]:hover', 'text', 4.5],
   ['pressed quick-pick', '.composer-tag-quickpick[aria-pressed="true"]', 'text', 4.5],
   ['Primary dot', '.composer-tag-quickpick .primary-tag-dot', 'mark', 3],
   ['chip', '.composer-tag-chips .chip', 'text', 4.5],
@@ -699,6 +700,11 @@ async function measureAppearance(browser: Browser, baseURL: string | undefined, 
     await dark(page);
     const form = page.locator('#compose-topic-form');
     await openTopicDetails(form);
+    await settled(page);
+    results.push(...await contrast(page));
+    // A dark package may keep the light tag palette. The hover layer changes
+    // the surface behind both the label and dot before anything is selected.
+    await form.locator('.composer-tag-quickpick[aria-pressed="false"]').first().hover();
     await settled(page);
     results.push(...await contrast(page));
     for (const tag of data.primary) await form.locator('.composer-tag-quickpicks').getByRole('button', { name: tag.name, exact: true }).click();

@@ -198,6 +198,11 @@ test.describe('the header', () => {
       const edge = await page.locator('.forum-bar').evaluate((bar) => bar.getBoundingClientRect().right);
       expect(edge - at.you!.right, `${width}px`).toBeCloseTo(10, 0);
       expect(at.name!.right, `${width}px`).toBeLessThanOrEqual(at.discussions!.left);
+      if (width >= 1024) {
+        const label = page.locator('.forum-bar-search-label');
+        await expect(label).toBeVisible();
+        expect(await label.evaluate(el => el.scrollWidth - el.clientWidth), `${width}px: Search still fits`).toBeLessThanOrEqual(0);
+      }
       // Search has a wider margin once the sections have their full spacing.
       expect(at.search!.left - at.messages!.right, `${width}px: the last count is clear of the search`).toBeGreaterThanOrEqual(width === 1280 ? 12 : 0);
     }
@@ -210,15 +215,19 @@ test.describe('the header', () => {
     const fullName = (await name.innerText()).trim();
     await expect(page.locator('.forum-bar-lockup')).toHaveAttribute('title', fullName);
     await expect(page.locator(CONTROLS.name)).toHaveAccessibleName(fullName);
-    await name.evaluate((el) => { el.textContent = 'North Ridge Walkers'; });
-    for (const width of [861, 1024, 1050, 1066, 1100, 1280]) {
+    await count(page, '99+');
+    // Check both sides of the changes to the marks, field and section spacing.
+    for (const width of [861, 888, 889, 953, 954, 1017, 1018, 1024, 1050, 1066, 1068, 1083, 1093, 1094, 1100, 1145, 1146, 1177, 1178, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const visible = await name.evaluate((el) => {
+      const clipped = await name.evaluate(el => {
         const words = document.createRange();
-        words.selectNodeContents(el);
-        return words.getBoundingClientRect().width <= el.getBoundingClientRect().width;
+        return ['North Ridge Walkers', 'WordPress AI Forums'].filter(community => {
+          el.textContent = community;
+          words.selectNodeContents(el);
+          return words.getBoundingClientRect().width > el.getBoundingClientRect().width;
+        });
       });
-      expect(visible, `${width}px: no ellipsis`).toBe(true);
+      expect(clipped, `${width}px: no ellipsis`).toEqual([]);
     }
     // With a drawer, its menu button and the active section cost a few more pixels.
     for (const route of ['/messages', '/settings/account']) {
@@ -237,7 +246,7 @@ test.describe('the header', () => {
     await count(page, '99+');
     const name = page.locator('.forum-bar-wordmark');
     await name.evaluate(el => { el.textContent = 'North Ridge Walkers'; });
-    for (const [width, size] of [[861, 18], [940, 20], [1024, 24], [1193, 28], [1280, 32], [1330, 32], [1440, 32], [861, 16]]) {
+    for (const [width, size] of [[861, 18], [940, 20], [1024, 24], [1193, 28], [1280, 28], [1280, 32], [1330, 32], [1440, 32], [1920, 32], [861, 16]]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
       await expect.poll(() => name.evaluate(el => el.scrollWidth - el.clientWidth), `${width}px at ${size}px`).toBeLessThanOrEqual(0);

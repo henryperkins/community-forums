@@ -1199,6 +1199,25 @@ test.describe('New topic', () => {
     return release;
   }
 
+  test('the title accepts typing on the first frame of the arranged form', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/compose?board=general', { waitUntil: 'commit' });
+    // A locator click waits through a hidden frame, masking WebKit's delayed reveal.
+    const point = await page.waitForFunction(() => {
+      const title = document.querySelector<HTMLElement>('#compose-topic-form[data-writing-layout] .compose-title-input');
+      if (!title) return null;
+      const box = title.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return { x, y, reachable: document.elementFromPoint(x, y) === title };
+    });
+    const { x, y, reachable } = (await point.jsonValue())!;
+    expect(reachable).toBe(true);
+    await page.mouse.click(x, y);
+    await page.keyboard.type('Early title');
+    await ready(page, TOPIC);
+    await expect(page.locator('.compose-title-input')).toHaveValue('Early title');
+  });
+
   test('the native title becomes usable even if the reveal animation stalls during editor loading', async ({ page }) => {
     const release = await holdComposerScript(page);
     const title = page.locator('.compose-title-input');

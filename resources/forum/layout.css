@@ -163,7 +163,7 @@
     .forum-bar > .forum-bar-surfaces { order: -1; }
     .forum-bar-railtoggle { inline-size: 40px; block-size: 40px; border-radius: var(--radius-md); background: none; color: var(--text-body); }
     .forum-bar-railtoggle.is-on:not(:hover) { background: none; color: var(--text-body); }
-    .forum-bar { --bar-icon: max(20px, var(--icon-emphasis)); }
+    .forum-bar { --bar-icon: max(20px, var(--icon-emphasis)); --bar-count: 2.25rem; }
     .forum-bar-railtoggle > .icon { inline-size: var(--bar-icon); block-size: var(--bar-icon); }
     .forum-bar > .nav-toggle > .icon { inline-size: max(22px, var(--bar-icon)); block-size: max(22px, var(--bar-icon)); }
 
@@ -176,7 +176,7 @@
 
     /* With room to spare every section keeps as much as one with a count, so the
        labels stand evenly. */
-    .forum-bar-surfaces { --section-count: 2rem; align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
+    .forum-bar-surfaces { --section-count: var(--bar-count); align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
     .forum-bar-surfaces .forum-bar-surface { grid-auto-columns: 0; font-weight: var(--weight-medium); }
     .forum-bar-surfaces .forum-bar-surface.is-active { font-weight: var(--weight-bold); }
     .forum-bar-surfaces .forum-bar-surface:not(.is-active):hover { color: var(--accent); text-decoration: underline; text-underline-offset: .3em; }
@@ -185,14 +185,14 @@
         background: var(--brand-subtle); color: var(--on-brand-subtle); line-height: 1.25rem; font-variant-numeric: tabular-nums; text-align: center;
     }
     @container forum-bar (width >= 62rem) { .forum-bar-surfaces { margin-inline-end: 12px; } }
-    @container forum-bar (width >= 65rem) {
+    @container forum-bar (width >= 72rem) {
         .forum-bar-surfaces .forum-bar-surface { padding-inline-end: calc(4px + var(--section-count)); }
     }
-    @container forum-bar (width < 65rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
+    @container forum-bar (width < 72rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
 
     /* Grow from a label to a full field. Shrinking a wide field alongside
        the name clipped the last letter even with a fraction of a pixel lost. */
-    .forum-bar-searchwrap { container: forum-search / inline-size; flex: 1 0 6rem; min-inline-size: 6rem; max-inline-size: 13.75rem; margin-inline: auto 12px; }
+    .forum-bar-searchwrap { container: forum-search / inline-size; flex: 1 0 6.75rem; min-inline-size: 6.75rem; max-inline-size: 13.75rem; margin-inline: auto 12px; }
     .forum-bar-search { block-size: auto; min-block-size: 36px; padding: 0 10px; border-color: var(--border-hair); background: var(--surface-sunken); color: var(--text-muted); }
     .forum-bar-search:hover { border-color: var(--border-strong); }
     .forum-bar-search > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
@@ -219,10 +219,10 @@
     .forum-bar .create-trigger:hover, .forum-bar .create-menu[open] > .create-trigger { --new-wash: var(--brand-subtle); }
     .forum-bar .create-trigger > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
     .forum-bar .create-trigger > .icon:last-child:not(:first-child) { inline-size: calc(var(--icon-ui) - 2px); block-size: calc(var(--icon-ui) - 2px); }
-    /* A poll can change this from nothing to 99+. Reserve the same 2rem as
-       Inbox and Messages, plus the 20px bell and its gap. */
+    /* A poll can change this from nothing to 99+. Reserve the same space as
+       Inbox and Messages, plus the bell and its gap. */
     .forum-bar [data-bell] {
-        inline-size: calc(var(--bar-icon) + 4px + 2rem); block-size: max(40px, 1.125rem + 12px);
+        inline-size: calc(var(--bar-icon) + 4px + var(--bar-count)); block-size: max(40px, 1.125rem + 12px);
         gap: 4px; padding: 0; color: var(--text-body);
     }
     .forum-bar [data-bell] > .icon { inline-size: var(--bar-icon); block-size: var(--bar-icon); }
@@ -244,14 +244,17 @@
         .forum-bar .create-trigger { gap: 4px; padding-inline: 8px; }
     }
 
-    /* With larger type, trade the fallback mark and redundant plus for a
+    /* At laptop widths or with larger type, trade the fallback mark and plus for a
        readable name. Allow for both the scaling labels and the fixed targets.
        Keep uploaded marks and the New menu's disclosure arrow. */
-    @container forum-bar (width < min(51rem, 32rem + 380px)) {
+    @container forum-bar (width < min(67rem, 38rem + 460px)) {
         .forum-bar:not([data-bar-stacked]) .forum-bar-mark:has(+ .forum-bar-wordmark),
         .forum-bar:not([data-bar-stacked]) .create-trigger > .icon-plus { display: none; }
-        .forum-bar:not([data-bar-stacked]) .forum-bar-surfaces { --section-pad: clamp(6px, .325rem, 9px); margin-inline-start: .375rem; }
-        .has-js .forum-bar-lockup { min-inline-size: 9.625rem; }
+        .forum-bar:not([data-bar-stacked]) .forum-bar-surfaces { --section-pad: clamp(5px, .25rem, 6px); margin-inline-start: 6px; }
+        .has-js .forum-bar-lockup { min-inline-size: 11.875rem; }
+    }
+    @container forum-bar (width < 58rem) {
+        .forum-bar:not([data-bar-stacked]) .forum-bar-surface { font-size: .875rem; }
     }
 
     /* Where even that is not enough, as at twice the text size, app.js marks the
@@ -704,6 +707,9 @@
     [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
     /* A form that was turned down is there at once, with the field to correct. */
     .compose-topic-form[data-awaits-composer]:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
+    /* WebKit can keep the backwards fill inside a size container even after
+       the form is arranged. The timeout is only for a still-pending form. */
+    .compose-topic-form[data-writing-layout] { animation: none; }
 }
 
 /* ── Tools ──────────────────────────────────────────────────────────────────
@@ -1984,7 +1990,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .post-main > .reactions > .reaction::before { border-radius: inherit; }
     .post-main > .reactions .reaction-mark .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
     .post-main > .reactions > .reaction-on .reaction-n { color: var(--on-brand-subtle); font-weight: var(--weight-bold); }
-    .post-main > .reactions > .reaction:not(.reaction-on)::before { border-color: var(--border-hair); background: var(--surface-soft); }
+    .post-main > .reactions > .reaction:not(.reaction-on)::before { background: var(--surface-soft); }
     .post-main > .reactions > button.reaction:is(:hover, :focus-visible)::before { border-color: var(--accent); background: var(--brand-subtle); }
     .post-menu > summary.post-toolbar-button { color: var(--text-body); }
     .post-time-link { grid-area: var(--head-row) / 4; align-self: start; min-block-size: 1.5rem; white-space: nowrap; }
@@ -2492,9 +2498,11 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
         .compose-topic-form[data-writing-layout="page"] .composer-box .composer-input-wrap { min-block-size: 7rem; }
         @supports selector(::details-content) {
             .compose-topic-form[data-writing-layout="page"]:not([data-edit-post-id]) .writing-context-line { align-items: center; }
-            .writing-form[data-writing-layout="page"] .compose-details-section[open]:has(.compose-board-field),
-            .writing-form[data-writing-layout="page"] .compose-details-section[open]:has(.compose-board-field)::details-content,
-            .writing-form[data-writing-layout="page"] .compose-details-body:has(.compose-board-field) { display: contents; }
+            /* Only a selectable destination shares its line with the identity.
+               Use the form's board mode without tracking descendant changes on every edit. */
+            .compose-topic-form[data-writing-layout="page"]:not([data-compose-fixed-board]) .compose-details-section[open],
+            .compose-topic-form[data-writing-layout="page"]:not([data-compose-fixed-board]) .compose-details-section[open]::details-content,
+            .compose-topic-form[data-writing-layout="page"]:not([data-compose-fixed-board]) .compose-details-body { display: contents; }
             .writing-form[data-writing-layout="page"] .compose-details-body > .compose-board-field { flex: 1 1 10rem; max-inline-size: 100%; }
             .writing-form[data-writing-layout="page"] .compose-board-field .compose-board-label { margin-inline-start: 0; }
             .writing-form[data-writing-layout="page"] .compose-board-field ~ .compose-board-helper { order: 1; flex: 1 1 100%; padding-inline-start: var(--writing-label); }
@@ -2523,7 +2531,13 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     :is(.discussion-chip, .search-form .chip-row .chip, .composer-tag-chips .chip) > .icon { inline-size: .95em; block-size: .95em; }
     .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip)::before { border-radius: var(--radius-md); }
     .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="false"]::before { border-color: var(--field-rule); }
-    .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="false"] .primary-tag-dot { background: var(--tag-border); inline-size: .75rem; block-size: .75rem; }
+    /* Package themes can put a light palette on a dark writer. Bring the tone
+       towards the text colour paired with that surface. */
+    .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="false"] .primary-tag-dot {
+        background: color-mix(in srgb, var(--tag-border) 80%, currentColor);
+        inline-size: .75rem; block-size: .75rem;
+    }
+    .writing-form[data-writing-layout="page"] .composer-tag-quickpick:enabled:hover { color: var(--tag-ink); }
     .writing-form[data-writing-layout="page"] .composer-tag-quickpick:enabled:hover::before { border-color: var(--tag-border); background: var(--tag-fill); }
     /* A pressed tag says so itself. */
     .writing-form[data-writing-layout="page"] .composer-tag-chips .chip[data-repeats-pick], .writing-form[data-writing-layout="page"] .composer-tags-controls > [data-tag-checkboxes][hidden] { display: none; }
