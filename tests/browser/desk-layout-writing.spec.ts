@@ -654,6 +654,90 @@ test.describe('New topic', () => {
     return release;
   }
 
+  async function holdAccountDraft(page: Page) {
+    let answer!: () => void;
+    const waiting = new Promise<void>(resolve => { answer = resolve; });
+    await page.route('**/api/drafts/~2Fthreads', async route => {
+      if (route.request().method() === 'GET') { await waiting; }
+      await route.continue();
+    });
+    return answer;
+  }
+
+  test('a device draft saved in another tab while the account check runs survives a sidebar click', async ({ page, context }) => {
+    const answer = await holdAccountDraft(page);
+    const other = await context.newPage();
+    const sidebar = page.locator('[data-compose-board-picker="general"]');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    let general: string;
+    try {
+      const lookup = page.waitForRequest(r => r.url().endsWith('/api/drafts/~2Fthreads') && r.method() === 'GET');
+      await page.goto('/compose?board=feedback');
+      await ready(page, TOPIC);
+      await lookup;
+      await other.route('**/api/drafts/~2Fthreads', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+      general = await beginTopic(other, 'Saved on this device', 'general');
+      await expectTopicCopies(page, general, 'Which socks?', 'Wool, always.', false);
+      await other.close();
+      await sidebar.click({ force: true });
+      await expectTopicCopies(page, general, 'Which socks?', 'Wool, always.', false);
+      await expect(ask).toContainText('#General');
+      await expect(sidebar).toBeDisabled();
+    } finally {
+      answer();
+      if (!other.isClosed()) { await other.close(); }
+    }
+    await expect(ask.getByRole('button', { name: 'Discard previous draft and start here' })).toBeEnabled();
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+    await expectTopicCopies(page, general, 'Which socks?', 'Wool, always.', false);
+  });
+
+  test('a second tab that acknowledges the same device write leaves the writer free to edit', async ({ page, context }) => {
+    const answer = await holdAccountDraft(page);
+    const other = await context.newPage();
+    const title = page.locator('.compose-title-input');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const device = () => page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:perry:/threads') || 'null'));
+    try {
+      await page.goto('/compose?board=feedback');
+      await ready(page, TOPIC);
+      await title.fill('One draft in two tabs');
+      await page.locator('[data-compose-board-picker="general"]').click();
+      const before = await device();
+      expect(before.device_write).toBeTruthy();
+      expect(before.account_base).toBeUndefined();
+      await other.goto('/compose?board=general');
+      await ready(other, TOPIC);
+      await expect(other.locator('#compose-topic-form [data-writing-status]')).toContainText('Saved to your account');
+      await expect.poll(device).toMatchObject({ device_write: before.device_write, account_base: expect.any(String) });
+      await expect(ask).toBeHidden();
+      await title.fill('Keep editing this topic');
+      await expect.poll(device).toMatchObject({ fields: { title: 'Keep editing this topic' } });
+    } finally { answer(); await other.close(); }
+    const conflict = page.locator('.composer-draft-sync.is-conflict');
+    await expect(conflict).toContainText('One draft in two tabs');
+    await expect(conflict).toContainText('Keep editing this topic');
+    await expect(ask).toBeHidden();
+  });
+
+  test('choosing the saved board before the account check finishes keeps both topics', async ({ page }) => {
+    const answer = await holdAccountDraft(page);
+    try {
+      await page.goto('/compose?board=feedback');
+      await ready(page, TOPIC);
+      await saveAccountTopic(page, 'general');
+      await page.locator('.compose-title-input').fill('Feedback plans');
+      await editor(page, TOPIC).click();
+      await page.keyboard.insertText('New words in the editor.');
+      await page.locator('[data-compose-board-picker="general"]').click();
+    } finally { answer(); }
+    const conflict = page.locator('.composer-draft-sync.is-conflict');
+    await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText('New words in the editor.');
+    await expect(conflict.getByRole('region', { name: 'On the server' })).toContainText('Wool, always.');
+    const remote = await page.request.get('/api/drafts/~2Fthreads');
+    expect((await remote.json()).draft).toMatchObject({ title: 'Which socks?', body: 'Wool, always.' });
+  });
+
   async function typeBeforeScript(page: Page, text: string, saveInAccount = false) {
     const release = await holdComposerScript(page);
     try {
@@ -667,29 +751,69 @@ test.describe('New topic', () => {
     await ready(page, TOPIC);
   }
 
-  test('a draft saved in another tab during rich editor import stays separate from the title being typed', async ({ page }) => {
+  for (const switchBoard of [false, true]) {
+    test('a draft saved in another tab during rich editor import stays separate from the title being typed'
+      + (switchBoard ? ' even after choosing its board' : ''), async ({ page }) => {
+      const script = /\/wysiwyg-composer[-.\w]*\.js/;
+      const release = await holdComposerScript(page, script);
+      const other = await page.context().newPage();
+      const title = page.locator('.compose-title-input');
+      let feedback: string;
+      try {
+        const started = page.waitForRequest(script);
+        await page.goto('/compose?board=general', { waitUntil: 'commit' });
+        await started;
+        await title.click();
+        await title.fill('General plans');
+        feedback = await beginTopic(other, 'Saved to your account', 'feedback', 'Feedback plans', 'Notes for Feedback.');
+        if (switchBoard) { await page.locator('[data-compose-board-picker="feedback"]').click(); }
+      } finally { release(); await other.close(); }
+      await ready(page, TOPIC);
+      const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+      await expect(ask).toContainText('#Feedback');
+      await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
+      await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
+      await expect(title).toHaveValue('General plans');
+      await expect(editor(page, TOPIC)).toHaveText('');
+      await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText(switchBoard ? 'Feedback' : 'General');
+      await expectTopicCopies(page, feedback, 'Feedback plans', 'Notes for Feedback.');
+    });
+  }
+
+  test('the sidebar cannot switch boards under the draft recovery prompt', async ({ page }) => {
+    const general = await beginTopic(page, 'Saved to your account', 'general', 'General plans', 'Keep this paragraph.');
     const script = /\/wysiwyg-composer[-.\w]*\.js/;
-    const release = await holdComposerScript(page, script);
-    const other = await page.context().newPage();
+    const releaseEditor = await holdComposerScript(page, script);
+    const releaseAccount = await holdAccountDraft(page);
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const sidebar = page.locator('[data-compose-board-picker="general"]');
     const title = page.locator('.compose-title-input');
-    let feedback: string;
     try {
       const started = page.waitForRequest(script);
       await page.goto('/compose?board=general', { waitUntil: 'commit' });
       await started;
-      await title.click();
-      await title.fill('General plans');
-      feedback = await beginTopic(other, 'Saved to your account', 'feedback', 'Feedback plans', 'Notes for Feedback.');
-    } finally { release(); await other.close(); }
-    await ready(page, TOPIC);
-    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
-    await expect(ask).toContainText('#Feedback');
-    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
+      await page.locator('[data-compose-board-picker="feedback"]').click();
+      await title.fill('Feedback plans');
+      releaseEditor();
+      await expect(ask).toContainText('General plans');
+      await expect(ask.getByRole('button', { name: 'Discard previous draft and start here' })).toBeDisabled();
+      // Send a real pointer click even when the control is disabled.
+      await sidebar.click({ force: true });
+      await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+    } finally {
+      releaseEditor();
+      releaseAccount();
+    }
     await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
-    await expect(title).toHaveValue('General plans');
-    await expect(editor(page, TOPIC)).toHaveText('');
-    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
-    await expectTopicCopies(page, feedback, 'Feedback plans', 'Notes for Feedback.');
+    await expect(sidebar).toBeDisabled();
+    await expect(title).toHaveValue('Feedback plans');
+    await expectTopicCopies(page, general, 'General plans', 'Keep this paragraph.');
+    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+    await expect(page.locator('#compose-topic-form [data-writing-status]')).toContainText('Saved to your account');
+    await sidebar.click();
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('A new paragraph.');
+    await expectTopicCopies(page, general, 'Feedback plans', 'A new paragraph.');
   });
 
   async function expectResumedTopic(page: Page, board: string) {

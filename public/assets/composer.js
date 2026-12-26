@@ -1561,6 +1561,7 @@
         if (!written) { return; }
         form._rbLastDeviceWrite = written;
         form._rbClearedDoneBeforeWrite = doneBefore;
+        return written;
     }
     function localConfirms(key, snapshot) {
         var records = storedDraft(key);
@@ -1706,7 +1707,7 @@
         afterBox.appendChild(panel);
         return panel;
     }
-    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, updateDiscard, collision) {
+    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, updateDiscard, reviewDevice) {
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
         var who = draftUser(), userId = document.body.dataset.userId;
@@ -1717,7 +1718,7 @@
         var discardKey = draftDiscardKey(localKey);
         var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
         var initial = form._rbInitialDraft || draftSnapshot(form, adapter.getMarkdown());
-        var conflictServer = null, hiddenDestination = null;
+        var conflictServer = null, hiddenDestination = null, collision = null;
         var acceptedServer = null;
         function acceptServer(server) {
             acceptedServer = server;
@@ -2073,11 +2074,29 @@
             var records = storedDraft(localKey), onDevice = decodeLocalDraft(records);
             if (!onDevice || !form._rbLastDeviceWrite || sameLocalRecords(records,form._rbLastDeviceWrite)) {
                 if (!onDevice || sameDraftState(onDevice,local) || (localAtOpen && sameDraftState(onDevice,localAtOpen,true))) {
-                    writeFormDraft(form,localKey,local,source,records,false);
+                    var written = writeFormDraft(form,localKey,local,source,records,false);
+                    if (collision && !onDevice && !editedSinceOpen) { collision.hydrated(records, written); }
                 }
             }
             if (!sameDraftState(local, remote) && (editedSinceOpen || sharedBase && localAtOpen && !sameFormState(localAtOpen, remote))) { queued = true; }
             showStatus('');
+        }
+        function completedSubmission(server) {
+            var pending = pendingDraftSubmits();
+            return pending.some(function (item) {
+                if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
+                    || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
+                var sourceMatches = item.draft_source === serverDraftSource(server);
+                var keyMatches = server.metadata && item.submission === server.metadata.submission;
+                if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
+                // A successor's receipt says nothing about an earlier draft.
+                // Equal words and a reused key alone cannot identify a row.
+                if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
+                    || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
+                var write = item.pending_write;
+                return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
+                    && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
+            });
         }
         function loadAccount() {
             if (loading || writing || !alive) { return; }
@@ -2092,9 +2111,20 @@
                     throw new Error('Draft lookup returned a different context.');
                 }
                 var server = j.draft;
+                collision = reviewDevice();
                 baseKnown = true;
                 revision = server ? Number(server.revision) : 0;
                 draftId = server ? String(server.id) : 0;
+                // A discard or post can precede the first save acknowledgement.
+                // Match the authenticated row before asking about its board.
+                var discarded = server && recoveringDiscard(server);
+                if (discarded || server && !heldDraft && completedSubmission(server)) {
+                    if (collision) { collision.check(null); }
+                    acceptServer(server); discardSource = serverDraftSource(server);
+                    discardRequested = true;
+                    if (!discarded) { queued = draftHasContent(current()); }
+                    return;
+                }
                 if (collision && collision.check(server)) { return; }
                 if (!server) {
                     acceptServer(null);
@@ -2115,30 +2145,11 @@
                     }
                     showStatus(''); return;
                 }
-                if (recoveringDiscard(server)) { acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; return; }
                 if (heldDraft) {
                     if ((localAtOpen && localAtOpen.account_base === serverDraftSource(server) || nativeSource === serverDraftSource(server))
                         && sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
                     else { renderConflict(server); }
                     return;
-                }
-                var pending = pendingDraftSubmits();
-                if (pending.some(function (item) {
-                    if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
-                        || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
-                    var sourceMatches = item.draft_source === serverDraftSource(server);
-                    var keyMatches = server.metadata && item.submission === server.metadata.submission;
-                    if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
-                    // A successor's receipt says nothing about an earlier draft.
-                    // Equal words and a reused key alone cannot identify a row.
-                    if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
-                        || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
-                    var write = item.pending_write;
-                    return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
-                        && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
-                })) {
-                    // Delete the exact late write before any later edits are saved.
-                    acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; queued = draftHasContent(current()); return;
                 }
                 return reconcile(server);
             }).catch(function () {
@@ -2324,9 +2335,15 @@
     // form's place: the board's own form asks about it (fixedDraftGate). A topic
     // that was saved without a board, or for one no longer writable, still
     // opens and asks for a board: the board's own form could only discard it.
+    function unchangedNamedBoard(form) {
+        // Choosing a board while drafts load sets the new topic's destination.
+        // It does not authorize merging a draft from either board.
+        var selected = form.elements.board_id.selectedOptions[0];
+        return selected && selected.defaultSelected ? selected.value : null;
+    }
     function draftForOtherBoard(form, state) {
-        var board = form.dataset.composeNamedBoard, id = board && draftHasContent(state) && state.fields.board_id;
-        return id && id !== board && /^[1-9]\d{0,18}$/.test(id) ? id : '';
+        var id = form.dataset.composeNamedBoard && draftHasContent(state) && state.fields.board_id;
+        return id && id !== unchangedNamedBoard(form) && /^[1-9]\d{0,18}$/.test(id) ? id : '';
     }
     function unlistedDraftBoard(form, id) {
         return !Array.prototype.some.call(form.elements.board_id.options, function (option) {
@@ -2348,29 +2365,30 @@
             }
         } catch (e) {}
     }
+    function lockDraftForm(form, locked) {
+        form.inert = locked;
+        // The sidebar buttons belong to this form but sit outside its inert subtree.
+        Array.from(form.elements).forEach(function (control) {
+            if (control.hasAttribute('data-compose-board-picker')) { control.disabled = locked; }
+        });
+    }
     function askOnOwnForm(form) {
         var url = new URL(location.href);
-        form._rbLeaving = form.inert = true;
+        form._rbLeaving = true;
+        lockDraftForm(form, true);
         url.searchParams.set('board', form.closest('[data-compose]').getAttribute('data-compose-selected-board'));
         url.searchParams.set('origin', 'board');
         location.replace(url.href);
     }
-    // Discard draft reaches the account as its page is left, after the next page
-    // was made, so that page still asks about the draft. The answer was given:
-    // the form opens, and the account lookup finishes the discard.
-    function discardUnderWay(form, question) {
-        try {
-            var intent = JSON.parse(sessionStorage.getItem(draftDiscardKey(draftKeyFor(draftUser(), draftContext(form)))));
-            return intent.source === question.dataset.crossBoardDraftId + ':' + question.dataset.crossBoardDraftRevision;
-        } catch (e) { return false; }
-    }
     function fixedDraftGate(form, key, resolved, retryLookup) {
         // If the native writer was already used, ask about the device copy
         // here. Navigating to a separate fixed-board page would lose the edits.
-        var board = form.dataset.composeFixedBoard || form._rbReviewDeviceBoard;
+        var checkingNotice = form.dataset.composeNamedBoard && !form._rbReviewDeviceBoard && form.dataset.crossBoardBlocked === '1';
+        if (!form.dataset.composeFixedBoard && !form._rbReviewDeviceBoard && !checkingNotice) { return null; }
+        var board = form.dataset.composeFixedBoard || unchangedNamedBoard(form);
         var surface = form.closest('[data-compose]');
         var slot = surface && surface.querySelector('[data-compose-cross-board-slot]');
-        if (!board || !slot) { return null; }
+        if (!slot) { return null; }
         var native = surface.querySelector('[data-compose-cross-board-draft]');
         var fieldset = form.closest('[data-compose-draft-gate]');
         var labels = Object.create(null);
@@ -2390,7 +2408,7 @@
         }
         var server = null, accountKnown = !serverDraftsEnabled(), busy = false;
         var localRecords = null, local = null, undo = null, undoTimer = null, note = '';
-        function foreign(state) { return draftHasContent(state) && state.fields.board_id !== (form.dataset.composeNamedBoard || board); }
+        function foreign(state) { return draftHasContent(state) && state.fields.board_id !== board; }
         function blocked() { return !!(local || server || !accountKnown && native || busy); }
         function textNode(tag, value) { var node = document.createElement(tag); node.textContent = value; return node; }
         function action(label, handler) {
@@ -2406,7 +2424,7 @@
         function clearUndo() { clearTimeout(undoTimer); undoTimer = null; undo = null; }
         function draw() {
             var locked = blocked();
-            form.inert = locked;
+            lockDraftForm(form, locked);
             if (fieldset) { fieldset.disabled = locked; }
             if (native) { native.hidden = accountKnown || !!local; }
             if (locked) { form.dataset.crossBoardBlocked = '1'; } else { delete form.dataset.crossBoardBlocked; }
@@ -2518,9 +2536,25 @@
                 // Only keep an unresolved collision. Once accepted, a row is
                 // the autosave base even if the writer changes boards later.
                 server = row && foreign(serverDraftState(row)) ? row : null;
-                accountKnown = true; readLocal(); draw(); return blocked();
+                accountKnown = true; readLocal();
+                if (checkingNotice) {
+                    checkingNotice = false;
+                    if (local || server) { askOnOwnForm(form); return true; }
+                }
+                draw(); return blocked();
             },
-            edit:function () { if (undo || note) { clearUndo(); note = ''; draw(); } }
+            hydrated:function (before, written) {
+                // Discarding only a device copy can reveal an account draft for
+                // this board. Only our own successful restore can advance Undo.
+                if (undo && undo.local && !undo.server && written && sameLocalRecords(undo.after, before)) {
+                    undo.after = written;
+                }
+            },
+            edit:function () {
+                // A deliberate change after recovery can select a new board.
+                board = form.dataset.composeNamedBoard || board;
+                if (undo || note) { clearUndo(); note = ''; draw(); }
+            }
         };
     }
     function setDraftAssurance(form, state) {
@@ -2556,7 +2590,7 @@
         if (!namedRecords) { migrateAnonDrafts(who); }
         var key = draftKeyFor(who, context);
         var openingRecords = namedRecords || storedDraft(key), saved = decodeLocalDraft(openingRecords);
-        var collision = fixedDraftGate(form, key, function () {
+        function afterReview() {
             var records = storedDraft(key), available = decodeLocalDraft(records);
             if (available && available.fields.board_id === form.dataset.composeFixedBoard && !draftHasContent(currentState())) {
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, available);
@@ -2571,8 +2605,24 @@
             }
             if (serverDrafts) { serverDrafts.resetAfterCollision(); }
             updateDiscard();
-        }, function () { if (serverDrafts) { serverDrafts.retryLookup(); } });
+        }
+        function retryLookup() { if (serverDrafts) { serverDrafts.retryLookup(); } }
+        var collision = fixedDraftGate(form, key, afterReview, retryLookup);
         if (collision) { collision.checkLocal(openingRecords); }
+        // Another tab can save after editor startup, while the account request
+        // is still outstanding. Check before writing as well as on storage events
+        // and use the records we checked for the conditional device write.
+        function checkIncomingDraft() {
+            if (collision || !form.dataset.composeNamedBoard || !serverDrafts || serverDrafts.known()) { return null; }
+            var records = storedDraft(key);
+            if (!sameDeviceWrite(records, form._rbLastDeviceWrite || openingRecords)
+                && draftForOtherBoard(form, decodeLocalDraft(records))) {
+                form._rbReviewDeviceBoard = true;
+                collision = fixedDraftGate(form, key, afterReview, retryLookup);
+                if (collision) { collision.checkLocal(records); }
+            }
+            return records;
+        }
         var hydrationPending = !!adapter.whenReady && !adapter.isReady();
         if (hydrationPending) {
             function hydrated() { hydrationPending = false; if (!form._rbComposerDestroyed) { updateDiscard(); } }
@@ -2698,7 +2748,10 @@
             if (local && local.cleared && sameDraftState(currentState(), local)) { removeLocalDraft(key, records); }
             explicitlyCleared = false;
         };
-        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, collision) : null;
+        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, function () {
+            checkIncomingDraft();
+            return collision;
+        }) : null;
         var lastHealedWrite = '', healCount = 0;
         function healDisplacedLocalWrite(event) {
             if (!event || (event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
@@ -2729,7 +2782,7 @@
             if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
             healDisplacedLocalWrite(event);
             if (serverDrafts) { serverDrafts.storageChanged(); }
-            if (collision) { collision.checkLocal(); }
+            if (collision) { collision.checkLocal(); } else { checkIncomingDraft(); }
             updateDiscard();
         });
         if (undo && discardSlot) {
@@ -2798,13 +2851,16 @@
             var snapshot = draftSnapshot(form, markdown);
             if (sameDraftState(snapshot, lastState)) { return; }
             commitDiscard(false);
+            // Committing a pending discard can empty the slot we are about to use.
+            var records = checkIncomingDraft();
+            if (collision && collision.blocked()) { return; }
             explicitlyCleared = !draftHasContent(snapshot);
             if (explicitlyCleared) { snapshot.cleared = true; }
             lastState = snapshot;
             healCount = 0;
             form._rbCompletedDraftClear = false;
             if (collision) { collision.edit(); }
-            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,null,true); }
+            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,records,true); }
             if (serverDrafts) { serverDrafts.input(); }
             updateDiscard();
         }
@@ -5897,7 +5953,7 @@
             if (form.hasAttribute('data-compose-fixed-board') && draftsEnabled()) {
                 var localGateCopy = readLocalDraft(draftKeyFor(draftUser(), draftContext(form)));
                 if (localGateCopy && localGateCopy.fields.board_id !== form.dataset.composeFixedBoard || form.dataset.crossBoardBlocked === '1') {
-                    form.inert = true;
+                    lockDraftForm(form, true);
                 }
             }
             form._rbPendingDraftFields = function (event) {
@@ -5920,31 +5976,31 @@
             var nativeGate = form.closest('[data-compose-draft-gate]');
             var dirty = form._rbEditedBeforeEnhance || Object.keys(form._rbEarlyDraftEdits).length;
             if (other && !nativeGate && !dirty && other !== destination?.id && unlistedDraftBoard(form, other)) {
-                form._rbLookingUpBoard = form.inert = true;
+                form._rbLookingUpBoard = true;
+                lockDraftForm(form, true);
                 lookupDraftBoard(form, other).then(function (name) {
-                    form._rbLookingUpBoard = form.inert = false;
+                    form._rbLookingUpBoard = false;
+                    lockDraftForm(form, false);
                     if (!form._rbComposerDestroyed) { enhance(form, prefs, {id:other, available:name !== null}); }
                 });
                 return;
             }
-            // A device copy already moved here may predate its account
-            // autosave, and a draft discarded on the page before may still be
-            // in the account. Only these two supersede the notice.
+            // A device copy already moved here may predate its account autosave.
+            // With only a native notice, leave the gate closed until loadAccount
+            // can check the exact write against a discard or posting receipt.
             var movedHere = local && local.fields.board_id === form.dataset.composeNamedBoard;
-            var question = nativeGate && form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]');
-            var settled = movedHere || nativeGate && !local && discardUnderWay(form, question);
             var unavailable = other && other === destination?.id && !destination.available;
-            if (nativeGate && !settled || other && (dirty || !unavailable)) {
+            if ((nativeGate && !movedHere && (local || dirty)) || (other && (dirty || !unavailable))) {
                 if (!dirty) { askOnOwnForm(form); return; }
-                form._rbReviewDeviceBoard = form.dataset.composeNamedBoard;
-                form.inert = true;
+                form._rbReviewDeviceBoard = true;
+                lockDraftForm(form, true);
             } else if (form._rbReviewDeviceBoard) {
                 delete form._rbReviewDeviceBoard;
-                form.inert = false;
+                lockDraftForm(form, false);
             }
-            if (nativeGate && settled) {
+            if (nativeGate && movedHere) {
                 nativeGate.disabled = false;
-                question.hidden = true;
+                form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]').hidden = true;
                 delete form.dataset.crossBoardBlocked;
             }
         }
