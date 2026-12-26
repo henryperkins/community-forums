@@ -2308,6 +2308,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .dm-empty .dm-empty-mark { inline-size: 28px; block-size: 28px; }
 .dm-empty h2 { margin: 6px 0 4px; font-size: 1.0625rem; font-weight: var(--weight-semibold); }
 .dm-empty p { font-size: .9375rem; }
+/* What a new member has to do first stands clear of the sentence above it. */
+:is(.dm-list-empty, .dm-empty-inner) > .dm-empty-note { margin-block-start: 14px; }
 
 /* Who it is with: their picture and name, what there is to know under it, and
    what can be done with the conversation. The lock says that it is private.
@@ -2350,6 +2352,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .dm-day { margin: 14px 0 6px; color: var(--text-muted); }
 .dm-day::before, .dm-day::after { background: var(--border-soft); }
 .dm-day-begin { margin-block: 8px 2px; }
+/* Larger text can leave these words no room on one line. */
+.dm-day-begin > span { text-align: center; text-wrap: balance; white-space: normal; }
 .dm-begin-note { color: var(--text-muted); font-size: var(--text-floor); }
 .dm-group { max-inline-size: none; margin-block-start: 12px; }
 .dm-group:not(.mine) { grid-template-columns: min(2rem, 42px) minmax(0, 1fr); gap: 0 10px; }

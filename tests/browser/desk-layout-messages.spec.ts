@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openNewMessage } from './create-menu-helpers';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
+  answers, conversationSideways, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -588,6 +588,7 @@ test.describe('for everyone', () => {
         expect(await crushedLines(page, '.main'), where).toEqual([]);
         expect(await printedOver(page, '.main'), where).toEqual([]);
         expect(await splitWords(page, '.main'), where).toEqual([]);
+        expect(await conversationSideways(page), where).toEqual([]);
       }
     }
   });
@@ -605,7 +606,7 @@ test.describe('for everyone', () => {
       const where = `${width}px`, { list, pane, rail } = await drawn(page, { list: '.dm-listpane', pane: '.dm-threadpane', rail: '#dm-rail' });
       expect([pane!.left, pane!.right], where).toEqual([list!.right, rail!.left]);
       expect(pane!.width, where).toBeGreaterThanOrEqual(360);
-      expect(await page.locator('.dm-scroll').evaluate((el) => el.scrollWidth - el.clientWidth), where).toBeLessThanOrEqual(0);
+      expect(await conversationSideways(page), where).toEqual([]);
       await expect(page.locator('.dm-composer .composer-send'), where).toBeInViewport();
     }
   });
@@ -654,6 +655,8 @@ test.describe('for everyone', () => {
       await expect(page.locator('.dm-list-empty-first'), where).toBeVisible();
       await expect(page.locator('.dm-shell .dm-empty-note:visible'), where).toHaveCount(1);
       await expect(visiblePane.locator('.dm-empty-note'), where).toContainText('make your first post');
+      const room = await visiblePane.locator('.dm-empty-note').evaluate((note) => note.getBoundingClientRect().top - note.previousElementSibling!.getBoundingClientRect().bottom);
+      expect(room, `${where}: the note stands clear of the sentence above it`).toBeCloseTo(14, 0);
       const post = page.getByRole('link', { name: 'Write your first post' });
       await expect(post, where).toHaveCount(1);
       await expect(post, where).toHaveAttribute('href', '/compose');

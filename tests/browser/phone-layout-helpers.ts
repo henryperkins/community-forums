@@ -85,6 +85,8 @@ export async function tapAt(page: Page, selector: string) {
 }
 
 export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** A conversation scrolls by itself, so what is too wide for it doesn't widen the page. Empty when all of it fits. */
+export const conversationSideways = (page: Page) => page.locator('.dm-scroll').evaluateAll((all) => all.map((el) => el.scrollWidth - el.clientWidth).filter((over) => over > 0));
 
 export type Box = { name: string; left: number; right: number; top: number; bottom: number; width: number; height: number };
 

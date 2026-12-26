@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt, wholeMessages,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, conversationSideways, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt, wholeMessages,
   type Fixture, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -513,6 +513,7 @@ test.describe('hard cases', () => {
         const where = `${route} at ${width}px with 32px text`;
         expect(await sideways(page), where).toBeLessThanOrEqual(0);
         expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await conversationSideways(page), where).toEqual([]);
       }
     }
   });
