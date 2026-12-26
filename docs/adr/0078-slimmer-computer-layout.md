@@ -124,11 +124,12 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 And at every width:
 
 - A theme package can lay a picture behind the page. It no longer runs under topic lists or the words you are typing: those stand on the page's own color, which `BrandPalette` now pairs with the text there.
-- **New** on a board asks about an unfinished topic for another board. The server offers recovery for account drafts even without scripts. A late draft check keeps edits made during loading on the page. Old links to `#new-topic` reach the header's topic link.
+- **New** on a board asks about an unfinished topic for another board, unless you have just discarded it. The server offers recovery for account drafts even without scripts. A late draft check keeps edits made during loading on the page. Old links to `#new-topic` reach the header's topic link.
 - With larger text the side list, Inbox list and conversation list grow in proportion to the available layout width, up to the 1440px shell limit. The header, side list and Inbox keep touch targets when a mouse and touchscreen are both available.
 - A result on Search is printed in the order it is drawn, so the Tab key takes its title first in every browser.
 - **Escape** with a menu open in the header closes that menu, not the correction behind it, and it closes the **New message** window from its message box.
 - An unread dot, a pin, a reply count and a time keep their tooltips although the whole row is one link.
+- With larger text the words at the top of a conversation take a second line where one has no room for them. They had made the conversation scroll sideways, on `main` too. What a new member has to do before a first message stands clear of the sentence above it.
 - A tablet or a large phone that is turned gets the layout for its new width at once. Safari before 26.5 kept the old one until the next page ([WebKit bug 310086](https://bugs.webkit.org/show_bug.cgi?id=310086)), on `main` too, so `app.js` asks for the layout again after every change of width. That can go when no reader has such a Safari any more.
 
 ## What this amends
