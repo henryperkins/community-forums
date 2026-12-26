@@ -308,6 +308,29 @@ test.describe('a board', () => {
     await expect(page.locator('[data-archived-banner]')).toBeVisible();
   });
 
+  test('opens a topic from its first letter beside the read toggle', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/c/phone-rows');
+    const title = page.getByRole('link', { name: 'Which night suits the most people for the winter walk?', exact: true });
+    const path = await title.evaluate((link) => (link as HTMLAnchorElement).pathname);
+    for (const width of [861, 900, 1023, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      const hits = await page.locator('.thread-row-board', { hasText: /winter walk|Moving the weekly digest/ }).evaluateAll((rows) => rows.map((row) => {
+        const link = row.querySelector('.thread-title')!, toggle = row.querySelector('.unread-toggle')!;
+        const title = link.getClientRects()[0]!, button = toggle.getBoundingClientRect();
+        return button.width >= 24 && button.right <= title.left &&
+          toggle.contains(document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2)) &&
+          link.contains(document.elementFromPoint(title.left + 2, title.top + 12));
+      }));
+      expect(hits, `${width}px: the dot or ring and the first letter each take their own clicks`).toEqual([true, true]);
+    }
+    await page.setViewportSize({ width: 900, height: 800 });
+    const box = (await title.boundingBox())!;
+    await page.mouse.click(box.x + 2, box.y + 12);
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    fixture('setup');
+  });
+
   test('shows a ring where a read topic can be marked unread', async ({ page, browser, baseURL }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto('/c/phone-rows');

@@ -441,3 +441,11 @@ export async function holdsStill(page: Page, route: string, parts: string) {
 
 /** Text at twice its size, as a phone's own text setting makes it. */
 export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+
+/** A post permalink redirects to the reader's page of the topic, with the linked post present. */
+export async function expectPostDestination(page: Page, href: string) {
+  expect(href).toMatch(/^\/posts\/\d+$/);
+  const postId = href.slice('/posts/'.length);
+  await expect(page).toHaveURL(new RegExp(`/t/\\d+-[^#]+#p${postId}$`));
+  await expect(page.locator(`article#p${postId}`)).toBeVisible();
+}

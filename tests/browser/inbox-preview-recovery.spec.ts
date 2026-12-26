@@ -115,6 +115,28 @@ async function returnToDraft(page: Page, old: Awaited<ReturnType<typeof openDraf
   expect(await page.evaluate(() => history.length), 'Return must not add a history entry').toBe(old.historyLength);
 }
 
+test('opening the last unread topic removes Select along with the other page actions', async ({ page }, info) => {
+  await page.setViewportSize(viewport(info));
+  await login(page);
+  await page.goto('/inbox?scope=unread&order=active');
+  const rows = page.locator('[data-inbox-row]'), select = page.locator('[data-inbox-select-mode]');
+  await expect(rows).toHaveCount(3);
+  await select.check();
+  await page.locator('[data-inbox-select-all]').check();
+  for (let left = 3; left > 0; left--) {
+    await expect(select).toBeChecked();
+    await expect(page.locator('[data-inbox-sweep]')).toContainText(`${left} selected`);
+    await rows.first().locator('[data-inbox-preview-url]').click();
+    await expect(rows).toHaveCount(left - 1);
+    await expect(page.locator('[data-inbox-preview]')).toBeVisible();
+    if (info.project.name === 'mobile') await page.locator('[data-inbox-back]').click();
+  }
+  await expect(page.locator('[data-inbox-empty-state]')).toContainText("You're all caught up");
+  await expect(page.locator('.inbox-select-mode, .inbox-mark-all')).toHaveCount(0);
+  await expect(page.locator('[data-inbox-select-all]')).toBeHidden();
+  await expect(page.locator('[data-inbox-sweep]')).toBeHidden();
+});
+
 test('failed preview retries keep a removed Unread topic and its exact reply draft resumable', async ({ page }, info) => {
   const old = await openDraft(page, info);
   let requests = 0;

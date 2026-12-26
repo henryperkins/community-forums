@@ -110,8 +110,9 @@ async function forget(page: Page) {
 }
 
 /** Another browser saves while the writer is open, without populating its device storage. */
-async function saveAccountTopic(page: Page) {
-  const board = await page.locator('[data-compose-board-select] option[data-board-slug="phone-rows"]').getAttribute('value');
+async function saveAccountTopic(page: Page, slug = 'phone-rows') {
+  const board = slug === 'deleted' ? '999999999'
+    : await page.locator(`[data-compose-board-select] option[data-board-slug="${slug}"]`).getAttribute('value');
   expect(board).toMatch(/^[1-9]\d*$/);
   const title = 'Which socks?';
   const saved = await page.request.post('/api/drafts/~2Fthreads', { form: {
@@ -138,7 +139,7 @@ async function write(page: Page, writer: Writer, lines: number) {
   }
 }
 
-test.beforeAll(({}, info) => { if (info.project.name === 'desktop') { at = fixture('setup'); setWysiwygComposer(true); } });
+test.beforeAll(({}, info) => { if (info.project.name === 'desktop') { at = fixture('setup', ['writing']); setWysiwygComposer(true); } });
 test.afterAll(({}, info) => { if (info.project.name === 'desktop') { fixture('cleanup'); setWysiwygComposer(false); } });
 test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'a computer\'s layout');
@@ -522,13 +523,35 @@ test.describe('New topic', () => {
     await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
   });
 
-  /** An unfinished topic for Field notes. */
-  async function beginTopic(page: Page, saved: string) {
-    await TOPIC.open(page);
-    await page.locator('.compose-title-input').fill('Which socks?');
+  async function beginTopic(page: Page, saved: string, board = 'phone-rows', title = 'Which socks?', body = 'Wool, always.') {
+    await page.goto(`/compose?board=${board}`);
+    await ready(page, TOPIC);
+    await page.locator('.compose-title-input').fill(title);
     await editor(page, TOPIC).click();
-    await page.keyboard.insertText('Wool, always.');
+    await page.keyboard.insertText(body);
     await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText(saved);
+    return page.locator(`${TOPIC.form} [name=board_id]`).inputValue();
+  }
+
+  async function discardAccountTopic(page: Page) {
+    const token = await page.locator('[name=_token]').first().inputValue();
+    expect((await page.request.post('/api/drafts/~2Fthreads/discard', { form: { _token: token } })).ok()).toBe(true);
+  }
+
+  /** Check both stores independently of the save label, which may be left over from a previous edit. */
+  async function expectTopicCopies(page: Page, board: string, title: string, body: string, account = true) {
+    const fields = { board_id: board, title };
+    await expect.poll(() => page.evaluate(() => ({
+      body: localStorage.getItem('rb-draft:perry:/threads'),
+      state: JSON.parse(localStorage.getItem('rb-draft-state:perry:/threads') || 'null'),
+    }))).toMatchObject({ body, state: { body, fields } });
+    const remote = expect.poll(async () => {
+      const response = await page.request.get('/api/drafts/~2Fthreads');
+      expect(response.ok()).toBe(true);
+      return (await response.json()).draft;
+    });
+    if (account) { await remote.toMatchObject({ title, body, metadata: { state: { fields } } }); }
+    else { await remote.toBeNull(); }
   }
   const forgetDevice = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key)));
 
@@ -604,12 +627,172 @@ test.describe('New topic', () => {
     await expect(page.locator('.compose-title-input'), 'so a reload has nothing to ask').toHaveValue('Which socks?');
   });
 
-  async function holdComposerScript(page: Page) {
+  async function holdComposerScript(page: Page, script = /\/composer[-.\w]*\.js/) {
     let release = () => {};
     const held = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(/\/composer[-.\w]*\.js/, async route => { await held; await route.continue(); });
+    await page.route(script, async route => { await held; await route.continue(); });
     return release;
   }
+
+  async function typeBeforeScript(page: Page, text: string, saveInAccount = false) {
+    const release = await holdComposerScript(page);
+    try {
+      await page.goto('/compose?board=general', { waitUntil: 'commit' });
+      const title = page.locator('.compose-title-input');
+      await expect(title).toBeVisible();
+      await title.fill(text);
+      await expect(title).toBeFocused();
+      if (saveInAccount) { await saveAccountTopic(page, 'general'); }
+    } finally { release(); }
+    await ready(page, TOPIC);
+  }
+
+  test('a draft saved in another tab during rich editor import stays separate from the title being typed', async ({ page }) => {
+    const script = /\/wysiwyg-composer[-.\w]*\.js/;
+    const release = await holdComposerScript(page, script);
+    const other = await page.context().newPage();
+    const title = page.locator('.compose-title-input');
+    let feedback: string;
+    try {
+      const started = page.waitForRequest(script);
+      await page.goto('/compose?board=general', { waitUntil: 'commit' });
+      await started;
+      await title.click();
+      await title.fill('General plans');
+      feedback = await beginTopic(other, 'Saved to your account', 'feedback', 'Feedback plans', 'Notes for Feedback.');
+    } finally { release(); await other.close(); }
+    await ready(page, TOPIC);
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('#Feedback');
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
+    await expect(title).toHaveValue('General plans');
+    await expect(editor(page, TOPIC)).toHaveText('');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
+    await expectTopicCopies(page, feedback, 'Feedback plans', 'Notes for Feedback.');
+  });
+
+  async function expectResumedTopic(page: Page, board: string) {
+    await ready(page, TOPIC);
+    await expect(page.locator(`${TOPIC.form} [name=board_id]`)).toHaveValue(board);
+    await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
+    await expect(editor(page, TOPIC)).toHaveText('Wool, always.');
+  }
+
+  for (const account of [true, false]) {
+    test(`New asks about ${account ? 'both copies' : 'a device-only copy'} of a topic from an unlisted board the member can still write in`, async ({ page }) => {
+      const board = await beginTopic(page, 'Saved to your account', 'phone-unlisted&origin=board');
+      if (!account) { await discardAccountTopic(page); }
+      await page.goto('/c/general');
+      await pressNew(page);
+      const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+      await expect(ask).toContainText('Device draft for #Camp plans');
+      if (account) { await expect(ask).toContainText('Account draft for #Camp plans'); }
+      await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
+      await expect(page.locator('.compose-title-input')).toHaveValue('');
+      await expect(editor(page, TOPIC)).toHaveText('');
+      await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.', account);
+      await ask.getByRole('link', { name: account ? 'Resume account draft' : 'Resume device draft' }).click();
+      await expectResumedTopic(page, board);
+    });
+  }
+
+  test('a title entered during a late account draft lookup stays separate even if the old board is gone', async ({ page }) => {
+    const drafts = '**/api/drafts/~2Fthreads';
+    const lookup = '**/compose?draft_destination=999999999';
+    let answer = () => {};
+    const held = new Promise<void>(resolve => { answer = resolve; });
+    await page.route(drafts, async route => {
+      await saveAccountTopic(page, 'deleted');
+      await route.continue();
+    }, { times: 1 });
+    await page.route(lookup, async route => { await held; await route.continue(); });
+    try {
+      const checking = page.waitForRequest(lookup);
+      await page.goto('/compose?board=general', { waitUntil: 'domcontentloaded' });
+      await ready(page, TOPIC);
+      await checking;
+      await page.locator('.compose-title-input').fill('General plans');
+    } finally { answer(); }
+    const conflict = page.getByRole('region', { name: 'Draft conflict' });
+    await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText('General plans');
+    await expect(conflict.getByRole('region', { name: 'On the server' })).toContainText('Wool, always.');
+    await expect(editor(page, TOPIC)).toHaveText('');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
+    await expect(conflict.getByRole('link', { name: 'Resume account draft' })).toHaveCount(0);
+    await conflict.getByRole('button', { name: 'Use account copy' }).click();
+    await expect(page.locator('[data-compose-board-select]')).toHaveValue('');
+    await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
+    await expect(editor(page, TOPIC)).toHaveText('Wool, always.');
+  });
+
+  test('a late account draft from an unlisted board can be resumed from the conflict beside the new title', async ({ page, browser, baseURL }) => {
+    let answer = () => {};
+    const held = new Promise<void>(resolve => { answer = resolve; });
+    const endpoint = '**/api/drafts/~2Fthreads';
+    await page.route(endpoint, async route => {
+      if (route.request().method() === 'GET') { await held; }
+      await route.continue();
+    }, { times: 1 });
+    // Only the session travels to the other browser. Its device draft must not
+    // enter the checks in the General writer through shared localStorage.
+    const other = await browser.newPage({ baseURL, storageState: { cookies: await page.context().cookies(), origins: [] } });
+    let board: string;
+    try {
+      const checking = page.waitForRequest(endpoint);
+      await page.goto('/compose?board=general', { waitUntil: 'domcontentloaded' });
+      await ready(page, TOPIC);
+      await checking;
+      board = await beginTopic(other, 'Saved to your account', 'phone-unlisted&origin=board');
+      await page.locator('.compose-title-input').fill('General plans');
+    } finally { answer(); await other.close(); }
+    const conflict = page.getByRole('region', { name: 'Draft conflict' });
+    const server = conflict.getByRole('region', { name: 'On the server' });
+    await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText('General plans');
+    await expect(server.locator('[data-draft-field="board_id"]')).toContainText('Camp plans');
+    await expect(server).toContainText('Which socks?');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
+    await expect(page.locator('.compose-title-input')).toHaveValue('General plans');
+    await expect(editor(page, TOPIC)).toHaveText('');
+    await conflict.getByRole('link', { name: 'Resume account draft' }).click();
+    await expectResumedTopic(page, board);
+  });
+
+  test('a title entered before the script loads stays separate from an unlisted board device draft', async ({ page }) => {
+    const board = await beginTopic(page, 'Saved to your account', 'phone-unlisted&origin=board');
+    await discardAccountTopic(page);
+    await typeBeforeScript(page, 'General plans');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('Device draft for #Camp plans');
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
+    await expect(page.locator('.compose-title-input')).toHaveValue('General plans');
+    await expect(editor(page, TOPIC)).toHaveText('');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.', false);
+  });
+
+  test('changing boards after using the account copy saves and submits the new destination and words', async ({ page }) => {
+    await beginTopic(page, 'Saved to your account', 'feedback', 'Feedback plans', 'Notes for Feedback.');
+    await discardAccountTopic(page);
+    await typeBeforeScript(page, 'General plans', true);
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('#Feedback');
+    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+    const conflict = page.locator('.composer-draft-sync.is-conflict');
+    await conflict.getByRole('button', { name: 'Use account copy' }).click();
+    const title = page.locator('.compose-title-input'), board = page.locator('[data-compose-board-select]');
+    await expect(title).toHaveValue('Which socks?');
+    await expect(editor(page, TOPIC)).toHaveText('Wool, always.');
+    await expect(board.locator('option:checked')).toHaveText('General');
+    const [destination] = await board.selectOption({ label: 'Field notes' });
+    await title.fill('Socks for rainy walks');
+    await expectTopicCopies(page, destination!, 'Socks for rainy walks', 'Wool, always.');
+    await page.locator(`${TOPIC.form} .composer-send`).click();
+    await expect(page).toHaveURL(/\/t\/\d+/);
+    await expect(page.locator('.thread-head .page-back')).toHaveAttribute('href', at.board);
+    await expect(page.locator('.thread-head h1')).toHaveText('Socks for rainy walks');
+    await expect(page.locator('.post-op .post-body')).toContainText('Wool, always.');
+  });
 
   for (const copy of ['account', 'device', 'device without sync'] as const) {
     test(`a title typed before the composer script loads survives recovery of another board's ${copy} draft`, async ({ page }) => {
@@ -623,8 +806,7 @@ test.describe('New topic', () => {
       // next page. The device copy is still there when the script runs.
       if (copy === 'device') {
         await beginTopic(page, 'Saved to your account');
-        const token = await page.locator('[name=_token]').first().inputValue();
-        expect((await page.request.post('/api/drafts/~2Fthreads/discard', { form: { _token: token } })).ok()).toBe(true);
+        await discardAccountTopic(page);
       }
       if (copy === 'device without sync') { await beginTopic(page, 'Saved on this device'); }
       const release = await holdComposerScript(page);

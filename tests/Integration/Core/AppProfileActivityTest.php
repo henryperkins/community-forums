@@ -9,6 +9,7 @@ use App\Repository\BoardMemberRepository;
 use App\Repository\BoardModeratorRepository;
 use App\Repository\FollowRepository;
 use App\Repository\SettingRepository;
+use App\Repository\UserPreferenceRepository;
 use Tests\Support\TestCase;
 
 /**
@@ -53,7 +54,7 @@ final class AppProfileActivityTest extends TestCase
             $this->db->run('UPDATE threads SET created_at = ? WHERE id = ?', ['2026-01-0' . $i . ' 10:00:00', $topic['thread_id']]);
             $this->db->run('UPDATE posts SET created_at = ? WHERE id = ?', ['2026-01-0' . $i . ' 11:00:00', $reply]);
             $topics[$i] = 'Activity topic ' . $i . ' | Topic in Counsel | /t/' . $topic['thread_id'] . '-' . $topic['slug'];
-            $replies[$i] = 'Reply destination | Reply in Counsel | /t/' . $replyThread['thread_id'] . '-' . $replyThread['slug'] . '#p' . $reply;
+            $replies[$i] = 'Reply destination | Reply in Counsel | /posts/' . $reply;
         }
         $rows = static fn (\DOMXPath $dom): array => array_map(
             static fn (\DOMNode $row): string => implode(' | ', [$dom->evaluate('normalize-space(a)', $row), $dom->evaluate('normalize-space(span)', $row), $dom->evaluate('string(a/@href)', $row)]),
@@ -76,6 +77,45 @@ final class AppProfileActivityTest extends TestCase
             $this->assertStatus(200, $fallback);
             self::assertSame(1, $this->xpath($fallback)->query('//nav[@aria-label="Show"]/a[@aria-current="page" and normalize-space()="All"]')->length);
         }
+    }
+
+    public function test_activity_links_open_the_page_containing_the_reply_for_each_reader(): void
+    {
+        [$board, $author] = $this->seedAuthor();
+        $reader = $this->makeUser();
+        $topic = $this->makeThread($board, $reader, 'A longer conversation');
+        $path = '/t/' . $topic['thread_id'] . '-' . $topic['slug'];
+        $posting = $this->posting();
+        $starter = $this->userEntity($reader);
+        for ($i = 1; $i <= 9; $i++) {
+            $posting->reply($starter, $topic['thread_id'], ['body' => 'Earlier reply ' . $i]);
+        }
+        $reply = $posting->reply($this->userEntity($author), $topic['thread_id'], ['body' => 'The eleventh post']);
+
+        $activity = $this->xpath($this->get('/u/galadriel'));
+        $link = $activity->evaluate('string(//section[@id="recent-activity"]//li/a/@href)');
+        self::assertSame('/posts/' . $reply, $link);
+        $this->assertRedirect($this->get($link), $path . '#p' . $reply);
+
+        // The same link crosses a page boundary for a reader who chose ten posts per page.
+        (new UserPreferenceRepository($this->db))->merge((int) $reader['id'], ['posts_per_page' => 10]);
+        (new FollowRepository($this->db))->follow((int) $reader['id'], (int) $author['id']);
+        $this->db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())', [$reply, (int) $reader['id'], '👍']);
+        $this->actingAs($reader);
+        foreach ([
+            [$this->get('/u/galadriel', ['activity' => 'posts']), '//section[@id="recent-activity"]//li/a'],
+            [$this->get('/u/galadriel', ['tab' => 'posts']), '//a[@class="profile-row-title"]'],
+            [$this->get('/u/galadriel', ['tab' => 'commends']), '//span[@class="profile-commend-body"]/a'],
+            [$this->get('/feed'), '//a[@class="feed-thread"]'],
+        ] as [$page, $selector]) {
+            $this->assertStatus(200, $page);
+            self::assertSame($link, $this->xpath($page)->evaluate('string(' . $selector . '/@href)'), $selector);
+        }
+        $this->assertRedirect($this->get($link), $path . '?page=2#p' . $reply);
+        $target = '//article[@id="p' . $reply . '"]';
+        self::assertSame(0, $this->xpath($this->get($path))->query($target)->length);
+        $second = $this->xpath($this->get($path, ['page' => '2']));
+        self::assertStringContainsString('The eleventh post', $second->evaluate('string(' . $target . ')'));
     }
 
     public function test_sort_and_connection_links_announce_only_the_current_selection(): void
@@ -302,7 +342,7 @@ final class AppProfileActivityTest extends TestCase
             }
             // A reply is listed by the topic it is in, so each row's link says which one it is.
             $listed = array_map(static fn (\DOMNode $link): string => $link->nodeValue, iterator_to_array($this->xpath($overview)->query('//section[@id="recent-activity"]//li/a/@href'), false));
-            $rows = ['posts' => '/t/' . $publicThread['thread_id'] . '-' . $publicThread['slug'] . '#p' . $visibleReply, 'threads' => '/t/' . $visible['thread_id'] . '-' . $visible['slug']];
+            $rows = ['posts' => '/posts/' . $visibleReply, 'threads' => '/t/' . $visible['thread_id'] . '-' . $visible['slug']];
             sort($listed);
             $expected = $filter === 'all' ? array_values($rows) : [$rows[$filter]];
             sort($expected);

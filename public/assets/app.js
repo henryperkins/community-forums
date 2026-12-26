@@ -2511,6 +2511,10 @@
                 if (cursorRow === row) { cursorRow = null; }
                 if (!allRows().length) {
                     if (threadList) { threadList.hidden = true; }
+                    if (selectMode) {
+                        selectMode.checked = false;
+                        selectMode.closest('label').remove();
+                    }
                     if (selectAll) { selectAll.closest('label').hidden = true; }
                     if (sweep) { sweep.hidden = true; }
                     if (shownCount) { shownCount.hidden = true; }

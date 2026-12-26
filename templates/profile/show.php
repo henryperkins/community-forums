@@ -251,7 +251,7 @@ $profileExcerpt = static function (string $html): string {
                         $isTopic = $activeTab === 'threads';
                         $rowUrl = $isTopic
                             ? '/t/' . (int) $row['id'] . '-' . $row['slug']
-                            : '/t/' . (int) $row['thread_id'] . '-' . $row['thread_slug'] . '#p' . (int) $row['id'];
+                            : '/posts/' . (int) $row['id'];
                         $rowTitle = $isTopic ? (string) $row['title'] : (string) $row['thread_title'];
                         $rowBody = $profileExcerpt((string) ($isTopic ? ($row['excerpt_html'] ?? '') : ($row['body_html'] ?? '')));
                         ?>
@@ -297,7 +297,7 @@ $profileExcerpt = static function (string $html): string {
                         <?php foreach ($top_commended as $post): ?>
                             <li>
                                 <span class="profile-commend-count"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) $post['commend_count']) ?><span class="sr-only"> <?= (int) $post['commend_count'] === 1 ? 'commend' : 'commends' ?></span></span>
-                                <span class="profile-commend-body"><a href="/t/<?= (int) $post['thread_id'] ?>-<?= $e($post['thread_slug']) ?>#p<?= (int) $post['id'] ?>"><?= $e($post['thread_title']) ?></a></span>
+                                <span class="profile-commend-body"><a href="/posts/<?= (int) $post['id'] ?>"><?= $e($post['thread_title']) ?></a></span>
                             </li>
                         <?php endforeach; ?>
                     </ul>

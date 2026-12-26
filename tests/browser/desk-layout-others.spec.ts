@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, overlaps, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  crushedLines, drawn, drawnWords, enlarge, expectPostDestination, fixture, inOrder, level, middle, outOfReach, overlaps, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -343,12 +343,16 @@ for (const javaScriptEnabled of [true, false]) {
       ] as const) {
         await page.goto(route);
         const row = page.locator(selector).first(), link = row.locator(title), time = row.locator('time');
-        const destination = new URL((await link.getAttribute('href'))!, page.url()).href;
+        const destination = (await link.getAttribute('href'))!;
         // A title alone does not expose a tooltip if the row covers the time.
         await time.hover();
         await expect(row.locator('time:hover'), route).toHaveAttribute('title', / UTC$/);
         await (javaScriptEnabled ? time : link).click();
-        await expect(page, route).toHaveURL(destination);
+        if (destination.startsWith('/posts/')) {
+          await expectPostDestination(page, destination);
+        } else {
+          await expect(page, route).toHaveURL(destination);
+        }
       }
     });
   });
@@ -395,9 +399,9 @@ test.describe('following', () => {
     // Anywhere on a row opens the topic at that post, and the name its writer.
     await page.setViewportSize({ width: 1280, height: 800 });
     const first = page.locator('.feed-item').first(), box = (await first.boundingBox())!;
-    const topic = (await first.locator('.feed-thread').getAttribute('href'))!;
+    const post = (await first.locator('.feed-thread').getAttribute('href'))!;
     await page.mouse.click(box.x + box.width - 12, box.y + box.height - 14);
-    await expect(page).toHaveURL(new RegExp(`${topic.replace(/[/?#.]/g, '\\$&')}$`));
+    await expectPostDestination(page, post);
     await page.goBack();
     await first.getByRole('link', { name: 'Wren' }).click();
     await expect(page).toHaveURL(/\/u\/wren$/);
