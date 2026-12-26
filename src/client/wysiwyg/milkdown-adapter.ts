@@ -306,7 +306,9 @@ function richComposerPlugin(adapter: MilkdownComposerAdapter) {
       // event. Source and Submit must see that edit even before the listener
       // runs. Publish clipboard, drop and history edits immediately as well
       // so a late draft or a quick Undo cannot supersede them.
-      const edits = transactions.filter(tr => tr.docChanged);
+      // Match Milkdown's change listener. Its heading IDs and list numbering
+      // are housekeeping, and must not supersede a pending draft restore.
+      const edits = transactions.filter(tr => tr.docChanged && tr.getMeta('addToHistory') !== false);
       if (edits.length) {
         const immediate = edits.some(tr =>
           isHistoryTransaction(tr) || ['paste', 'cut', 'drop'].includes(tr.getMeta('uiEvent')));

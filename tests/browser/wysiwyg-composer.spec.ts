@@ -1065,12 +1065,81 @@ test('formatting just after a Source change survives an immediate switch back', 
   await expect(textarea).toHaveValue(replacement);
 });
 
-test('no-op edit does not rewrite body', async ({ page }) => {
+for (const [surface, url, selector, action] of [
+  ['reply', '/t/2', '#reply', '/t/2/reply'],
+  ['message', '/messages/new', 'form[data-composer-instance="dm-new-page"]', '/messages'],
+  ['topic', '/compose?board=general', '#compose-topic-form', '/threads'],
+]) {
+  test('resuming a ' + surface + ' with a heading keeps newer offline words', async ({ page }) => {
+    setWysiwygComposer(null);
+    await login(page, 'bob@retro.test');
+    await visit(page, url);
+    const form = page.locator(selector);
+    const rich = form.locator('.ProseMirror');
+    const source = form.locator('textarea[name=body]');
+    const endpoint = '/api/drafts/' + encodeURIComponent(action).replace(/%/g, '~');
+    const account = async () => {
+      const response = await page.request.get(endpoint);
+      expect(response.status()).toBe(200);
+      return (await response.json()).draft;
+    };
+    const accountBody = async () => (await account())?.body.replace(/\r\n/g, '\n');
+    const device = () => page.evaluate(key => localStorage.getItem(key), 'rb-draft:bob:' + action);
+    const original = '## Walk notes\n\nMeet at nine.';
+    const extra = 'Bring a map and a spare bottle.';
+    const newer = original + '\n\n' + extra;
+    await expect(rich).toBeVisible();
+    if (surface === 'topic') await form.locator('input[name=title]').fill('Walk notes');
+    if (surface === 'message') await form.locator('.dm-to-input').fill('alice');
+    await rich.click();
+    await switchEditorMode(form);
+    await source.fill(original);
+    await expect.poll(accountBody).toBe(original);
+    const saved = await account();
+    await expect(form.locator('[data-composer-draft-message]')).toHaveText('Saved to your account');
+
+    // The account still holds the first version on the next page load.
+    const offline = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === endpoint);
+    await page.route('**' + endpoint, route => route.abort('internetdisconnected'), { times: 1 });
+    await source.fill(newer);
+    await offline;
+    await expect.poll(device).toBe(newer);
+    await visit(page, '/drafts');
+    await page.locator('[data-server-drafts] a[href*="draft=' + saved.id + '"]').click();
+
+    await expect(rich.locator('h2')).toHaveText('Walk notes');
+    await expect(rich).toContainText(extra);
+    await expect(source).toHaveValue(newer);
+    if (surface === 'topic') {
+      // Explicit topic recovery requires a decision even with a common base.
+      const conflict = page.getByRole('region', { name: 'Draft conflict' });
+      await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText(extra);
+      await expect(conflict.getByRole('region', { name: 'On the server' })).not.toContainText(extra);
+      expect(await account()).toMatchObject({ body: saved.body, revision: saved.revision });
+    } else {
+      await expect.poll(accountBody).toBe(newer);
+    }
+    expect(await device()).toBe(newer);
+
+    if (surface === 'reply') {
+      // The bookkeeping filter must still publish real typing and Undo.
+      await rich.locator('h2').click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' today');
+      await expect.poll(device).toBe(newer.replace('Walk notes', 'Walk notes today'));
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(rich.locator('h2')).toHaveText('Walk notes');
+      await expect(source).toHaveValue(newer);
+      await expect.poll(device).toBe(newer);
+    }
+  });
+}
+
+async function openPublishedPost(page: Page, originalBody: string) {
   setWysiwygComposer(false);
   await login(page, 'bob@retro.test');
   const form = await openNewTopicComposer(page);
   const title = `No op WYSIWYG ${Date.now()}`;
-  const originalBody = 'Legacy [link](https://example.com)\n\n- item';
   await form.locator('input[name="title"]').fill(title);
   await form.locator('textarea.composer-input').fill(originalBody);
   await form.locator('button[type="submit"]').click();
@@ -1081,14 +1150,52 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   setWysiwygComposer(true);
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-wysiwyg-composer', '1');
-  const post = page.locator(`#p${before.id}`);
+  const post = page.locator('#p' + before.id);
+  await expect(post.locator('[data-edit-published-body] .ProseMirror')).toBeAttached();
+  return { post, before, title };
+}
+
+async function editPublishedPost(post: Locator, id: number) {
   // Edit is in the post's pill under a mouse (thread-view audit U2) and in the
   // post menu on touch, where the menu opens first.
   await post.hover();
-  if (!(await post.locator(`.post-toolbar-quick > [data-post-disclosure-open="post-edit-${before.id}"]`).isVisible())) {
+  if (!(await post.locator(`.post-toolbar-quick > [data-post-disclosure-open="post-edit-${id}"]`).isVisible())) {
     await post.locator('[data-post-menu] > summary').click();
   }
-  await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).filter({ visible: true }).click();
+  await post.locator(`[data-post-disclosure-open="post-edit-${id}"]`).filter({ visible: true }).click();
+}
+
+test('cancelling an untouched heading does not ask to discard an edit', async ({ page }) => {
+  const { post, before } = await openPublishedPost(page, '## Map\n\n[Walk](https://example.com)');
+  await editPublishedPost(post, before.id);
+  const details = post.locator('#post-edit-' + before.id);
+  await expect(details.locator('.ProseMirror h2')).toHaveText('Map');
+  await details.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(details.locator('[data-edit-dirty-confirm]')).toBeHidden();
+  await expect(details).toHaveJSProperty('open', false);
+});
+
+test('reading a post with a heading and a dash list leaves no unsaved correction', async ({ page }) => {
+  const { post } = await openPublishedPost(page, '## Packing list\n\n- Map\n- Water');
+  await expect(post.locator('[data-edit-published-body] .ProseMirror h2')).toHaveText('Packing list');
+  // Check the handler directly too. Browsers can suppress a dialog without a user gesture.
+  const prevented = await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+  const prompts: string[] = [];
+  page.on('dialog', async dialog => { prompts.push(dialog.type()); await dialog.accept(); });
+  await post.locator('.post-body').click();
+  await visit(page, '/discussions');
+  expect(prompts).toEqual([]);
+});
+
+for (const heading of ['', '## Walk notes\n\n']) test('no-op edit does not rewrite body' + (heading ? ' with a heading' : ''), async ({ page }) => {
+  const originalBody = heading + 'Legacy [link](https://example.com)\n\n- item';
+  const { post, before, title } = await openPublishedPost(page, originalBody);
+  await editPublishedPost(post, before.id);
   const mode = post.locator('.wysiwyg-source-toggle');
   await expect(mode).toBeAttached();
   // A fast load opens in rich mode. A late load keeps the focused Source field.
