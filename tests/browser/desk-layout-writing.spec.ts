@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import { chooseInsert, openPostingIdentity } from './composer-discussion-helpers';
 import {
   crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
@@ -818,6 +818,142 @@ test.describe('New topic', () => {
     await undo.press('Enter');
     await expect(ask).toContainText('Previous draft restored.');
     await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+  });
+
+  // Hold the real empty response after Discard, or the write made by Undo.
+  // Wait for that exact request, even if a subsequent check finishes first.
+  async function holdTopicRequest(page: Page, method: 'GET' | 'POST') {
+    let release!: () => void, ready!: (request: Request) => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const pending = new Promise<Request>(resolve => { ready = resolve; });
+    await page.route('**/api/drafts/~2Fthreads', async route => {
+      expect(route.request().method()).toBe(method);
+      const response = method === 'GET' ? await route.fetch() : null;
+      if (response) { expect((await response.json()).draft).toBeNull(); }
+      ready(route.request());
+      await held;
+      if (response) { await route.fulfill({ response }); }
+      else { await route.continue(); }
+    }, { times: 1 });
+    return { pending, release, async finish() {
+      release();
+      const response = await (await pending).response();
+      expect(await response!.finished()).toBeNull();
+      await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    } };
+  }
+
+  for (const early of [false, true]) {
+    test(`cross-board Undo survives the empty account response arriving ${early ? 'after' : 'before'} activation`, async ({ page }) => {
+      const board = await beginTopic(page, 'Saved to your account');
+      await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+      await page.goto('/compose?board=feedback&origin=board');
+      const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+      const discard = ask.getByRole('button', { name: 'Discard both drafts and start here' });
+      await expect(discard).toBeEnabled();
+      const check = await holdTopicRequest(page, 'GET');
+      try {
+        await discard.press('Enter');
+        const undo = ask.getByRole('button', { name: 'Undo', exact: true });
+        await expect(undo).toBeFocused();
+        await check.pending;
+        if (early) {
+          await page.keyboard.press('Enter');
+          await expect(ask).toContainText('Previous draft restored.');
+        }
+        await check.finish();
+        if (!early) {
+          await expect(undo).toBeFocused();
+          await page.keyboard.press('Enter');
+        }
+        await expect(ask).toContainText('Previous draft restored.');
+        await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeFocused();
+        await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
+        await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+        await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+      } finally { check.release(); }
+    });
+  }
+
+  test('cross-board Undo pauses editing until the account-only copy is restored', async ({ page }) => {
+    await beginTopic(page, 'Saved to your account');
+    await page.goto('/c/feedback');
+    await forgetDevice(page);
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const empty = page.waitForResponse(r => r.url().endsWith('/api/drafts/~2Fthreads') && r.request().method() === 'GET');
+    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).press('Enter');
+    await (await empty).finished();
+    await expect(ask.getByRole('button', { name: 'Undo', exact: true })).toBeFocused();
+    const saving = await holdTopicRequest(page, 'POST');
+    try {
+      await page.keyboard.press('Enter');
+      await saving.pending;
+      await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+      await expect(ask.getByRole('status')).toHaveText('Restoring draft…');
+    } finally { saving.release(); }
+    await expect(ask).toContainText('Previous draft restored.');
+    const resume = ask.getByRole('link', { name: 'Resume account draft' });
+    await expect(resume).toBeFocused();
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
+    await expect(editor(page, TOPIC)).toHaveText('Wool, always.');
+  });
+
+  test('cross-board Undo keeps a concurrent account save even when an older empty check returns late', async ({ page }) => {
+    const board = await beginTopic(page, 'Saved to your account');
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const discard = ask.getByRole('button', { name: 'Discard both drafts and start here' });
+    await expect(discard).toBeEnabled();
+    const check = await holdTopicRequest(page, 'GET');
+    const title = 'Saved in another tab';
+    try {
+      await discard.click();
+      await check.pending;
+      const saved = await page.request.post('/api/drafts/~2Fthreads', { form: {
+        _token: await page.locator('[name=_token]').first().inputValue(),
+        draft_id: '0', revision: '0', title, body: 'Keep this version.',
+        metadata: JSON.stringify({ state: { version: 1, fields: { board_id: board, title, tag_ids: [] } } }),
+      } });
+      expect(saved.ok()).toBe(true);
+      await ask.getByRole('button', { name: 'Undo', exact: true }).click();
+      await expect(ask).toContainText('The account draft could not be restored.');
+      await expect(ask).toContainText(title);
+      await check.finish();
+    } finally { check.release(); }
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+    expect((await (await page.request.get('/api/drafts/~2Fthreads')).json()).draft).toMatchObject({ title, body: 'Keep this version.' });
+    expect(await page.evaluate(() => localStorage.getItem('rb-draft:perry:/threads'))).toBeNull();
+  });
+
+  test('cross-board Undo preserves a device draft written in a second tab while restoring the account', async ({ page, context }) => {
+    await beginTopic(page, 'Saved to your account');
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const discard = ask.getByRole('button', { name: 'Discard both drafts and start here' });
+    await expect(discard).toBeEnabled();
+    const empty = page.waitForResponse(r => r.url().endsWith('/api/drafts/~2Fthreads') && r.request().method() === 'GET');
+    await discard.click();
+    await (await empty).finished();
+    const saving = await holdTopicRequest(page, 'POST');
+    const other = await context.newPage();
+    const title = 'A newer device draft', body = 'Leave my local copy alone.';
+    try {
+      await ask.getByRole('button', { name: 'Undo', exact: true }).click();
+      await saving.pending;
+      await other.route('**/api/drafts/~2Fthreads', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+      await beginTopic(other, 'Saved on this device', 'general', title, body);
+      await expect(ask).toContainText(title);
+    } finally { await other.close(); saving.release(); }
+    await expect(ask).toContainText('The device slot changed. Its current draft was kept.');
+    await expect(ask).toContainText(title);
+    await expect(ask).toContainText('Which socks?');
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+    expect((await (await page.request.get('/api/drafts/~2Fthreads')).json()).draft).toMatchObject({ title: 'Which socks?', body: 'Wool, always.' });
+    expect(await page.evaluate(() => localStorage.getItem('rb-draft:perry:/threads'))).toBe(body);
   });
 
   test('recovery shows the differing passage as text and never invents a save time for an older device copy', async ({ page }) => {

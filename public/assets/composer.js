@@ -1768,7 +1768,7 @@
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
         var who = draftUser(), userId = document.body.dataset.userId;
-        var timer = null, revision = 0, draftId = 0, paused = false, loading = false, baseKnown = false, writing = false;
+        var timer = null, revision = 0, draftId = 0, paused = false, loading = null, baseKnown = false, writing = false;
         var queued = false, alive = true, editedSinceOpen = false;
         var heldDraft = null, discardRequested = false, discardSource = '', discardWrite = null;
         var activeSave = null;
@@ -2179,12 +2179,16 @@
         }
         function loadAccount() {
             if (loading || writing || !alive) { return; }
-            loading = true; baseKnown = false; updateDiscard();
-            request('GET', '').then(function (r) {
+            // Undo can put a new generation in the account while the check
+            // following Discard is still in flight. Only the current request
+            // may update the recovery choices, status or autosave base.
+            var lookup = request('GET', '');
+            loading = lookup; baseKnown = false; updateDiscard();
+            lookup.then(function (r) {
                 if (!r.ok) { throw new Error('Draft lookup failed.'); }
                 return r.json();
             }).then(function (j) {
-                if (!alive && !discardRequested) { return; }
+                if (loading !== lookup || !alive && !discardRequested) { return; }
                 if (!j || !Object.hasOwn(j, 'draft') || draftUser() !== who || String(j.user_id) !== userId
                     || j.context_key !== apiKey || (j.draft !== null && !validServer(j.draft))) {
                     throw new Error('Draft lookup returned a different context.');
@@ -2232,6 +2236,7 @@
                 }
                 return reconcile(server);
             }).catch(function () {
+                if (loading !== lookup) { return; }
                 baseKnown = false;
                 showStatus('Account drafts unavailable.');
                 if (panel && alive) {
@@ -2239,8 +2244,12 @@
                     retry.type = 'button'; retry.className = 'linkbtn'; retry.textContent = 'Retry account check';
                     retry.addEventListener('click', loadAccount); panel.append(' ',retry);
                 }
-            }).then(function () { loading = false; finishWrite(); });
+            }).then(function () {
+                if (loading !== lookup) { return; }
+                loading = null; finishWrite();
+            });
         }
+        function refreshAccount() { loading = null; loadAccount(); }
         loadAccount();
         function suspend() {
             queued = false;
@@ -2249,9 +2258,9 @@
         addCleanup(form, function () { alive = false; if (timer) { clearTimeout(timer); } });
         return {
             input: scheduleSave,
-            checking: function () { return loading; },
+            checking: function () { return !!loading; },
             known: function () { return baseKnown; },
-            retryLookup: loadAccount,
+            retryLookup: refreshAccount,
             storageChanged: function () {
                 if (!acceptedServer) { return; }
                 var observed = readLocalDraft(localKey), source = serverDraftSource(acceptedServer);
@@ -2274,7 +2283,7 @@
                 acceptServer(null); conflictServer = null; paused = false; queued = false;
                 editedSinceOpen = !localAtOpen && !!form._rbReviewDeviceBoard && draftHasContent(initial);
                 if (timer) { clearTimeout(timer); timer = null; }
-                loadAccount();
+                refreshAccount();
             },
             prepareSubmission: function () {
                 // Acknowledging a row does not make later edits that row's
@@ -2494,7 +2503,7 @@
         time.textContent = 'Saved ' + saved.toLocaleString(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
         return time;
     }
-    function fixedDraftGate(form, key, resolved, retryLookup) {
+    function fixedDraftGate(form, key, resolved, retryLookup, restoredAccount) {
         // If the native writer was already used, ask about the device copy
         // here. Navigating to a separate fixed-board page would lose the edits.
         var checkingNotice = form.dataset.composeNamedBoard && !form._rbReviewDeviceBoard && form.dataset.crossBoardBlocked === '1';
@@ -2629,6 +2638,9 @@
             if (fieldset) { fieldset.disabled = locked; }
             if (native) { native.hidden = accountKnown || !!local; }
             if (locked) { form.dataset.crossBoardBlocked = '1'; } else { delete form.dataset.crossBoardBlocked; }
+            // Keep the actual button through a background check. Replacing
+            // it between focus and activation loses the keystroke or click.
+            if (undo && !locked && slot.querySelector('.compose-draft-undo')) { return; }
             var focused = slot.contains(document.activeElement) && document.activeElement.href;
             slot.replaceChildren(); slot.hidden = true;
             if (!local && !server && !undo && !note) { return; }
@@ -2690,7 +2702,9 @@
             if (!undo || busy) { return; }
             var held = undo;
             if ((held.local || held.after.readable) && !sameLocalRecords(storedDraft(key), held.after)) { clearUndo(); note = 'Another device draft has replaced this slot.'; readLocal(); draw(); return; }
+            var fromKeyboard = slot.contains(document.activeElement);
             busy = true; clearUndo();
+            note = 'Restoring draft…'; draw();
             var restore = Promise.resolve();
             if (held.server) {
                 var previous = held.server, data = new FormData();
@@ -2709,6 +2723,7 @@
                         throw new Error('The account draft could not be restored. Review the current draft.');
                     }
                     server = row;
+                    restoredAccount();
                 });
             }
             restore.then(function () {
@@ -2720,7 +2735,10 @@
                     if (!writeLocalDraft(key,device,source,held.after,true)) { throw new Error('The device slot changed. Its current draft was kept.'); }
                 }
                 note = 'Previous draft restored.'; readLocal();
-            }).catch(function (error) { note = error.message; }).finally(function () { busy = false; draw(); });
+            }).catch(function (error) { note = error.message; }).finally(function () {
+                busy = false; draw();
+                if (fromKeyboard && document.activeElement === document.body) { slot.querySelector('a.btn-primary')?.focus(); }
+            });
         }
         addCleanup(form, clearUndo);
         // Form.requestSubmit() can bypass inert's interaction suppression.
@@ -2805,7 +2823,8 @@
             updateDiscard();
         }
         function retryLookup() { if (serverDrafts) { serverDrafts.retryLookup(); } }
-        var collision = fixedDraftGate(form, key, afterReview, retryLookup);
+        function restoredAccount() { if (serverDrafts && serverDrafts.checking()) { retryLookup(); } }
+        var collision = fixedDraftGate(form, key, afterReview, retryLookup, restoredAccount);
         if (collision) { collision.checkLocal(openingRecords); }
         // Another tab can save after editor startup, while the account request
         // is still outstanding. Check before writing as well as on storage events
@@ -2816,7 +2835,7 @@
             if (!sameDeviceWrite(records, form._rbLastDeviceWrite || openingRecords)
                 && draftForOtherBoard(form, decodeLocalDraft(records))) {
                 form._rbReviewDeviceBoard = true;
-                collision = fixedDraftGate(form, key, afterReview, retryLookup);
+                collision = fixedDraftGate(form, key, afterReview, retryLookup, restoredAccount);
                 if (collision) { collision.checkLocal(records); }
             }
             return records;
