@@ -65,7 +65,7 @@ $hasViews = !isset($saved_feed) && !empty($expanded_feeds);
                         </span>
                         <?= $this->partial('partials/event_time', ['at' => $it['created_at'], 'words' => human_datetime($it['created_at']), 'class' => 'post-time']) ?>
                     </div>
-                    <a class="feed-thread" href="/t/<?= (int) $it['thread_id'] ?>-<?= $e($it['thread_slug']) ?>#p<?= (int) $it['id'] ?>"><?= $e($it['thread_title']) ?></a>
+                    <a class="feed-thread" href="/posts/<?= (int) $it['id'] ?>"><?= $e($it['thread_title']) ?></a>
                     <span class="feed-board muted"><span class="wide-label">in </span><?= $e($it['board_name']) ?></span>
                     <p class="feed-excerpt"><?= $e(mb_strimwidth((string) $it['body'], 0, 200, '…')) ?></p>
                 </li>

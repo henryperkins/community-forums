@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, expectPostDestination, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 import { setFeature } from './thread-member-safety-helpers';
@@ -480,13 +480,12 @@ test.describe('following', () => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/feed');
     const first = page.locator('.feed-item').first();
-    const [box, topic] = [(await first.boundingBox())!, await first.locator('.feed-thread').getAttribute('href')];
-    expect(topic).toMatch(/^\/t\/\d+-[a-z0-9-]+#p\d+$/);
+    const [box, post] = [(await first.boundingBox())!, (await first.locator('.feed-thread').getAttribute('href'))!];
     const writer = first.getByRole('link', { name: 'Wren' });
     expect((await writer.boundingBox())!.height).toBeGreaterThanOrEqual(24);
     for (const [x, y] of [[box.x + 16, box.y + 26], [box.x + box.width - 12, box.y + box.height - 14]]) {
       await page.touchscreen.tap(x, y);
-      await expect(page).toHaveURL(new RegExp(`${topic!.replace(/[/?#.]/g, '\\$&')}$`));
+      await expectPostDestination(page, post);
       await page.goBack();
     }
     await writer.tap();

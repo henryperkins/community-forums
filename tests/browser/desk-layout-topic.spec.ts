@@ -347,6 +347,31 @@ test.describe('a post', () => {
     await expect(page.locator('.post-op .post-toolbar-quick').getByRole('button', { name: 'Quote in your reply' })).toHaveCount(0);
   });
 
+  test('keeps the last row of reactions above the reply box', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const post = page.locator('.post-stream > .post').last();
+    await post.locator('.post-body').hover();
+    await post.locator('[data-reaction-picker] > summary').click();
+    const choice = post.locator('.reaction-menu button.reaction').last();
+    await expect(choice).toBeVisible();
+    // Place the last choice in front of the sticky dock, even if a day divider moved the post.
+    const box = (await choice.boundingBox())!;
+    await page.setViewportSize({ width: 1280, height: Math.ceil(box.y + box.height + 8) });
+    const point = await choice.evaluate((button) => {
+      const rect = button.getBoundingClientRect(), dock = document.querySelector('.thread-dock')!.getBoundingClientRect();
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      return { x, y, overlaps: y > dock.top && y < dock.bottom, reachable: button.contains(document.elementFromPoint(x, y)) };
+    });
+    expect(point.overlaps, 'the choice is over the reply box').toBe(true);
+    expect(point.reachable, 'the reply box does not take the click').toBe(true);
+    await page.mouse.click(point.x, point.y);
+    const chip = post.locator('.reactions button.reaction[aria-pressed="true"]');
+    await expect(chip).toBeVisible();
+    await chip.click();
+    await expect(chip).toHaveCount(0);
+  });
+
   test('quotes what the reader picked out of it', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);

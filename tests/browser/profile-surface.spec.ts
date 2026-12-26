@@ -291,6 +291,23 @@ async function capture(
 
 test.beforeAll(() => seedProfileFixture());
 
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`recent activity ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('opens the latest reply on page two of its topic', async ({ page }, info) => {
+      await page.setViewportSize(viewport(info));
+      await visit(page, '/u/galadriel?activity=posts');
+      const reply = page.locator('.profile-activity-title').first();
+      await expect(reply).toHaveText('Who changed what — and can you prove the rollback?');
+      await reply.click();
+      await expect(page).toHaveURL(/\/t\/\d+-[^?]+\?page=2#p\d+$/);
+      await expect(page.locator('article:target')).toContainText('Profile response 22:');
+      await expect(page.locator('article:target')).toBeInViewport();
+    });
+  });
+}
+
 test('profile review: activity titles are whole, and the details stand beside the activity', async ({ page }, info) => {
   const messages = captureBrowserMessages(page);
   for (const width of projectName(info) === 'mobile' ? [390, 320] : [1440, 1024]) {

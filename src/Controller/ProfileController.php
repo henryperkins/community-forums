@@ -165,7 +165,7 @@ final class ProfileController extends Controller
                         'kind' => 'posts', 'id' => (int) $post['id'],
                         // Titles are stored without an added "Re: " prefix.
                         'title' => $post['thread_title'],
-                        'url' => '/t/' . (int) $post['thread_id'] . '-' . $post['thread_slug'] . '#p' . (int) $post['id'],
+                        'url' => '/posts/' . (int) $post['id'],
                         'created_at' => $post['created_at'],
                         'board_name' => $post['board_name'],
                     ];

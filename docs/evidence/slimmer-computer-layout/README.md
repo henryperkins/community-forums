@@ -174,6 +174,25 @@ The remaining 117 Chromium cases passed across `desk-layout-inbox`, `desk-layout
 
 On Linux with PHP 8.2.36, MariaDB 10.11.19 and PHPUnit 11.5.56, `composer test -- --display-skipped` passed 4,221 of 4,222 tests with 77,924 assertions. The one skipped migration 0077 rehearsal passed separately with 26 assertions on its required empty `retroboards_thread_intelligence_clean` database. The final run used a temporary `APP_KEY` and a 768 MB CLI memory limit after the initial container runs exposed a missing key and an insufficient memory limit.
 
+### PR #131 review fixes, 2026-12-26 UTC
+
+Local changes to `dc00117a` produced manifest `62ad4eae29b1627b`. The previous assets failed seven new Chromium checks covering the draft races, reaction picker, read toggle and empty Inbox. The profile case used a separate fixture with a 22-reply conversation.
+
+| Area | What the checks established |
+| --- | --- |
+| Drafts | Hold the rich editor import in one tab while a second tab saves a Feedback topic. The first tab keeps its General title and blank body, and both stored copies still hold the original Feedback draft. Resolve a separate conflict, switch boards and verify both stores and the published test topic. |
+| Board eligibility | Resume a writable hidden board from a device copy and an account copy without adding it to the picker. Type before the script starts or while an account check is pending. A late hidden-board response offers the original destination. A late 404 keeps the two copies separate and requires a destination when the account copy is chosen. |
+| Clicks and selection | Place the last reaction over the sticky reply box and add and remove it. Check the read toggle and the first letter separately at 861, 900, 1023 and 1024px. Select all unread rows, open each in turn and confirm the empty view has no selection controls. |
+| Links to posts | Open a page-two reply from recent activity in desktop and mobile Chromium with scripts on and off. The PHP test opens the same post on page one for a guest and page two for a reader who chose ten posts per page. It checks Recent activity, Posts, Commends and Following. |
+
+On Windows, PHP 8.3.38 served the built files to Playwright 1.61.1. Chromium 149.0.7827.55 passed all 55 desktop writing, 25 desktop Inbox layout, 13 Inbox preview, 30 Phase 3 draft and 32 draft recovery cases across the runs and focused reruns. Additional checks covered profile and feed navigation, the board margin, reactions, touch and mobile layouts. WebKit 26.5 passed the seven draft scenarios and the desktop and mobile checks for the affected controls and links. These were local browser runs with disposable databases and emulated touch.
+
+The reruns separated a fixture with an extra solved topic, kept an administrator's opening post in chronological order with the replies, and tested horizontal overflow against the available page width with the Windows scrollbar. The profile and Inbox cases also passed together after seeding the corrected conversation.
+
+WebKit showed a 45px offset on Following in two combined runs. The same test passed alone and in the combined reruns with tracing. With optional Playwright tracing enabled, the title field stayed hidden in two runs that deliberately withheld the composer script. Those attempts stopped before typing. All seven draft scenarios passed together with the repository's normal tracing setting of `off`. The cause of the timing differences is unconfirmed.
+
+Linux PHP 8.2.36, MariaDB 10.11.19 and PHPUnit 11.5.56 ran `COMPOSER_PROCESS_TIMEOUT=0 composer test -- --display-skipped`. Of 4,223 tests, 4,222 passed with 77,939 assertions. Migration 0077 skipped on the shared test schema and passed separately with 26 assertions on its required empty schema. The Forum CSS, icon, catalogue and manifest checks passed, as did all 35 asset and Worker tests. The three new files matched the manifest hashes. The three previous release entries stayed unchanged.
+
 ### After `dc00117a`
 
 That commit was checked once more on Linux, in the setting that [Checks](#checks) describes: all 230 phone checks passed, and 246 of the 247 computer checks. That run, the older files and the review of the pull request led to four small changes:

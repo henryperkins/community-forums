@@ -1194,7 +1194,7 @@
    a ring in its place, which marks it unread. */
 .main .thread-row-board .unread-toggle {
     position: absolute; z-index: 2; inset-inline-start: 0; inset-block-start: calc(var(--row-pad) + 1.35rem / 2 - 22px);
-    inline-size: max(28px, var(--gutter)); block-size: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer;
+    inline-size: var(--gutter); block-size: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer;
 }
 .main .thread-row-board .unread-toggle > .unread-dot { inset-block-start: 18px; }
 .unread-ring { position: absolute; inset-inline-start: calc(var(--dot-start) - 3px); inset-block-start: 15px; box-sizing: border-box; inline-size: 14px; block-size: 14px; border: 2px solid var(--border-strong); border-radius: 50%; }
@@ -1265,6 +1265,7 @@
     .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .row-who { padding-inline-end: var(--count-room); }
     .main :is(.discussion-replies, .thread-row-board .row-count, .thread-row-inbox .row-count) { order: 9; flex: 1 0 auto; justify-content: flex-end; margin-inline-start: calc(-1 * var(--count-room)); text-align: end; }
     /* Only unread rows have the control: a topic offers "Mark unread from here". */
+    .main .thread-row-board .unread-toggle { min-inline-size: 28px; }
     .main .thread-row-board .unread-toggle:has(.unread-ring) { display: none; }
 
     /* An Inbox row has no button for the star: a star follows the title, and the
@@ -1656,8 +1657,9 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .post-toolbar-button:not([hidden]) { display: flex; }
     .post-toolbar .post-toolbar-button:not(.post-toolbar-labelled) { inline-size: var(--tool); }
     .post-toolbar .post-toolbar-button { block-size: var(--tool); border-radius: var(--radius-md); }
-    /* An open menu or picker covers the posts under it and the reply box. */
-    .post-toolbar details[open] { z-index: calc(var(--z-chrome, 40) + 2); }
+    /* Raise the picker's whole grid item above the reply box. Its own stacking
+       context would otherwise keep even an open picker behind the dock. */
+    .post-toolbar details[open], .post-toolbar-quick:has(> .reaction-add[open]) { z-index: calc(var(--z-chrome, 40) + 2); }
 
     /* Lines stay at a length that reads well. Code and tables have the whole
        column, so a line of 80 characters of code fits. */
