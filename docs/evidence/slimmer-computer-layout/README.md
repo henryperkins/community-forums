@@ -8,6 +8,8 @@ The [desktop refinement pass](desktop-refinement.md) compares the changes that f
 
 The [finishing pass](desktop-finish.md) compares the next local revision against that first pass, including reading widths at larger text sizes, first-screen counts, writing and recovery.
 
+The [review follow-up](review/README.md) compares the fixes for draft recovery, the title field, header fit, control contrast and typing performance with `8cb29681`.
+
 ## Pages, before and after
 
 | Page | What to look at |
