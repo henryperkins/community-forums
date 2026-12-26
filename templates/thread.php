@@ -92,7 +92,7 @@ $openedElsewhere = !empty($discussion_return);
 if ($openedElsewhere) {
     $backUrl = $discussion_return . '#discussion-' . (int) $thread['id'];
     $backTag = str_starts_with($discussion_return, '/tags/') ? substr(explode('?', $discussion_return, 2)[0], strlen('/tags/')) : null;
-    $backName = $backTag === null ? 'Discussions' : (array_column($thread_tags ?? [], 'name', 'slug')[$backTag] ?? 'Subjects');
+    $backName = $backTag === null ? 'Discussions' : (array_column($thread_tags ?? [], 'name', 'slug')[$backTag] ?? 'Tags');
 }
 ?>
 <article class="thread thread-conversation thread-study" data-thread-study data-thread-id="<?= (int) $thread['id'] ?>">

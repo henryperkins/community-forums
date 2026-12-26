@@ -54,6 +54,44 @@ test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'des
 test.describe('every settings page', () => {
   test.beforeEach(async ({ page }) => { await signInAs(page, READER); });
 
+  test('borrows the board drawer without changing the saved sidebar preference', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await page.goto('/settings/account');
+    const opener = page.locator('[data-nav-toggle]'), rail = page.locator('[data-sidebar]');
+    const preference = page.locator('[data-panel-form="rail"] button');
+    const saved = await preference.getAttribute('aria-pressed');
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && request.url().endsWith('/settings/member-surfaces')) { writes.push(request.url()); }
+    });
+    await expect(opener).toBeVisible();
+    await expect(preference).toBeHidden();
+    await expect(rail).toBeHidden();
+    expect((await page.locator(PANE).boundingBox())!.width).toBeGreaterThanOrEqual(550);
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-nav-close]')).toBeFocused();
+    await expect(rail).toBeVisible();
+    const firstLine = await drawn(page, { close: '[data-nav-close]', category: '[data-sidebar] .board-rail-cat' });
+    await expect(rail.locator('.nav-drawer-name')).toBeHidden();
+    level(firstLine.close!, firstLine.category!, 'the close control shares the first line when the name fits in the header');
+    await expect(page.locator('main')).toHaveJSProperty('inert', true);
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Control+b');
+    await expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(opener).toBeHidden();
+    await expect(preference).toBeVisible();
+    await expect(preference).toHaveAttribute('aria-pressed', saved!);
+    await expect(page.locator('main')).toHaveJSProperty('inert', false);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(rail).toBeHidden();
+    await expect(page.locator('[data-settings-mobile-nav]')).toBeHidden();
+    await expect(page.locator(LIST)).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
   for (const width of [1280, 1024, 861, 1920]) {
     test(`starts with its own name, beside the list of sections, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -67,6 +105,7 @@ test.describe('every settings page', () => {
         expect(Math.abs(at.pane.top - HEADER - LINE), `${where}: which follows at once`).toBeLessThanOrEqual(1);
         expect([at.pane.width <= 640, at.pane.right <= edge.right + 1], `${where}: in one column`).toEqual([true, true]);
         if (width >= 1280) { expect(at.pane.width, where).toBe(640); }
+        if (width >= 1440) { expect(edge.right - at.pane.right, `${where}: distribute spare space on both sides`).toBeLessThanOrEqual(80); }
 
         expect(Math.abs(at.mark.left - edge.left), `${where}: the sections start at the page's margin`).toBeLessThanOrEqual(1);
         level(await wordsOf(page.locator(FRAME.group).first()), at.name, `${where}: their first word is level with the name`);
@@ -88,14 +127,14 @@ test.describe('every settings page', () => {
     const links = await rowsOf(page, LINK, { row: '', mark: '.icon', word: 'span' }) as Array<Record<string, Part>>;
     for (const { row, mark, word } of links) {
       const on = word.text === 'Security';
-      expect([row.height, mark.width, word.size, word.weight, word.left - mark.right], word.text).toEqual([34, 16, 15, on ? 600 : 400, 10]);
+      expect([row.height, mark.width, word.size, word.weight, word.left - mark.right], word.text).toEqual([34, 18, 15, on ? 700 : 400, 10]);
       level(mark, word, word.text);
     }
     const lit = page.locator(`${LINK}[aria-current="page"]`), board = page.locator('.board-rail-item.is-active, .board-rail-item').first();
     expect([await style(lit, 'background-color'), await style(lit, 'color')]).toEqual([await token(page, '--brand-subtle'), await token(page, '--on-brand-subtle')]);
     expect(await style(lit, 'border-radius')).toBe(await style(board, 'border-radius'));
     for (const title of (await rowsOf(page, `${LIST} .settings-rail-group`, { title: '.settings-rail-title', first: 'a' })) as Array<Record<string, Part>>) {
-      expect([title.title.size, title.title.weight, title.title.left - title.first.left], title.title.text).toEqual([14, 600, 0]);
+      expect([title.title.size, title.title.weight, title.title.left - title.first.left], title.title.text).toEqual([16, 700, 0]);
     }
     await expect(page.locator(`${LIST} [data-tour-replay]`)).toBeVisible();
 
@@ -123,8 +162,12 @@ test.describe('every settings page', () => {
     await page.setViewportSize({ width: 1280, height: 520 });
     const last = page.locator(LINK).last();
     await last.focus();
-    const [list, link] = [((await drawn(page, FRAME)) as Frame).list, (await last.boundingBox())!];
-    expect([list.top >= HEADER, list.bottom <= 520, link.y >= list.top, link.y + link.height <= list.bottom], 'the last one is in reach').toEqual([true, true, true, true]);
+    // Resizing and scrolling the focused link into view can span two frames.
+    await expect(last).toBeFocused();
+    await expect.poll(() => last.evaluate((el, header) => {
+      const list = el.closest('.settings-rail-desktop')!.getBoundingClientRect(), link = el.getBoundingClientRect();
+      return [list.top >= header, list.bottom <= 520, link.top >= list.top, link.bottom <= list.bottom];
+    }, HEADER), 'the last one is in reach').toEqual([true, true, true, true]);
 
     // A window as low as a phone on its side keeps nothing on screen.
     await page.setViewportSize({ width: 1280, height: 480 });
@@ -132,21 +175,65 @@ test.describe('every settings page', () => {
     await expect.poll(async () => ((await drawn(page, FRAME)) as Frame).list.top).toBeLessThan(-300);
   });
 
-  test('gives enlarged words the room they need', async ({ page }) => {
-    for (const width of [1280, 1024, 861]) {
+  test('keeps settings usable as larger type folds the two lists in sequence', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/settings/account');
+    for (const [size, width, boards, sections] of [
+      [16, 1280, true, true], [20, 1280, false, true], [32, 1280, false, true],
+      [32, 1024, false, false], [32, 861, false, false], [16, 861, false, true], [16, 1280, true, true],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
+      await expect(page.locator('[data-sidebar]')).toBeVisible({ visible: boards });
+      await expect(page.locator(LIST)).toBeVisible({ visible: sections });
+      const chooser = page.locator('[data-settings-mobile-nav]');
+      await expect(chooser).toBeVisible({ visible: !sections });
+      expect((await page.locator(PANE).boundingBox())!.width).toBeGreaterThanOrEqual(Math.min(25 * size, 780));
+      if (!sections) {
+        await chooser.locator('summary').press('Enter');
+        await expect(chooser.getByRole('link', { name: 'Security' })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(chooser.locator('summary')).toBeFocused();
+        await expect(chooser.locator('nav')).toBeHidden();
+      }
+    }
+  });
+
+  test('focus follows the settings navigation when the sections fold or return', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/settings/account');
+    const section = page.locator(`${LINK}[aria-current="page"]`);
+    await section.focus();
+    await enlarge(page);
+    await expect(page.locator('[data-settings-mobile-nav] summary')).toBeFocused();
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+    await expect(section).toBeFocused();
+  });
+
+  for (const width of [1280, 1024, 861]) {
+    test(`gives enlarged words the room they need at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       for (const [route] of [...PAGES, STEP]) {
         await page.goto(route);
         await enlarge(page);
         const where = `${route} at ${width}px`;
+        await expect(page.locator('html'), where).toHaveCSS('font-size', '32px');
+        if (width < 39 * 32) { await expect(page.locator('[data-settings-mobile-nav]'), where).toBeVisible(); }
         await expect.poll(() => sideways(page), where).toBeLessThanOrEqual(0);
         const at = await drawn(page, FRAME) as Frame;
-        expect([at.pane.left >= at.list.right + 16, at.name.left === at.pane.left, at.name.bottom <= at.pane.top + 1], where).toEqual([true, true, true]);
+        if (width < 39 * 32) {
+          const chooser = page.locator('[data-settings-mobile-nav]');
+          await expect(chooser, where).toBeVisible();
+          expect(at.list, where).toBeUndefined();
+          expect((await chooser.boundingBox())!.y, where).toBeLessThan(at.pane.top);
+          expect(at.pane.width, where).toBeGreaterThanOrEqual(780);
+        } else { expect(at.pane.left, where).toBeGreaterThanOrEqual(at.list.right + 16); }
+        expect([at.name.left === at.pane.left, at.name.bottom <= at.pane.top + 1], where).toEqual([true, true]);
         expect(await crushedLines(page, '.main'), where).toEqual([]);
         expect(await splitWords(page, '.settings-pane'), where).toEqual([]);
       }
-    }
-  });
+    });
+  }
 });
 
 test.describe('a group of settings', () => {
@@ -222,7 +309,15 @@ test.describe('a group of settings', () => {
     await page.setViewportSize({ width: 861, height: 800 });
     await page.goto('/settings/account');
     const [first, second] = await Promise.all(['display_name', 'pronouns'].map(box));
-    expect([second.x, second.y > first.y + first.height], 'in a narrow window they stand under each other').toEqual([first.x, true]);
+    expect([first.y, second.x - first.x - first.width], 'the drawer leaves room for a pair').toEqual([second.y, 16]);
+    await enlarge(page);
+    // The header and field widths reflow together. Read both fields in one
+    // frame after the header has moved the section links to their own line.
+    await expect(page.locator('.forum-bar')).toHaveAttribute('data-bar-stacked', '');
+    const { large, below } = await drawn(page, {
+      large: `${PANE} [name="display_name"]`, below: `${PANE} [name="pronouns"]`,
+    });
+    expect([below!.left, below!.top > large!.bottom], 'enlarged fields stack').toEqual([large!.left, true]);
   });
 
   test('explains a switch under its words', async ({ page }) => {
@@ -331,6 +426,7 @@ test.describe('a list of what a member has', () => {
     expect((await bicycles.boundingBox())!.y, 'what follows makes room').toBeGreaterThan(other.y + 100);
     await frequency.selectOption('daily');
     await save.click();
+    await expect(row('Quiet carriages worth knowing').locator('summary')).toHaveAccessibleName(/^Delivery for Quiet carriages worth knowing: Daily$/);
     expect(await drawnWords(row('Quiet carriages worth knowing').locator('summary'))).toBe('Daily');
   });
 
@@ -475,6 +571,28 @@ test.describe('the boards a member keeps', () => {
     await star.click();
     await expect(star).toHaveAttribute('aria-pressed', 'true');
     expect(await star.locator('svg').evaluate((el) => !el.classList.contains('is-outline'))).toBe(true);
+  });
+
+  test('keeps long starred topics and the favorite action usable at double size', async ({ page }) => {
+    await page.goto('/settings/boards');
+    await enlarge(page);
+    const topics = page.getByRole('combobox', { name: 'Starred topic' });
+    const favorite = page.getByRole('button', { name: 'Favorite Field notes' });
+    await expect(topics).toBeVisible();
+    for (const width of [1280, 1024, 861]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const title of ['Moving the weekly digest to Monday mornings', 'Transportation'.repeat(8)]) {
+        await topics.evaluate((el: HTMLSelectElement, text) => { el.selectedOptions[0]!.text = text; }, title);
+        await topics.focus();
+        await expect(topics).toBeFocused();
+        await expect.poll(() => sideways(page), `${width}px: ${title}`).toBeLessThanOrEqual(0);
+        await expect(topics.locator('option:checked')).toHaveText(title);
+        const control = (await topics.boundingBox())!;
+        expect(control.x + control.width).toBeLessThanOrEqual(width);
+      }
+    }
+    expect((await favorite.locator('svg').boundingBox())!.width).toBeGreaterThanOrEqual(30);
+    expect((await favorite.boundingBox())!.width).toBe(44);
   });
 
   test('say what a folder or a feed holds in two lines, and open what changes it under them', async ({ page }) => {

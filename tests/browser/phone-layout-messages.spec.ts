@@ -207,6 +207,25 @@ test.describe('a conversation', () => {
     expect((await header(page)).top).toBe(0);
   });
 
+  test('respects a scroll back to the header before the initial composer reveal', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 2000);
+    await page.goto(at.talk);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => window.scrollY)).toBe(NAME_ROW);
+    // Scroll after fonts settle but before the pending frame runs.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.clock.runFor(50);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // An explicit focus still brings the box back onto the screen.
+    await page.locator('.dm-composer :is(textarea, [contenteditable="true"]):visible').first()
+      .evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.clock.runFor(50);
+    expect(await page.locator('.dm-composer').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(664);
+  });
+
   test('keeps its place when it opens at a message', async ({ page }) => {
     await page.goto(at.talk);
     const first = await page.locator('.dm-line').first().getAttribute('id');

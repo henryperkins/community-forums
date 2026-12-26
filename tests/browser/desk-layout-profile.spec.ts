@@ -66,7 +66,7 @@ test.describe('a profile', () => {
       expect([numbers[0][''].left, numbers[0][''].top >= at.handle.bottom], where).toEqual([at.name.left, true]);
       for (const [i, number] of numbers.entries()) {
         const what = `${where}: ${number.word.text}`;
-        expect([number.number.size, number.number.weight, number.word.size, number[''].height >= 24], what).toEqual([15, 600, 15, true]);
+        expect([number.number.size, number.number.weight, number.word.size, number[''].height >= 24], what).toEqual([15, 700, 15, true]);
         expect(number.word.left - number.number.right, `${what}: the number is read first`).toBeGreaterThan(0);
         if (i > 0) { expect(Math.abs(number[''].left - numbers[i - 1][''].right - 18), what).toBeLessThanOrEqual(.5); }
       }
@@ -137,7 +137,7 @@ test.describe('a profile', () => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/u/wren');
       const where = `${width}px`, at = await drawn(page, sections) as Record<keyof typeof sections, Rect>;
-      expect([at.aside.width, at.aside.right, at.aside.left - at.main.right], `${where}: a column of its own`).toEqual([240, at.page.right, 48]);
+      expect([at.aside.width, at.aside.right, at.aside.left - at.main.right], `${where}: a column of its own`).toEqual([240, at.page.right, width === 1024 ? 24 : 48]);
       expect([at.main.left, at.main.top, at.aside.top], where).toEqual([at.page.left, at.tabs.bottom + 16, at.tabs.bottom + 16]);
       expect([await style(page.locator('.profile-overview-aside'), 'background-color'), await style(page.locator('.profile-overview-aside'), 'border-left-width')], `${where}: without a card`).toEqual([NONE, '0px']);
       expect([await style(page.locator('.profile-bio .prose'), 'font-size'), await style(page.locator(sections.name), 'font-size'), await style(page.locator('.profile-overview-aside h2').first(), 'font-size')], where).toEqual(['16px', '17px', '17px']);
@@ -167,7 +167,7 @@ test.describe('a profile', () => {
       await page.goto(route);
       const first = page.locator(row).first();
       await expect(first.locator('button'), `${route}: the row has no second step`).toHaveCount(0);
-      if (title !== 'a') { expect([await style(first.locator(title), 'font-size'), await style(first.locator(title), 'font-weight')], route).toEqual(['16px', '500']); }
+      if (title !== 'a') { expect([await style(first.locator(title), 'font-size'), await style(first.locator(title), 'font-weight')], route).toEqual(['16px', '600']); }
       const { width, height } = (await first.boundingBox())!;
       await first.click({ position: { x: width - 3, y: height - 5 } });
       await expect(page, route).toHaveURL(where);

@@ -1048,6 +1048,9 @@ test.describe('writing', () => {
       await page.goto(at.mine);
       const where = `${width}px`;
       const form = '.post-edit[open] .writing-form';
+      // This checks the rich toolbar. Opening the native field during
+      // import can intentionally keep the edit in source mode.
+      await expect(page.locator('.post-op .post-edit .ProseMirror')).toBeAttached();
       await page.locator('.post-op .post-menu > summary').tap();
       await page.locator('.post-op .post-menu').getByRole('button', { name: 'Edit', exact: true }).tap();
       await expect(page.locator(`${form} .ProseMirror`)).toBeVisible();
@@ -1428,6 +1431,11 @@ test.describe('the Boards page', () => {
   test.afterAll(() => { fixture('cleanup'); });
   const HOME = '/?pane=boards&sort=category&peek=3';
   const control = '[data-directory-view-sheet] > summary';
+  // The large board includes a topic with 12,345 replies. The phone shows
+  // the topic count and preserves both grouped totals for screen readers.
+  const spokenTotals = (slug: string) => slug === 'phone-rows'
+    ? / 14 topics · 12,450 posts$/
+    : / \d{1,3} topics? · \d{1,3} posts?$/;
 
   // Before this layout a member's first topic stood 541px down the page, under a title bar, an introduction and a box.
   test('starts with its name and its order on one line, then each board and its topics', async ({ page }, info) => {
@@ -1454,7 +1462,7 @@ test.describe('the Boards page', () => {
         const which = `${where}: ${board.name}`;
         expect(board.title.left, which).toBeCloseTo(16, 0);
         expect(board.facts.text, `${which}: how many topics`).toMatch(/^\d+ topics?$/);
-        expect(board.says, `${which}: the rest is still read out`).toMatch(/\d+ topics? · \d+ posts?$/);
+        expect(board.says, `${which}: the rest is still read out`).toMatch(spokenTotals(board.name));
         expect(board.facts.right, `${which}: at the end of the line`).toBeCloseTo(width - 16, 0);
         expect(Math.abs(middle(board.facts) - middle(board.title)), `${which}: on the name's line`).toBeLessThanOrEqual(3);
         if (board.about) { expect(board.about.top, `${which}: what it is for goes under both`).toBeGreaterThanOrEqual(board.title.bottom - 4); }
@@ -1480,7 +1488,7 @@ test.describe('the Boards page', () => {
     const about = page.locator('.forum-directory__about');
     await expect(about.getByRole('link', { name: 'inbox' })).toHaveAttribute('href', '/inbox');
     await expect(about).toContainText('6 boards');
-    const subjects = (await about.getByRole('link', { name: 'Browse by subject' }).boundingBox())!;
+    const subjects = (await about.getByRole('link', { name: 'Browse all tags' }).boundingBox())!;
     expect(subjects.height).toBeGreaterThanOrEqual(44);
 
     await page.setViewportSize({ width: 390, height: 664 });
@@ -1565,7 +1573,7 @@ test.describe('the Boards page', () => {
       for (const one of boards) {
         // A board with nothing to rank says how many topics it has.
         expect(one.facts.text, `${order}: ${one.name}`).toMatch(one.topics.length > 0 ? board : /^\d+ (topic|commend)s?$/);
-        expect(one.says, `${order}: ${one.name}: read out whole`).toMatch(/\d+ topics? · \d+ posts?$/);
+        expect(one.says, `${order}: ${one.name}: read out whole`).toMatch(spokenTotals(one.name));
         for (const line of one.topics) {
           expect(line.aside!.text, `${order}: ${line.title.text}`).toMatch(topic);
           expect(line.says, `${order}: ${line.title.text}`).toMatch(topicSays);
@@ -1589,7 +1597,7 @@ test.describe('the Boards page', () => {
       expect(at.control!.top, `${where}: the order is on the name's line`).toBeLessThan(at.name!.bottom);
       expect(at.words!.top, where).toBeGreaterThanOrEqual(at.name!.bottom - 12);
       expect(at.totals!.top, where).toBeGreaterThanOrEqual(at.words!.bottom);
-      expect(at.subjects!.height, `${where}: Browse by subject`).toBeGreaterThanOrEqual(44);
+      expect(at.subjects!.height, `${where}: Browse all tags`).toBeGreaterThanOrEqual(44);
       if (at.subjects!.left >= at.totals!.right) {
         expect(Math.abs(middle(at.subjects!) - middle(at.totals!)), `${where}: beside the totals`).toBeLessThanOrEqual(3);
       } else {

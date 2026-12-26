@@ -49,7 +49,7 @@ final class AppForumIndexDesignTest extends TestCase
         @$document->loadHTML($body);
         $dom = new DOMXPath($document);
         self::assertSame('/discussions', $dom->evaluate('string(//header//nav[@aria-label="Primary"]/a[1]/@href)'));
-        self::assertSame(3, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link]')->length, 'All tags, Connections and who is online');
+        self::assertSame(3, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link]')->length, 'Browse all tags, Connections and who is online');
         self::assertSame(0, $dom->query('//main//a[@data-menu-link]')->length, 'Guest navigation belongs to the rail.');
         $line = $dom->query('//main//*[@data-subheader]');
         self::assertSame(1, $line->length);

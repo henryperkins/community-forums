@@ -100,6 +100,7 @@ test.describe('notifications', () => {
       'Wren replied to', 'Bartholomew Featherstonehaugh-Cholmondeley reacted to your post', 'Wren mentioned you in', 'Tam Abara followed you',
       'Your answer was accepted in', 'You earned a badge', 'Bartholomew Featherstonehaugh-Cholmondeley started a topic',
     ]);
+    await expect(page.locator('.notification-open').nth(1)).toHaveAccessibleName(/reacted to your post\s+in\s+\S/);
     expect(rows[0].topic!.text, 'a line of its own needs no quotation marks').toBe('Boots or shoes for wet ground');
     const shapes = [/^4[34]m$/, /^5h$/, /^10h$/, /^15h$/, /^1d$/, /^6d$/, /^[A-Z][a-z]{2} \d{1,2}(, \d{4})?$/];
     for (const [i, shape] of shapes.entries()) { expect(rows[i].time!.text).toMatch(shape); }
@@ -208,6 +209,9 @@ test.describe('search', () => {
       const rows = await rowsOf(page, '.search-result', PARTS);
       expect(rows.length, where).toBeGreaterThanOrEqual(8);
       expect(rows[0].row!.top - line.scope.bottom, `${where}: the answers follow`).toBeLessThanOrEqual(2);
+      const attribution = page.locator('.search-result-byline').first();
+      await expect(attribution.locator('time[datetime]')).toBeVisible();
+      await expect(attribution.locator('.search-author')).toBeHidden();
       for (const { row, title, words: snippet, where: board } of rows) {
         const what = `${where}: ${title!.text}`;
         expect([row!.left, row!.right], what).toEqual([MARGIN, width - MARGIN]);
@@ -775,7 +779,7 @@ test.describe('a tag', () => {
     create: '.discussion-create', all: '.discussion-lens > a:first-child', order: '.discussion-control > summary', subjects: '.discussion-control ~ .discussion-control > summary', first: '.discussion-row',
   };
   const PARTS = { row: '', title: '.discussion-title', subject: '.discussion-tag' };
-  const menu = (page: Page) => page.locator('.discussion-control').filter({ has: page.locator('summary', { hasText: 'Subjects' }) });
+  const menu = (page: Page) => page.locator('.discussion-control').filter({ has: page.locator('summary', { hasText: 'Tags' }) });
 
   test('starts with the way back, its name and Follow on one line, then its topics', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
@@ -822,7 +826,7 @@ test.describe('a tag', () => {
     expect(await subjects('/tags/phone-exports')).toEqual({ [many]: 'Ideas', 'Exporting a season of notes': null });
   });
 
-  test('keeps what else the list can do in its Subjects menu', async ({ page }) => {
+  test('keeps what else the list can do in its Tags menu', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 664 });
@@ -836,7 +840,7 @@ test.describe('a tag', () => {
       expect([box.x >= 8, box.x + box.width <= width - 8, box.y >= 0, box.y + box.height <= 664 - 8], where).toEqual([true, true, true, true]);
       const links = await panel.locator('a').evaluateAll((all) => all.map((el) => ({ words: el.textContent!.replace(/\s+/g, ' ').trim(), height: el.getBoundingClientRect().height, seen: el.getClientRects().length > 0 })));
       expect(links.slice(0, 3).map(({ words }) => words), `${where}: this tag's own actions lead`).toEqual(['Search within Questions', 'Save as feed', expect.any(String)]);
-      expect(links.map(({ words }) => words), where).toEqual(expect.arrayContaining(['All tags', 'Add Ideas · 1 topic']));
+      expect(links.map(({ words }) => words), where).toEqual(expect.arrayContaining(['Browse all tags', 'Add Ideas · 1 topic']));
       for (const link of links) { expect([link.seen, link.height >= 44], `${where}: ${link.words}`).toEqual([true, true]); }
       if (width === 390) { await shot(page, 'tag-subjects'); }
       // A mark is level with the first line of its name, however many the name has.

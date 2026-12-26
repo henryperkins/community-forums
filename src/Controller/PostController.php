@@ -772,6 +772,7 @@ final class PostController extends Controller
             'board_slug' => $savedBoard !== null ? (string) $savedBoard['slug'] : null,
             'eligible' => $eligible,
             'resume_url' => $eligible ? '/compose?draft=' . (int) $draft['id'] : null,
+            'updated_at' => $eligible ? $draft['updated_at'] : null,
             'title' => $eligible ? trim((string) ($values['title'] ?? '')) : '',
             'snippet' => $eligible ? mb_strimwidth(trim((string) ($values['body'] ?? '')), 0, 140, '…') : '',
         ];

@@ -41,5 +41,5 @@ $nothing = empty($page['items']) && $unread === 0 && empty($page['before']) && !
             <?php if ($page['next_before'] !== null): ?><a class="btn btn-small" rel="next" href="<?= $e($url($filter, ['before' => $page['next_before']])) ?>">Next</a><?php endif; ?>
         </nav>
     <?php endif; ?>
-    <p class="notification-prose">Topics you follow are in your <a href="/inbox">inbox</a>. <a href="/settings/notifications">Notification settings</a></p>
+    <p class="notification-prose"><span>Topics you follow are in your <a href="/inbox">inbox</a>.</span> <a href="/settings/notifications">Notification settings</a></p>
 </section>

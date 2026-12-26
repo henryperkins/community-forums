@@ -277,7 +277,7 @@ final class AppAnonymousPostingTest extends TestCase
         $this->actingAs($carl);
         $resp = $this->get('/notifications');
         $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, 'Anonymous started a topic');
+        $this->assertSeeText($resp, '<strong class="notification-actor">Anonymous</strong> started a topic');
         self::assertStringNotContainsString('Alice Real', $this->notificationList($resp->body()));
     }
 
@@ -307,7 +307,7 @@ final class AppAnonymousPostingTest extends TestCase
         $this->actingAs($carl);
         $resp = $this->get('/notifications');
         $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, 'Anonymous mentioned you');
+        $this->assertSeeText($resp, '<strong class="notification-actor">Anonymous</strong> mentioned you');
         self::assertStringNotContainsString('Bob Real', $this->notificationList($resp->body()));
     }
 
@@ -362,7 +362,7 @@ final class AppAnonymousPostingTest extends TestCase
         $this->actingAs($alice);
         $resp = $this->get('/notifications');
         $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, 'Anonymous replied');
+        $this->assertSeeText($resp, '<strong class="notification-actor">Anonymous</strong> replied');
         self::assertStringNotContainsString('Bob Real', $this->notificationList($resp->body()));
     }
 

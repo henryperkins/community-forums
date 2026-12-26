@@ -29,7 +29,7 @@ $primaryChoices = array_values(array_filter($filter_tags, $isPrimaryChoice));
 $otherChoices = array_values(array_filter($filter_tags, static fn (array $choice): bool => !$isPrimaryChoice($choice)));
 $groupChoices = $primaryChoices !== [] && $otherChoices !== [];
 $density = ($appearance['density'] ?? 'comfortable') === 'compact' ? 'Compact' : 'Comfortable';
-// Subjects holds what the list leads to, a search within it and a feed of it,
+// The Tags menu holds what the list leads to, a search within it and a feed of it,
 // then every subject, the tags related to the ones in view, and any other tag.
 $subjects = ($filter_tags !== [] || $active_tags !== []) && is_callable($primary_tags ?? null) ? $primary_tags() : [];
 $leads = [];
@@ -64,21 +64,21 @@ $addRelated = static fn (string $slug): string => $discussionUrl([...$activeSlug
     </details>
     <?php if ($filter_tags !== [] || $subjects !== [] || $leads !== []): ?>
         <details class="inbox-menu discussion-control" name="discovery-controls" data-inbox-menu data-inbox-menu-align="end">
-            <summary><?php if ($active_tags === [] && $subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?>Filter by tag<?php else: ?>Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?><?php endif; ?></summary>
+            <summary><?php if ($active_tags === [] && $subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?>Filter by tag<?php else: ?>Tags<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?><?php endif; ?></summary>
             <div class="inbox-menu-panel discussion-filter-panel" data-menu-panel>
                 <?php foreach ($leads as $href => $words): ?>
                     <a href="<?= $e($href) ?>"><?= $e($words) ?></a>
                 <?php endforeach; ?>
                 <?php if ($subjects !== []): ?>
                 <nav class="subject-shortcuts" aria-labelledby="discussion-subjects">
-                    <h2 id="discussion-subjects">Browse by subject</h2>
+                    <h2 id="discussion-subjects">Primary tags</h2>
                     <ul>
                         <?php foreach ($subjects as $subject): ?>
                         <li><a href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="primary" data-tag-tone="<?= $e(TagTaxonomy::normalizeTone($subject['tone'] ?? null)) ?>"<?= $activeSlugs === [$subject['slug']] ? ' aria-current="page"' : '' ?>>
                             <span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span>
                         </a></li>
                         <?php endforeach; ?>
-                        <li><a href="/tags">All tags</a></li>
+                        <li><a href="/tags">Browse all tags</a></li>
                     </ul>
                 </nav>
                 <?php endif; ?>
@@ -88,9 +88,9 @@ $addRelated = static fn (string $slug): string => $discussionUrl([...$activeSlug
                     <?php if ($active_tags !== []): ?><input type="hidden" name="tags" value="<?= $e(implode(',', $activeSlugs)) ?>"><?php endif; ?>
                     <?php if ($sortQuery): ?><input type="hidden" name="sort" value="<?= $e($sort) ?>"><?php endif; ?>
                     <?php if ($onlyUnread): ?><input type="hidden" name="unread" value="1"><?php endif; ?>
-                    <label for="discussion-tag">Tag</label>
+                    <label for="discussion-tag">Filter by tag</label>
                     <select name="tag" id="discussion-tag"<?= $active_tags === [] ? '' : ' required' ?>>
-                        <option value=""><?= $active_tags === [] ? 'All tags' : 'Choose a tag' ?></option>
+                        <option value=""><?= $active_tags === [] ? 'Any tag' : 'Choose a tag' ?></option>
                         <?php if ($groupChoices): ?>
                             <?php foreach ([['Primary tags', $primaryChoices], ['More tags', $otherChoices]] as [$groupLabel, $groupTags]): ?>
                                 <optgroup label="<?= $e($groupLabel) ?>">

@@ -361,6 +361,7 @@ final class AppComposerIntegrityTest extends TestCase
         self::assertSame(1, $native->query('//fieldset[@data-compose-draft-gate and @disabled]//form[@action="/threads"]')->length);
         self::assertSame(1, $native->query('//section[@data-compose-cross-board-draft]//a[@href="/compose?draft=' . $draft['id'] . '"]')->length);
         self::assertSame(1, $native->query('//section[@data-compose-cross-board-draft]//a[@href="/inbox"]')->length);
+        self::assertSame(iso_datetime($draft['updated_at']), $native->evaluate('string(//section[@data-compose-cross-board-draft]//time/@datetime)'));
         $discard = '//form[@action="/drafts/' . $draft['id'] . '/discard"]';
         self::assertSame((string) $draft['revision'], $native->evaluate('string(' . $discard . '/input[@name="revision"]/@value)'));
         self::assertSame('/compose?board=' . $this->board['slug'] . '&origin=board&return=%2Finbox', $native->evaluate('string(' . $discard . '/input[@name="return"]/@value)'));
@@ -389,6 +390,7 @@ final class AppComposerIntegrityTest extends TestCase
         $draft = json_decode($saved->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
         $entry = $this->fixedBoardComposer($this->board['slug']);
         $this->assertSeeText($entry, 'data-compose-cross-board-draft');
+        self::assertSame(0, $this->xpath($entry)->query('//section[@data-compose-cross-board-draft]//time')->length);
         foreach (['Private draft board sentinel', 'Sensitive draft title', 'Sensitive draft text', 'href="/compose?draft=' . $draft['id'] . '"'] as $protected) {
             $this->assertDontSeeText($entry, $protected);
         }

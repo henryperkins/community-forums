@@ -51,7 +51,7 @@ $permalink = (string) $permalink;
     <div class="post-toolbar-quick">
     <?php if ($canReact): ?>
         <details class="reaction-add post-toolbar-reactions" data-reaction-picker>
-            <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
+            <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?><span class="post-action-word" aria-hidden="true">React</span></summary>
             <?php // The reactions are printed once per page, in thread.php's palette
                   // template, and app.js copies them in when this opens (thread-view
                   // audit U17). Without script the link is the control. ?>
@@ -59,9 +59,9 @@ $permalink = (string) $permalink;
         </details>
     <?php endif; ?>
     <?php if ($quickEdit): ?>
-        <button type="button" class="post-toolbar-button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden aria-label="Edit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?></button>
+        <button type="button" class="post-toolbar-button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden aria-label="Edit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span class="post-action-word" aria-hidden="true">Edit</span></button>
     <?php elseif ($canReply): ?>
-        <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
+        <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span class="post-action-word" aria-hidden="true">Quote</span></button>
     <?php endif; ?>
     <?php if ($canAccept): ?>
         <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept" id="post-accept-<?= (int) $p['id'] ?>">

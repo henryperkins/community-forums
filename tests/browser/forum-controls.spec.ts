@@ -251,7 +251,7 @@ test.describe('native phone header', () => {
     const rail = page.locator('[data-sidebar]');
     await expect(rail).toBeVisible();
     await expect(page.locator('[data-nav-toggle]')).toBeHidden();
-    await rail.getByRole('link', { name: 'All tags', exact: true }).tap();
+    await rail.getByRole('link', { name: 'Browse all tags', exact: true }).tap();
     await expect(page).toHaveURL('/tags');
     await expect(page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible();
 
@@ -273,12 +273,18 @@ test('Forum emoji dialog contains keyboard focus and returns it to the right con
   await visit(page, '/compose?board=general');
   const form = page.locator('form.compose-topic-form');
   const editor = form.locator('textarea[name="body"]');
-  const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
-  await expect(trigger).toBeVisible();
   await expect(editor).toBeVisible();
   await editor.fill('Local keyboard focus fixture.');
-  await trigger.focus();
-  await page.keyboard.press('Enter');
+
+  const insert = form.getByRole('button', { name: 'Insert', exact: true });
+  const trigger = form.locator('[data-composer-tool="emoji"]');
+  async function openEmoji(key: 'Enter' | 'Space') {
+    await insert.press(key);
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveAccessibleName('Emoji');
+    await trigger.press('Enter');
+  }
+  await openEmoji('Enter');
 
   const dialog = form.getByRole('dialog', { name: 'Emoji', exact: true });
   const search = dialog.getByRole('searchbox', { name: 'Search emoji', exact: true });
@@ -306,19 +312,19 @@ test('Forum emoji dialog contains keyboard focus and returns it to the right con
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expectKeyboardFocus(trigger);
+  await expectKeyboardFocus(insert);
 
-  // The explicit close button also returns to the trigger.
-  await page.keyboard.press('Space');
+  // Closing explicitly also returns to the visible opener of the group.
+  await openEmoji('Space');
   await expect(search).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(close).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  await expectKeyboardFocus(trigger);
+  await expectKeyboardFocus(insert);
 
   // Choosing an emoji returns to the editing task, preserving the draft.
-  await page.keyboard.press('Enter');
+  await openEmoji('Enter');
   await search.fill('tada');
   const party = dialog.getByRole('gridcell', { name: 'Party popper', exact: true });
   await expect(party).toBeVisible();

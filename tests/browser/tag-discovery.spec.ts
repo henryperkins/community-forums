@@ -79,7 +79,7 @@ test.describe('390 px without JavaScript', () => {
     await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
     await composer.locator('fieldset[data-composer-tags]').scrollIntoViewIfNeeded();
     await capture(page, 'composer-prefill-390');
-    await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', intersection);
+    await expect(page.getByRole('link', { name: 'Back to forums', exact: true })).toHaveAttribute('href', intersection);
     const title = 'Keyboard workshop ' + Date.now();
     await composer.locator('[name=title]').fill(title);
     await composer.locator('[name=body]').fill('Notes from testing the two keyboard navigation topics.');
@@ -123,7 +123,7 @@ test.describe('shared creation with JavaScript disabled', () => {
       await expect(composer.getByRole('checkbox', { name: 'Accessibility', exact: true })).toBeChecked();
       await expect(composer.getByRole('checkbox', { name: 'Keyboards', exact: true })).toBeChecked();
       await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
-      await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+      await page.getByRole('link', { name: 'Back to forums', exact: true }).click();
       await expect(page.locator('.discussion-chip')).toHaveText(['Accessibility', 'Keyboards']);
     }
   });

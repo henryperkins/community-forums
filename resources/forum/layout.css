@@ -21,6 +21,16 @@
    - Text starts at --gutter; an unread dot sits in that margin.
    - Nothing is pinned at 480px of height or less. */
 
+/* Keep the member's artwork setting at normal size. Let essential marks
+   grow with the text independently of their mouse and touch targets. */
+@media (width > 860px) {
+    html {
+        --icon-ui: calc(var(--icon-size) + clamp(0px, .75rem - 12px, 12px));
+        --icon-emphasis: calc(var(--icon-ui) + 2px);
+    }
+    .main { --icon-size: var(--icon-ui); }
+}
+
 @media (max-width: 860px) {
     :root {
         --text-display-xl: 1.625rem; --text-display-lg: 1.375rem; --text-display-md: 1.25rem; --text-display-sm: 1.1875rem;
@@ -131,11 +141,9 @@
 .forum-bar .forum-bar-count[hidden] { display: none; }
 .forum-bar .forum-bar-surface:focus-visible { outline-offset: -3px; }
 
-/* The bell's count rides its top corner: from the middle of the bell for one
-   digit, and never more than 1px past the target for "99+". */
-.forum-bar [data-bell] { --bell-w: 44px; position: relative; }
+/* The phone badge rides the corner. On a computer it has its own space. */
+.forum-bar [data-bell] { position: relative; }
 .forum-bar [data-bell] > .bell-count {
-    position: absolute; inset-block-start: 0; inset-inline: calc(var(--bell-w) + 1px) auto; translate: min(-100%, (2px - var(--bell-w)) / 2);
     min-inline-size: 1.125rem; min-block-size: 1.125rem; padding: 0 4px; border-radius: var(--radius-pill);
     background: var(--accent); color: var(--accent-contrast); font-weight: 700; line-height: 1.125rem;
     box-shadow: 0 0 0 2px var(--surface-raised);
@@ -155,37 +163,47 @@
     .forum-bar > .forum-bar-surfaces { order: -1; }
     .forum-bar-railtoggle { inline-size: 40px; block-size: 40px; border-radius: var(--radius-md); background: none; color: var(--text-body); }
     .forum-bar-railtoggle.is-on:not(:hover) { background: none; color: var(--text-body); }
-    .forum-bar-railtoggle > .icon { inline-size: 20px; block-size: 20px; }
+    .forum-bar { --bar-icon: max(20px, var(--icon-emphasis)); }
+    .forum-bar-railtoggle > .icon { inline-size: var(--bar-icon); block-size: var(--bar-icon); }
+    .forum-bar > .nav-toggle > .icon { inline-size: max(22px, var(--bar-icon)); block-size: max(22px, var(--bar-icon)); }
 
-    /* Search gives way first and the name last. Under 7rem the name says nothing,
-       so the sections take a line of their own before it comes to that. */
+    /* Search gives way first and the name last. */
     .forum-bar-lockup { flex: 0 1 auto; container: none; padding-inline-start: 8px; }
     @container forum-bar (width < 60rem) { .forum-bar-lockup { min-inline-size: 7rem; } }
     .forum-bar-brand { gap: 8px; }
-    .forum-bar-mark { inline-size: 24px; block-size: 24px; }
+    .forum-bar-mark { inline-size: min(1.5rem, 34px); block-size: min(1.5rem, 34px); }
     .forum-bar-wordmark { font-size: 1.0625rem; line-height: 1.25; }
 
     /* With room to spare every section keeps as much as one with a count, so the
        labels stand evenly. */
-    .forum-bar-surfaces { --section-count: 1.75rem; align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
-    @container forum-bar (width >= 64rem) {
-        .forum-bar-surfaces { margin-inline-end: 12px; }
+    .forum-bar-surfaces { --section-count: 2rem; align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
+    .forum-bar-surfaces .forum-bar-surface { grid-auto-columns: 0; font-weight: var(--weight-medium); }
+    .forum-bar-surfaces .forum-bar-surface.is-active { font-weight: var(--weight-bold); }
+    .forum-bar-surfaces .forum-bar-surface:not(.is-active):hover { color: var(--accent); text-decoration: underline; text-underline-offset: .3em; }
+    .forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] {
+        inline-size: max-content; min-inline-size: 1.25rem; padding-inline: .125rem; border-radius: var(--radius-sm);
+        background: var(--brand-subtle); color: var(--on-brand-subtle); line-height: 1.25rem; font-variant-numeric: tabular-nums; text-align: center;
+    }
+    @container forum-bar (width >= 62rem) { .forum-bar-surfaces { margin-inline-end: 12px; } }
+    @container forum-bar (width >= 65rem) {
         .forum-bar-surfaces .forum-bar-surface { padding-inline-end: calc(4px + var(--section-count)); }
     }
-    @container forum-bar (width < 64rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
+    @container forum-bar (width < 65rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
 
-    .forum-bar-searchwrap { container: forum-search / inline-size; flex: 0 999 13.75rem; min-inline-size: 6rem; max-inline-size: none; margin-inline: auto 12px; }
-    .forum-bar-search { block-size: auto; min-block-size: 36px; padding: 0 10px; border-color: transparent; background: var(--surface-sunken); color: var(--text-muted); }
+    /* Grow from a label to a full field. Shrinking a wide field alongside
+       the name clipped the last letter even with a fraction of a pixel lost. */
+    .forum-bar-searchwrap { container: forum-search / inline-size; flex: 1 0 6rem; min-inline-size: 6rem; max-inline-size: 13.75rem; margin-inline: auto 12px; }
+    .forum-bar-search { block-size: auto; min-block-size: 36px; padding: 0 10px; border-color: var(--border-hair); background: var(--surface-sunken); color: var(--text-muted); }
     .forum-bar-search:hover { border-color: var(--border-strong); }
-    .forum-bar-search > .icon { inline-size: 16px; block-size: 16px; }
+    .forum-bar-search > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
     .forum-bar-search-label { color: inherit; font-size: .9375rem; }
     .forum-bar-kbd { flex: none; color: inherit; white-space: nowrap; }
     @container forum-search (width < 10rem) { .forum-bar-kbd { display: none; } }
-    @container forum-bar (width < 64rem) {
+    @container forum-bar (width < 62rem) {
         .forum-bar-searchwrap { flex: none; inline-size: 44px; min-inline-size: 44px; margin-inline-end: 4px; }
-        .forum-bar-search { justify-content: center; min-block-size: 44px; padding: 0; background: none; color: var(--text-body); }
+        .forum-bar-search { justify-content: center; min-block-size: 44px; padding: 0; border-color: transparent; background: none; color: var(--text-body); }
         .forum-bar-search:hover { border-color: transparent; background: var(--surface-sunken); }
-        .forum-bar-search > .icon { inline-size: 20px; block-size: 20px; }
+        .forum-bar-search > .icon { inline-size: var(--bar-icon); block-size: var(--bar-icon); }
         .forum-bar-search-label, .forum-bar-kbd { display: none; }
     }
 
@@ -193,24 +211,51 @@
     /* Search leaves the header on its own page. */
     :not(.forum-bar-searchwrap) + .forum-bar-right { margin-inline-start: auto; }
     .forum-bar .create-trigger { min-block-size: 36px; gap: 6px; padding: 4px 14px 4px 11px; border-color: transparent; background: var(--accent); color: var(--accent-contrast); font-size: .9375rem; font-weight: var(--weight-semibold); }
-    .forum-bar .create-trigger:hover { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--accent-contrast); }
-    .forum-bar .create-trigger > .icon:last-child:not(:first-child) { inline-size: 14px; block-size: 14px; }
-    .forum-bar [data-bell] { --bell-w: 40px; inline-size: 40px; min-inline-size: 40px; block-size: 40px; min-block-size: 40px; padding: 0; color: var(--text-body); }
-    .forum-bar [data-bell] > .icon { inline-size: 20px; block-size: 20px; }
-    .forum-bar [data-bell] > .bell-count { padding-inline: 3px; }
-    /* Enlarged, the count would hide the bell, so it stands beside it. */
-    @container forum-bar (width < 52rem) {
-        .forum-bar [data-bell]:has(> .bell-count:not([hidden])) { inline-size: auto; }
-        .forum-bar [data-bell] > .bell-count { position: static; translate: none; }
+    .forum-bar .create-trigger:hover, .forum-bar .create-menu[open] > .create-trigger { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--accent-contrast); }
+    /* The filled action belongs to the work in progress. */
+    body:is([data-route="compose"], :has(.writing-form[data-writing-layout="page"], .post-edit[open], .reply-composer:focus-within, .dm-compose-panel, .dm-composer:focus-within)) .forum-bar .create-trigger {
+        border: 1px solid var(--accent); background: var(--new-wash, transparent); color: var(--accent);
     }
+    .forum-bar .create-trigger:hover, .forum-bar .create-menu[open] > .create-trigger { --new-wash: var(--brand-subtle); }
+    .forum-bar .create-trigger > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
+    .forum-bar .create-trigger > .icon:last-child:not(:first-child) { inline-size: calc(var(--icon-ui) - 2px); block-size: calc(var(--icon-ui) - 2px); }
+    /* A poll can change this from nothing to 99+. Reserve the same 2rem as
+       Inbox and Messages, plus the 20px bell and its gap. */
+    .forum-bar [data-bell] {
+        inline-size: calc(var(--bar-icon) + 4px + 2rem); block-size: max(40px, 1.125rem + 12px);
+        gap: 4px; padding: 0; color: var(--text-body);
+    }
+    .forum-bar [data-bell] > .icon { inline-size: var(--bar-icon); block-size: var(--bar-icon); }
+    .forum-bar [data-bell] > .bell-count { position: static; padding-inline: .125rem; font-variant-numeric: tabular-nums; box-shadow: none; }
+    .forum-bar [data-bell].is-active::after { inset-block-end: 2px; }
     .forum-bar-user { display: flex; inline-size: 44px; padding: 0; }
     .forum-bar-user .monogram { inline-size: min(2rem, 40px); block-size: min(2rem, 40px); font-size: min(var(--text-floor), 20px); }
     .forum-bar-signup { min-block-size: 44px; padding-inline: 12px; color: var(--accent); font-weight: var(--weight-semibold); }
     .forum-bar-signin { display: inline-flex; align-items: center; min-block-size: 36px; margin-inline-end: 6px; padding: 0 var(--space-4); font-weight: var(--weight-semibold); }
 
+    /* Buy room for the forum name before shortening it. Keep the search,
+       account and bell targets intact and leave room for both 99+ counts. */
+    @container forum-bar (width < 60rem) {
+        .forum-bar-lockup { padding-inline-start: 2px; }
+        .forum-bar-brand { gap: 6px; }
+        .forum-bar-mark { inline-size: min(1.25rem, 32px); block-size: min(1.25rem, 32px); }
+        .forum-bar-wordmark { font-size: 1rem; }
+        .forum-bar-right { gap: 4px; }
+        .forum-bar .create-trigger { gap: 4px; padding-inline: 8px; }
+    }
+
+    /* With larger type, trade the fallback mark and redundant plus for a
+       readable name. Allow for both the scaling labels and the fixed targets.
+       Keep uploaded marks and the New menu's disclosure arrow. */
+    @container forum-bar (width < min(51rem, 32rem + 380px)) {
+        .forum-bar:not([data-bar-stacked]) .forum-bar-mark:has(+ .forum-bar-wordmark),
+        .forum-bar:not([data-bar-stacked]) .create-trigger > .icon-plus { display: none; }
+        .forum-bar:not([data-bar-stacked]) .forum-bar-surfaces { --section-pad: clamp(6px, .325rem, 9px); margin-inline-start: .375rem; }
+        .has-js .forum-bar-lockup { min-inline-size: 9.625rem; }
+    }
+
     /* Where even that is not enough, as at twice the text size, app.js marks the
-       header and the sections take a second line. Without scripts nothing measures
-       it, so it stays one line. */
+       header and the sections take a second line. */
     .forum-bar[data-bar-stacked] { display: grid; grid-template: minmax(56px, auto) auto / auto minmax(var(--control-min-size), 1fr) auto auto; }
     .forum-bar[data-bar-stacked] > .forum-bar-panel-form { grid-area: 1 / 1; }
     .forum-bar[data-bar-stacked] > .forum-bar-lockup { grid-area: 1 / 2; min-inline-size: 0; }
@@ -218,10 +263,23 @@
     .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 4; }
     .forum-bar[data-bar-stacked] > .forum-bar-surfaces { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; min-inline-size: 0; margin: 0; }
 }
+/* Without the measuring script, compare the available width to the reader's
+   actual text size. Keep the full 56px action row and 44px of routes below. */
+@media (width > 860px) and (scripting: none) {
+    :root:has(.forum-bar-surface) { container: forum-window / inline-size; }
+    @container forum-window (width < min(47rem, 36rem + 224px)) {
+        body { --topbar-h: 101px; --topbar-pinned-h: var(--topbar-h); --gutter: 24px; }
+        .forum-bar { flex-wrap: wrap; align-content: start; }
+        .forum-bar:not([data-bar-stacked]) > .forum-bar-surfaces { order: 1; flex: 0 0 100%; margin: 0; }
+        .forum-bar-lockup { min-inline-size: 0; }
+        .forum-bar-right { min-block-size: 56px; }
+    }
+}
 /* A touch screen still needs these targets when the primary pointer is a mouse. */
 @media (width > 860px) and (any-pointer: coarse) {
     .forum-bar > .forum-bar-panel-form { margin-inline-start: -2px; }
-    .forum-bar-railtoggle, .forum-bar [data-bell] { --bell-w: 44px; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px; }
+    .forum-bar-railtoggle { inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px; }
+    .forum-bar [data-bell] { min-block-size: 44px; }
     .forum-bar-search, .forum-bar .create-trigger, .forum-bar-signin { min-block-size: 44px; }
 }
 @media (max-width: 860px) {
@@ -237,7 +295,7 @@
     .forum-bar-surfaces:has(> :nth-child(3)) { --sections-max: 23rem; }
     .forum-bar-surfaces:has(> :nth-child(4)) { --sections-max: 30rem; }
     .forum-bar-surfaces .forum-bar-surface { flex: 1 0 auto; }
-    .forum-bar [data-bell] > .bell-count { inset-block-start: 3px; }
+    .forum-bar [data-bell] > .bell-count { position: absolute; inset-block-start: 3px; inset-inline: 45px auto; translate: min(-100%, -21px); }
     .forum-bar [data-bell].is-active::after { inset-block: auto 6px; }
 
     /* The targets touch, so a focus ring is drawn inside its own. */
@@ -322,7 +380,7 @@
 .site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
 
 /* ── The side list ──────────────────────────────────────────────────────────
-   Subjects, then boards, then people, each row a mark and a name. The header
+   Tags, then boards, then people, each row a mark and a name. The header
    right above it has Discussions and Boards. Its marks share one column, so the
    names start under one another. A computer keeps it beside the page, in rows a
    mouse needs no more of; a phone opens it as its side menu. */
@@ -330,6 +388,17 @@
 .board-rail { gap: 0; overscroll-behavior: contain; }
 .board-rail-cat { padding: 10px var(--rail-pad) 2px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
 .board-rail-directory { margin: 0; padding: 0; border: 0; }
+.board-rail-folder > summary.board-rail-cat {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    min-block-size: var(--rail-row); padding-block: var(--rail-row-pad); border-radius: var(--radius-md);
+    list-style: none; cursor: pointer; overflow-wrap: anywhere;
+}
+.board-rail-folder > summary::-webkit-details-marker { display: none; }
+.board-rail-folder > summary > .icon { flex: none; inline-size: var(--icon-ui, var(--icon-size)); block-size: var(--icon-ui, var(--icon-size)); color: var(--text-muted); }
+.board-rail-folder:not([open]) > summary > .icon { transform: rotate(-90deg); }
+.board-rail-folder > summary:hover { background: var(--surface-sunken); }
+.board-rail-folder > summary:focus-visible { outline-offset: -3px; }
+.board-rail-folder:not([open]):has(.is-active) > summary { color: var(--accent); }
 .board-rail-subjects { margin-block-end: var(--space-1); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
 .board-rail-people { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
 .board-rail-item { display: flex; align-items: flex-start; align-content: center; flex-wrap: wrap; gap: 0 var(--rail-pad); min-block-size: var(--rail-row); padding: var(--rail-row-pad) var(--rail-pad); border: 0; }
@@ -341,16 +410,158 @@
 .board-rail-empty { padding: 10px var(--rail-pad); font-size: 1rem; }
 /* On New topic the boards are buttons, and the one that gets the topic says so
    on a line under its name, so a name never makes room for the note. */
-.compose-board-picker > .board-rail-note { --name-at: calc(var(--icon-size) + var(--rail-pad)); flex: 1 0 calc(100% - var(--name-at)); margin-inline-start: var(--name-at); font-size: var(--text-floor); }
+.board-rail-item > .board-rail-note { --name-at: calc(var(--icon-size) + var(--rail-pad)); flex: 1 0 calc(100% - var(--name-at)); margin-inline-start: var(--name-at); font-size: var(--text-floor); }
+/* Put the trailing lock beside the posting restriction. A leading lock
+   means the board itself is private. */
+.board-rail-item.is-locked > .board-rail-note { flex-basis: calc(100% - 2 * var(--name-at)); }
+.compose-board-picker:enabled > .board-rail-lock { display: none; }
 /* Whole pictures only: the ones the line has no room for wrap out of it. */
 .board-rail-item > .board-rail-name[data-presence-words] { flex: 0 1 auto; inline-size: auto; }
 .board-rail-faces { display: flex; flex: 1 1 50px; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-inline-size: 0; block-size: 24px; margin-block: calc((1lh - 24px) / 2); overflow: hidden; }
 .board-rail-faces > span { flex: none; display: flex; inline-size: 24px; block-size: 24px; }
 .board-rail-faces .monogram { inline-size: 24px; block-size: 24px; font-size: 11px; }
 @media (width > 860px) {
-    .board-rail { padding: 10px var(--space-2) var(--space-5); border-inline-end: 1px solid var(--border-soft); scrollbar-gutter: auto; scrollbar-width: thin; }
-    .board-rail-item { font-size: .9375rem; line-height: 1.3; }
+    .board-rail { padding: 10px 8px var(--space-5); border-inline-end: 1px solid var(--border-soft); scrollbar-gutter: auto; scrollbar-width: thin; }
+    .board-rail-cat, .settings-rail-desktop .settings-rail-title {
+        padding-block-end: var(--space-1); color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-bold); overflow-wrap: anywhere;
+    }
+    .board-rail-item + .board-rail-cat, .board-rail-folder + .board-rail-cat, .compose-board-picker-form + .board-rail-cat,
+    .board-rail-directory + .board-rail-directory:not(.board-rail-folder) > .board-rail-cat { padding-block-start: 14px; }
+    .board-rail-folder + .board-rail-folder { margin-block-start: var(--space-2); }
+    .board-rail-item[href^="/feeds/saved/"] + .board-rail-cat,
+    .settings-rail-desktop .settings-rail-group + .settings-rail-group { margin-block-start: 6px; border-block-start: 1px solid var(--border-soft); }
+    .board-rail-item { padding-inline-start: calc(var(--rail-pad) - 1px); font-size: .9375rem; line-height: 1.3; }
+    /* A common column for a public board, a lock, a tag and presence.
+       Center on the first line even when a long name takes three. */
+    .board-rail-item > .label-mark:not(.presence-dot), .board-rail-item > .board-rail-lock,
+    .board-rail-item > .label-mark > .icon, .settings-rail .settings-rail-link > .icon {
+        flex: none; inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis);
+    }
+    .board-rail-item > .label-mark:not(.presence-dot), .board-rail-item > .board-rail-lock { margin-block-start: calc((1lh - var(--icon-emphasis)) / 2); }
+    .board-rail-item > :is(.presence-dot, .primary-tag-dot) {
+        --dot: .75rem;
+        inline-size: var(--dot); block-size: var(--dot);
+        margin-block-start: calc((1lh - var(--dot)) / 2); margin-inline: calc((var(--icon-emphasis) - var(--dot)) / 2);
+    }
+    .board-rail-item > .presence-dot { --dot: .625rem; }
+    .board-rail-item > .board-rail-name:not([data-presence-words]) { flex-basis: 0; min-inline-size: min(4.5rem, 45%); overflow-wrap: anywhere; }
+    .board-rail-unread { font-variant-numeric: tabular-nums; text-align: end; }
+    .board-rail-item[data-menu-link="connections"] { font-weight: var(--weight-semibold); }
+    .board-rail-item.is-active, .settings-rail-desktop .settings-rail-link.is-active { font-weight: var(--weight-bold); }
+    /* A solid leading edge survives a change of background preference. */
+    .board-rail-item.is-active, .settings-rail-link.is-active, .dm-row.active { position: relative; }
+    .board-rail-item.is-active::before, .settings-rail-link.is-active::before, .dm-row.active::before,
+    .thread-row-inbox.is-active .thread-row-main::before {
+        content: ""; position: absolute; inset-inline-start: 0; inset-block: 4px; inline-size: 3px;
+        border-radius: var(--radius-sm); background: var(--accent); pointer-events: none;
+    }
+    .board-rail-item:is(a, button:enabled):not(.is-active):hover { background: var(--surface-sunken); color: var(--text-strong); }
+    .board-rail-item:is(a, button:enabled):hover > .label-mark,
+    .settings-rail-link:hover > .icon { color: var(--accent); }
+    .board-rail-item:focus-visible { outline-offset: -3px; }
+    .board-rail-item:is(:disabled, .is-locked) { background: none; color: var(--text-muted); cursor: not-allowed; }
+    .board-rail-item:is(:disabled, .is-locked) .board-rail-unread { color: inherit; }
+    .board-rail-item.is-active:disabled { background: var(--surface-sunken); }
+    .board-rail-item.is-active:disabled::before { background: currentColor; }
+    .board-rail-item > .board-rail-note { --name-at: calc(var(--icon-emphasis) + var(--rail-pad)); font-weight: var(--weight-medium); }
     .board-rail-empty { font-size: .9375rem; }
+}
+/* Measure the bounded workspace in the reader's rems. A wider monitor cannot
+   give its columns more than --maxw. The drawer is temporary, independent of
+   the member's saved rail switch. */
+@media (width > 860px) {
+    .app-shell { container: workspace / inline-size; }
+    @container workspace (width < 52rem) {
+        .board-rail { --rail-mode: drawer; }
+    }
+    @container workspace (width < 74rem) {
+        body:is([data-account-settings], [data-route="messages"]) .board-rail { --rail-mode: drawer; }
+    }
+}
+@media (860px < width < 1280px) {
+    /* If growing the window to 1280px would still leave less than 59rem
+       inside the shell, don't briefly restore the rail before that turn. */
+    @container workspace (width < calc(59rem - (1280px - 100vw))) {
+        body[data-route="inbox"] .board-rail { --rail-mode: drawer; }
+    }
+}
+@media (width >= 1280px) {
+    body[data-route="inbox"] .app-shell { container-name: workspace wide-inbox; }
+    /* The topic queue wins the first split. Leave space for a full-length
+       line of prose beside the avatar before restoring the board list.
+       Keep both ends of the reading switch in the same place. */
+    @container workspace (width < 88rem) {
+        body[data-route="inbox"] .board-rail { --rail-mode: drawer; }
+    }
+}
+/* The unenhanced opener must be outside the shell to sit in the header.
+   Until app.js takes over, compare their common width with the same 88rem
+   limit, allowing for the margins beyond the bounded shell. */
+@media (width >= 1280px) and (scripting: enabled) {
+    :root:has(> body[data-route="inbox"]:not([data-nav-ready])) { container: forum-window / inline-size; }
+    @container forum-window (width < calc(88rem + max(0px, 100vw - 1440px))) {
+        .forum-bar > [data-panel-form="rail"], .app-shell > .board-rail:not(:target) { display: none; }
+        .forum-bar > [data-nav-fallback] { display: inline-flex; order: -3; margin: 0; }
+        body > .app-shell { grid-template-columns: minmax(0, 1fr); }
+    }
+}
+/* Reserve space for the local list until the drawer itself is ready. */
+@media (860px < width < 1200px) and (scripting: enabled) {
+    body:is([data-account-settings], [data-route="messages"]) .board-rail { --rail-mode: drawer; }
+    body:is([data-account-settings], [data-route="messages"]):not([data-rail-drawer]) {
+        --dm-list-w: clamp(300px, var(--shell-w) * .32, 21rem);
+        & > .forum-bar > [data-panel-form="rail"], & .board-rail:not(:target) { display: none; }
+        & .nav-toggle:not([hidden]) { display: inline-flex; order: -3; margin: 0; }
+        &[data-nav-ready] [data-nav-fallback] { display: none; }
+        & > .app-shell { grid-template-columns: minmax(0, 1fr); }
+    }
+}
+@media (width > 860px) and (scripting: enabled) {
+    /* The native fragment can open the drawer before the enhancement has
+       measured the split. Give it the same position and close target. */
+    body:is([data-rail-drawer], :not([data-nav-ready]):has(> .app-shell > .board-rail:target)) {
+        --dm-list-w: clamp(300px, var(--shell-w) * .32, 21rem);
+        & > .forum-bar > [data-panel-form="rail"] { display: none; }
+        & .nav-toggle:not([hidden]) { display: inline-flex; order: -3; grid-area: 1 / 1; margin: 0; }
+        &[data-nav-ready] [data-nav-fallback] { display: none; }
+        & > .app-shell { grid-template-columns: minmax(0, 1fr); }
+        & > .app-shell > .board-rail {
+            display: none; position: fixed; z-index: var(--z-drawer); inset: var(--topbar-pinned-h) auto 0 0;
+            inline-size: min(20rem, 70vw); max-block-size: none; padding-block-start: var(--space-1);
+        }
+        &.nav-open .board-rail, &:not([data-nav-ready]) .board-rail:target { display: flex; }
+        & .nav-drawer-heading { display: flex; align-items: center; font-weight: var(--weight-semibold); }
+        & .nav-close { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; margin-inline-start: auto; border-radius: var(--radius-md); color: var(--text-body); }
+        & .nav-close:hover, & .nav-toggle:hover { background: var(--surface-sunken); }
+        & .nav-scrim:not([hidden]) { position: fixed; z-index: var(--z-scrim); inset: var(--topbar-pinned-h) 0 0; background: var(--scrim); }
+    }
+}
+/* Without scripts the header link and its destination share the window as
+   their nearest common container. Subtract the margins beyond --maxw from
+   the available space. The fragment uses the whole page, so Tab never moves
+   behind a drawer. Returning to #main leaves the saved switch alone. */
+@media (width > 860px) and (scripting: none) {
+    @container forum-window (width < calc(52rem + max(0px, 100vw - 1440px))) {
+        body { --native-rail: none; --native-opener: inline-flex; --native-columns: minmax(0, 1fr); }
+    }
+    @container forum-window (width < calc(74rem + max(0px, 100vw - 1440px))) {
+        body:is([data-account-settings], [data-route="messages"]) {
+            --native-rail: none; --native-opener: inline-flex; --native-columns: minmax(0, 1fr);
+            --dm-list-w: clamp(300px, var(--shell-w) * .32, 21rem);
+        }
+    }
+    .forum-bar > [data-panel-form="rail"], .is-rail-open > .app-shell > .board-rail { display: var(--native-rail, flex); }
+    .forum-bar > [data-nav-fallback] { display: var(--native-opener, none); order: -3; margin: 0; }
+    .is-rail-open > .app-shell { grid-template-columns: var(--native-columns, var(--sidebar-w) 1fr); }
+    #main, #sidebar-nav { scroll-margin-block-start: var(--topbar-pinned-h); }
+    #sidebar-nav:target {
+        display: flex; grid-column: 1 / -1; position: static;
+        border: 0; padding-inline: max(24px, (100% - 40rem) / 2);
+    }
+    #sidebar-nav:target ~ .main { display: none; }
+    #sidebar-nav:target > .nav-drawer-heading { display: flex; }
+    #sidebar-nav:target .nav-close { display: grid; place-items: center; inline-size: 44px; block-size: 44px; margin-inline-start: auto; }
+    #sidebar-nav:target .nav-close > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
 }
 @media (width > 860px) and (any-pointer: coarse) {
     .board-rail, .brand-preview-rail { --rail-row: 44px; --rail-row-pad: 8px; }
@@ -364,17 +575,19 @@
 }
 @media (max-width: 860px) and (scripting: enabled) {
     .app-shell > .board-rail { inline-size: max(min(max(240px, 15rem), 100vw - 56px), min((1rem - 24px) * 100, 100vw)); max-inline-size: none; }
+}
+@media (scripting: enabled) {
     /* The way out stands at the end of the first line. A forum whose name the
-       header has to cut has it there in full, and the subjects under it. */
+       header has to cut has it there in full, and the tags under it. */
     .nav-drawer-heading { margin: 0; padding-inline-start: var(--space-2); font-size: .9375rem; line-height: 1.3; }
     .nav-drawer-name { flex: 1 1 auto; min-inline-size: 0; padding-block: max(8px, (44px - 1.21875rem) / 2); overflow-wrap: break-word; }
     .nav-close { align-self: flex-start; }
-    .nav-drawer-heading:has(> [hidden]) { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); }
-    .nav-drawer-heading:has(> [hidden]) + .board-rail-cat,
-    .nav-drawer-heading:has(> [hidden]) + .board-rail-empty,
-    .nav-drawer-heading:has(> [hidden]) + .board-rail-directory > :is(.board-rail-cat, .board-rail-item):first-child { min-block-size: 44px; margin-inline-end: 44px; }
-    .nav-drawer-heading:has(> [hidden]) + .board-rail-cat,
-    .nav-drawer-heading:has(> [hidden]) + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
+    :is(.nav-open .board-rail, .board-rail:target) .nav-drawer-heading:has(> [hidden]) {
+        position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); padding-inline-start: 0;
+        & + .board-rail-cat, & + .board-rail-empty,
+        & + .board-rail-directory > :is(.board-rail-cat, .board-rail-item):first-child { min-block-size: 44px; margin-inline-end: 44px; }
+        & + .board-rail-cat, & + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
+    }
 }
 @media (max-width: 860px) and (scripting: none) {
     .board-rail { border-inline-end: 0; }
@@ -527,6 +740,10 @@
 .plain-choices { display: flex; flex: 0 1 auto; flex-wrap: wrap; margin-block: 0; margin-inline-start: calc(-1 * min(var(--pair-pad), var(--gutter))); padding: 0; }
 .plain-choices a { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 4px; text-decoration: none; }
 .plain-choices-count { color: var(--accent); font-weight: 700; }
+@media (width > 860px) {
+    :is(.discussion-lens a, .dm-listpane-filters .pill, .plain-choices a, .inbox-select-mode)::before { border-radius: var(--radius-md); }
+    :is(.discussion-lens a, .dm-listpane-filters .pill, .plain-choices a):not([aria-current="page"]):hover { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+}
 /* A line's last mark ends where the rows under it do. */
 .page-tools > .notification-action-menu { margin-inline-end: calc((var(--icon-size) - 44px) / 2); }
 .forum-subheader .notification-action-menu > summary { border: 0; background: none; color: var(--text-muted); }
@@ -539,8 +756,12 @@
     color: var(--text-muted); font-size: var(--tool-size); white-space: nowrap;
 }
 :is(.discussion-control, .plain-menu, .row-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
+@media (width > 860px) {
+    :is(.discussion-control, .plain-menu, .row-fold) > summary .icon { inline-size: .875rem; block-size: .875rem; }
+    :is(.discussion-control, .plain-menu)[open] > summary { color: var(--on-brand-subtle); background: var(--brand-subtle); }
+}
 :is(.discussion-control, .plain-menu, .row-fold):last-of-type > summary { margin-inline-end: calc(-1 * var(--menu-pad)); }
-:is(.discussion-control, .plain-menu) > summary:hover { background: none; color: var(--text-strong); }
+:is(.discussion-control, .plain-menu):not([open]) > summary:hover { background: none; color: var(--text-strong); }
 .inbox-menu-panel > :is(.is-active, [aria-current="true"], [aria-current="page"]), .inbox-menu-panel > form > [aria-pressed="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 /* What a menu holds beside its choices stands under a line of its own. */
 .inbox-menu-panel > .menu-setting { position: relative; margin-block-start: 9px; }
@@ -581,7 +802,7 @@
     .inbox-view-bar > .inbox-sort-menu { flex: none; }
     .inbox-toolbar .inbox-menu > summary { gap: 3px; min-inline-size: 44px; min-block-size: 44px; padding: 0 var(--menu-pad); border: 0; background: none; color: var(--text-muted); font-size: var(--tool-size); }
     .inbox-toolbar .inbox-menu > summary:hover { background: none; color: var(--text-strong); }
-    .inbox-toolbar .inbox-menu > summary > .icon { inline-size: 14px; block-size: 14px; }
+    .inbox-toolbar .inbox-menu > summary > .icon { inline-size: .875rem; block-size: .875rem; }
     .inbox-toolbar .inbox-scope-menu > summary {
         gap: 6px; margin-inline-start: -6px; padding: 0 6px;
         color: var(--text-strong); font-size: 1.5rem; font-weight: 700; line-height: 1.2; white-space: normal;
@@ -602,7 +823,7 @@
     html:not(.has-js) .inbox-toolbar .inbox-menu > .inbox-menu-panel { inset: calc(100% + 8px) 0 auto auto; max-inline-size: none; }
     html:not(.has-js) .inbox-toolbar .inbox-scope-menu > .inbox-menu-panel { inset-inline: 0 auto; }
 }
-@media (width >= 1280px) {
+@container wide-inbox (width >= 59rem) {
     /* From here on the line is as wide as the list beside the reading pane,
        whether or not the pane is open, so no control moves when it is. */
     .inbox-toolbar { --tool-w: 36px; }
@@ -626,6 +847,11 @@
     content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--brand-subtle);
 }
 @media (width > 860px) {
+    /* Give each alternative a clear link label and keep its count beside it. */
+    .discussion-empty-recovery ul { column-gap: var(--space-5); }
+    .discussion-empty-recovery li a { text-decoration: none; gap: 6px; }
+    .discussion-empty-recovery li a > span:has(+ .discussion-related-count) { font-weight: var(--weight-semibold); text-decoration: underline; }
+    .discussion-empty-recovery .discussion-related-count { font-size: var(--text-floor); }
     /* Beside the name a pair needs no margin to hang in. */
     .page-toolbar > .forum-page-title:has(+ .discussion-controls) { flex: none; margin-inline-end: auto; }
     .forum-page-title + .discussion-controls .discussion-lens { margin-inline-start: 0; }
@@ -643,7 +869,10 @@
 .discussion-filter-panel { max-block-size: max(15rem, 100dvh - var(--topbar-h) - var(--page-line) - var(--space-4)); }
 .discussion-filter-panel > a + :not(a) { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
 .subject-shortcuts { display: block; margin-block-end: var(--space-2); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
-.subject-shortcuts h2 { margin: 0; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); }
+.subject-shortcuts h2, .search-subjects h2 { margin: 0; padding: var(--space-1) var(--space-3); color: var(--text-body); font-size: .9375rem; font-weight: var(--weight-bold); }
+.discussion-filter-form > label { color: var(--text-body); font-size: .9375rem; font-weight: var(--weight-semibold); }
+.subject-shortcuts a[href="/tags"], .search-subjects > a[href="/tags"] { color: var(--accent); }
+.search-subjects > a[href="/tags"] { margin-block-start: var(--space-1); border-block-start: 1px solid var(--border-soft); }
 .subject-shortcuts ul { margin: 0; padding: 0; list-style: none; }
 .subject-shortcuts a {
     display: flex; align-items: flex-start; gap: var(--space-2); min-block-size: 44px; padding: max(var(--space-1), (44px - 1lh) / 2) var(--space-3);
@@ -671,7 +900,7 @@
     .list-search { max-inline-size: 24rem; }
     .list-search input { min-block-size: 34px; font-size: max(.9375rem, var(--text-field-min)); }
     .list-search > button { inline-size: 36px; min-inline-size: 36px; min-block-size: 34px; }
-    .list-search > button .icon { inline-size: 16px; block-size: 16px; }
+    .list-search > button .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); }
 }
 @media (width > 860px) and (pointer: coarse) {
     .list-search input { min-block-size: 44px; }
@@ -867,23 +1096,37 @@
 
     .forum-directory { --board-pad: 12px; --board-end: 14px; --topic-pad: 5px; }
     [data-density="compact"] .forum-directory { --board-pad: 8px; --board-end: 10px; --topic-pad: 3px; }
-    .forum-directory__group h2 { padding-block-start: 18px; }
+    .forum-directory__group h2 { padding-block-start: 16px; color: var(--text-strong); font-size: 1.0625rem; font-weight: var(--weight-bold); line-height: calc(20 / 17); overflow-wrap: anywhere; }
     .forum-directory__board-row > a { column-gap: var(--space-4); padding-block: var(--board-pad) 4px; }
     .forum-directory__board-row:last-child > a, .forum-directory__peek { padding-block-end: var(--board-end); }
-    .forum-directory__board-row > a:hover .forum-directory__board-name { text-decoration: underline; }
+    .forum-directory__board-row > a:is(:hover, :focus-visible) .forum-directory__board-name,
+    .forum-directory__peek a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
+    .forum-directory__peek li:has(a:focus-visible) { background: var(--brand-subtle); }
+    .forum-directory__peek li:has(a:hover) { background: var(--surface-sunken); }
     /* What a board is for follows its name as one text, and goes on under it. */
     .forum-directory__board-head { flex: 1 1 min(16rem, 100%); min-inline-size: 0; font-size: .9375rem; line-height: 1.6; }
-    .forum-directory__board-name { padding-inline-end: 8px; font-weight: 700; line-height: 1.4; }
-    .forum-directory__board-facts { gap: 0 12px; }
+    .forum-directory__board-name { padding-inline-end: 8px; color: var(--on-brand-subtle); font-size: 1.125rem; font-weight: var(--weight-bold); line-height: 1.3333; }
+    .forum-directory__access { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-end: 8px; font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.35; }
+    .forum-directory__access > .icon, .forum-directory__peek-facts .icon { flex: none; inline-size: var(--icon-ui); block-size: var(--icon-ui); }
+    .forum-directory__board-facts { gap: 0 12px; font-variant-numeric: tabular-nums; }
     .forum-directory__board-signal { color: var(--text-body); }
 
+    /* Indent previews and the empty line together. Keep the count and
+       timestamp at the edge shared with the board totals. */
+    .forum-directory__peek { padding-inline-start: var(--space-4); }
     .forum-directory__peek li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(40%); align-content: center; align-items: baseline; gap: 0 var(--space-4); padding-block: var(--topic-pad); }
-    .forum-directory__peek a { justify-self: start; color: var(--text-body); font-size: 1rem; line-height: 1.5; }
+    .forum-directory__peek a { justify-self: start; color: var(--text-body); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.5; }
     .forum-directory__peek-facts { align-items: baseline; justify-content: flex-end; gap: 0 var(--space-4); }
     .forum-directory__peek-facts > .icon { align-self: center; }
     .forum-directory__peek-who { min-inline-size: 0; overflow-wrap: anywhere; text-align: end; white-space: normal; }
     .forum-directory__peek-facts > :is(.row-time, .row-count) { flex: none; justify-content: flex-end; min-inline-size: 2.5rem; text-align: end; }
-    .forum-directory__peek .forum-directory__peek-empty { display: block; padding-block: 7px; }
+    .forum-directory__peek .forum-directory__peek-empty { display: block; padding-block: var(--space-1) 0; }
+    /* On a wide list, bring the authors toward the titles and line up
+       their first letters. On smaller ones, let the title use that room. */
+    @container board-list (width >= 44rem) {
+        .forum-directory__peek li { grid-template-columns: minmax(0, 1fr) 34%; }
+        .forum-directory__peek-who { flex: 1 1 auto; text-align: start; }
+    }
     /* Enlarged text leaves who and when no room beside a title. */
     @container board-list (width < 30rem) {
         .forum-directory__peek li { grid-template-columns: minmax(0, 1fr); }
@@ -1156,8 +1399,8 @@
 .main .thread-meta-aside { order: 5; }
 .main .thread-row-inbox .thread-meta-commends { order: 6; display: inline-flex; gap: var(--space-1); }
 
-/* "Wren in Field notes" goes to the next line whole when it doesn't fit. The
-   "in" is drawn; a screen reader is read the board. */
+/* Keep author and board together when they wrap. The visual separator is
+   “in” on phones and a middle dot on computers. */
 .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .row-who {
     order: 8; flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; min-inline-size: 0; max-inline-size: 100%;
 }
@@ -1200,9 +1443,56 @@
 .unread-ring { position: absolute; inset-inline-start: calc(var(--dot-start) - 3px); inset-block-start: 15px; box-sizing: border-box; inline-size: 14px; block-size: 14px; border: 2px solid var(--border-strong); border-radius: 50%; }
 
 @media (width > 860px) {
+    /* A stronger first line without changing the 24px link targets or row
+       height. Unread topics also keep their dot in the margin. */
+    .main :is(.discussion-title-text, .thread-row-board .thread-title-line) { font-size: 1.0625rem; line-height: 1.35rem; }
+    .main :is(.discussion-row:not(.is-unread) .discussion-title, .thread-row-board:not(.thread-unread) .thread-title, .thread-row-inbox:not(.thread-unread) .thread-title) {
+        font-weight: var(--weight-semibold); color: var(--text-body);
+    }
+    /* Close the set of tags with a short rule. It belongs to the final
+       tag, so a byline that wraps starts flush with the title. */
+    .main :is(.discussion-tag:last-of-type:not(:has(+ .discussion-more-tags)), .discussion-more-tags, .board-topic-tags > a:last-child, .thread-study-tags .tag:last-child) {
+        position: relative; margin-inline-end: min(var(--space-5), 24px);
+    }
+    .main :is(.discussion-tag:last-of-type:not(:has(+ .discussion-more-tags)), .discussion-more-tags, .board-topic-tags > a:last-child, .thread-study-tags .tag:last-child)::after {
+        content: ""; position: absolute; inset-inline-end: -10px; inset-block: 0; block-size: 1em;
+        margin-block: auto; border-inline-end: 1px solid var(--border-hair); pointer-events: none;
+    }
+    .main .row-who > :is(.discussion-board, .thread-meta-board) ~ :is(.discussion-author, .thread-meta-author)::after {
+        content: "\00a0 \00b7\00a0 " / ""; color: var(--text-muted);
+    }
+    .main :is(.discussion-row, .thread-row-board) [data-tag-kind="primary"] { font-weight: var(--weight-semibold); }
+    .main :is(.discussion-row, .thread-row-board) .primary-tag-dot { inline-size: .75rem; block-size: .75rem; }
+    .main :is(.discussion-row, .thread-row-inbox) .row-who > a { color: var(--text-body); font-weight: var(--weight-medium); }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is([data-tag-kind], .row-who > a):hover { color: var(--accent); text-underline-offset: .18em; }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .row-count { gap: 5px; color: var(--text-body); font-weight: var(--weight-medium); }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .row-count > .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); color: var(--text-muted); }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.chip, .thread-mark, .thread-star-mark) > .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.thread-mark, .thread-star-mark) { padding-inline-start: calc(var(--icon-ui) + 5px); }
+    /* In a board the byline reads in document order: author, assignment, snooze. */
+    .main .thread-row-board .row-who:has(+ .thread-meta-aside) { order: 5; flex: 0 1 auto; }
+    .main .thread-row-board :is(.row-who, .thread-meta-aside):has(+ .thread-meta-aside) { position: relative; margin-inline-end: 1.25rem; }
+    .main .thread-row-board :is(.row-who, .thread-meta-aside):has(+ .thread-meta-aside)::after {
+        content: "\00b7" / ""; position: absolute; inset-inline-start: 100%; inline-size: 1.25rem; text-align: center;
+    }
+    .thread-row-board .thread-meta-aside .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); margin-inline-end: 5px; vertical-align: -.15em; }
+    .main :is(.discussion-list, .board-topics-list):has(.has-wide-count) :is(.discussion-row, .thread-row-board) { --row-count: 4.5rem; }
+    .main :is(.discussion-replies, .discussion-activity, .thread-row-board .row-count, .thread-row-board .row-time) { align-self: center; }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox):has(:is(.discussion-title, .thread-title):focus-visible) { background: var(--brand-subtle); }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.discussion-title, .thread-title):focus-visible {
+        border-radius: var(--radius-sm); outline: 2px solid var(--focus-ring); outline-offset: 1px;
+    }
     /* No taller than the title they stand beside. */
     .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.discussion-replies, .discussion-activity, .row-count, .row-time) { line-height: 1.25rem; }
     .main :is(.discussion-replies, .thread-row-board .row-count, .thread-row-inbox .row-count) { margin-inline-end: var(--space-4); }
+    /* At large type, let lists use the space vacated by navigation. The
+       reading measure stays independent of the width of a topic list. */
+    .main:has(.discussion-list, .board-topics-list, .board-index, .notification-panel) { --page-measure: max(1000px, 40rem); }
+    @container workspace (width < 52rem) {
+        .main:has(.discussion-list, .board-topics-list, .board-index) { --gutter: 24px; --row-aside: 2rem; }
+        .main :is(.discussion-title-text, .thread-row-board .thread-title-line, .discussion-replies, .thread-row-board .row-count) { margin-inline-end: 12px; }
+        .main:has(.board-index) .page-toolbar { column-gap: 12px; --menu-pad: 8px; }
+    }
     /* A topic's ground reaches from the side list to the edge of the page, and
        takes a color while the pointer is on it. */
     @media (hover: hover) {
@@ -1226,7 +1516,7 @@
     .main .thread-row-inbox > .thread-row-menu:not([open]) { position: relative; z-index: 2; }
     .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary) { inline-size: var(--row-tool); block-size: var(--row-tool-h); border-radius: var(--radius-md); color: var(--text-muted); }
     .main .thread-row-inbox .star-toggle[aria-pressed="true"] { color: var(--star); }
-    .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary):hover { background: none; color: var(--text-strong); }
+    .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary):hover { background: var(--surface-raised); color: var(--accent); }
     .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary) > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
     /* The menu's mark, not its target, ends where the row's words do. */
     .main .thread-row-inbox .thread-row-menu > summary { display: flex; justify-content: flex-end; padding-inline-end: 5px; }
@@ -1239,7 +1529,7 @@
 @media (width > 860px) and (any-pointer: coarse) {
     .main .thread-row-inbox { --row-tool: 44px; --row-tool-h: 44px; }
 }
-@media (width >= 1280px) {
+@container wide-inbox (width >= 59rem) {
     /* Beside the reading pane a topic says why it is here on a line of its own,
        and the replies stand with the tools at the end of the last one. */
     .is-reading-open .thread-row-inbox.has-wide-count { --row-count: 4.5rem; }
@@ -1343,18 +1633,37 @@
     inline-size: fit-content; max-inline-size: 100%; margin: var(--space-2) auto 0; padding: var(--space-2) 14px;
     border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md);
 }
-@media (max-width: 1279px) {
+/* A preview replaces the queue until both the topic (at least 30rem)
+   and a useful list fit. Keep the same reading/back controls as on phones. */
+@container wide-inbox (width < 59rem) {
+    .inbox-tools > .forum-bar-panel-form { display: none; }
+    body.is-reading-open .inbox-shell { grid-template-columns: minmax(0, 1fr); }
+    body.is-reading-open .inbox-reading:not(.is-open), .inbox-list.is-hidden { display: none; }
+    .inbox-reading.is-open { display: block; }
+    .has-js .inbox-reading.is-open .inbox-mobile-back {
+        display: inline-flex; align-items: center; min-block-size: 44px; border: 0; cursor: pointer;
+    }
     .main:has(.inbox-reading.is-open) > .forum-subheader {
         position: absolute; inline-size: 1px; block-size: 1px; min-block-size: 0; margin: 0; padding: 0;
         overflow: hidden; clip-path: inset(50%); border: 0;
     }
     .main:has(.inbox-reading.is-open) .inbox-toolbar > :is(.inbox-view-bar, .inbox-tools) { display: none; }
-    .has-js .inbox-reading.is-open .inbox-mobile-back {
-        position: static; gap: 2px; min-inline-size: 44px; margin: 0; padding: 0;
-        background: none; color: var(--text-body); font-size: .9375rem; line-height: 1.3; letter-spacing: normal;
+}
+@media (width < 1280px) {
+    .main:has(.inbox-reading.is-open) > .forum-subheader {
+        position: absolute; inline-size: 1px; block-size: 1px; min-block-size: 0; margin: 0; padding: 0;
+        overflow: hidden; clip-path: inset(50%); border: 0;
     }
+    .main:has(.inbox-reading.is-open) .inbox-toolbar > :is(.inbox-view-bar, .inbox-tools) { display: none; }
+}
+.has-js .inbox-reading.is-open .inbox-mobile-back {
+    position: static; gap: 2px; min-inline-size: 44px; margin: 0; padding: 0;
+    background: none; color: var(--text-body); font-size: .9375rem; line-height: 1.3; letter-spacing: normal;
 }
 @media (width > 860px) {
+    .inbox-list { scrollbar-gutter: stable; }
+    .has-js .inbox-reading.is-open .inbox-mobile-back { margin-inline-start: calc(max(24px, (100% - 780px) / 2) - 14px); }
+    .inbox-mobile-back > .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
     /* A wrapped toolbar and any feedback need their full height. In a short
        window the page can scroll to the list instead of overlapping it. */
     body[data-route="inbox"] .main { display: grid; grid-template: max-content max-content minmax(8rem, 1fr) / minmax(0, 1fr); }
@@ -1371,12 +1680,17 @@
 
     /* A topic in the pane is laid out like one on its own page: the same column,
        the title, then posts whose words stand beside their writer's picture. */
-    .inbox-reading > [data-inbox-reading-content] { max-inline-size: calc(780px + 2 * 32px); padding: 0 32px; }
-    .inbox-preview { padding-block-end: 72px; }
+    .inbox-reading > [data-inbox-reading-content] { max-inline-size: calc(780px + 2 * 32px); padding: 0 clamp(24px, (100% - 780px) / 2, 32px); }
+    .inbox-preview {
+        --preview-avatar: min(2.5rem, 56px);
+        --preview-gutter: 14px;
+        padding-block-end: 72px;
+    }
     .inbox-preview-kicker { flex-wrap: nowrap; gap: var(--fact-gap); min-block-size: 44px; padding-inline-end: 8rem; font-size: var(--text-floor); }
     .inbox-preview-kicker :is(.hash, [aria-hidden]) { display: none; }
     .inbox-preview-kicker > a { min-inline-size: 0; overflow-wrap: anywhere; }
     .inbox-preview-kicker > time { flex: none; }
+    .inbox-preview-kicker > time::before { content: "\00b7" / ""; margin-inline-end: var(--fact-gap); }
     .inbox-preview-open { position: absolute; inset-block-start: 0; inset-inline-end: 0; margin: 0; font-size: var(--text-floor); }
     /* With enlarged type the board, time and link no longer fit on one line.
        Let the link rejoin the attribution and use the full line for the board. */
@@ -1386,13 +1700,14 @@
     }
     .inbox-preview-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
     .inbox-preview-attribution { align-items: flex-start; gap: 0 var(--space-2); margin: 10px 0 0; padding: 14px 0 0; border: 0; border-block-start: 1px solid var(--border-soft); line-height: 1.5rem; }
-    .inbox-preview-posts > li { gap: 14px; padding: 14px 0 16px; border-block-start: 1px solid var(--border-soft); }
+    .inbox-preview-posts > li { gap: var(--preview-gutter); padding: 14px 0 16px; border-block-start: 1px solid var(--border-soft); }
     .inbox-preview-posts { gap: 0; margin: 16px 0 0; }
-    :is(.inbox-preview-attribution, .inbox-preview-posts) .monogram { inline-size: min(2.5rem, 56px); block-size: min(2.5rem, 56px); font-size: min(1rem, 22px); }
-    .inbox-preview-attribution > .monogram { margin: 0 6px -1rem 0; }
-    .inbox-preview-header:has(> .inbox-preview-attribution > .monogram) + .inbox-preview-lede { margin-inline-start: calc(min(2.5rem, 56px) + 14px); }
+    :is(.inbox-preview-attribution, .inbox-preview-posts) .monogram { inline-size: var(--preview-avatar); block-size: var(--preview-avatar); font-size: min(1rem, 22px); }
+    /* The byline already supplies a rem gap. Count it once, even at 200%. */
+    .inbox-preview-attribution > .monogram { margin-inline-end: calc(var(--preview-gutter) - var(--space-2)); margin-block-end: -1rem; }
+    .inbox-preview-header:has(> .inbox-preview-attribution > .monogram) + .inbox-preview-lede { margin-inline-start: calc(var(--preview-avatar) + var(--preview-gutter)); }
     .inbox-preview-byline { align-items: baseline; gap: 0 var(--space-2); line-height: 1.5rem; }
-    :is(.inbox-preview-author, .inbox-preview-byline > span:first-child) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+    :is(.inbox-preview-author, .inbox-preview-byline > span:first-child) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
     .inbox-preview-tier { padding: 0; background: none; font-size: var(--text-floor); }
     .inbox-preview-count { font-size: var(--text-floor); }
     .inbox-preview-byline > time { order: 1; margin-inline-start: auto; font-size: var(--text-floor); }
@@ -1402,13 +1717,7 @@
     .inbox-empty .inbox-empty-title { margin: 6px 0 4px; font-size: 1.0625rem; font-weight: var(--weight-semibold); }
     .inbox-empty .muted { font-size: .9375rem; }
 }
-@media (861px <= width < 1280px) {
-    /* Its scroll bar keeps its place, so the line above can end where it does. */
-    .inbox-list { scrollbar-gutter: stable; }
-    .has-js .inbox-reading.is-open .inbox-mobile-back { margin-inline-start: calc(max(32px, (100% - 780px) / 2) - 14px); }
-    .inbox-mobile-back > .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
-}
-@media (width >= 1280px) {
+@container wide-inbox (width >= 59rem) {
     /* The words of the list start 24px in and end 16px before the pane, where the
        scroll bar has its room. */
     body[data-route="inbox"] .main { --gutter: 24px; --tool-size: var(--text-floor); --menu-pad: 6px; --pair-pad: 6px; }
@@ -1421,6 +1730,7 @@
     body.is-reading-open .inbox-sweep { padding-inline-end: max(0px, 100% + 2 * var(--gutter) - (var(--list-w) - 16px) - 5px); }
     body.is-reading-open .inbox-feedback.is-active { margin-inline-end: calc(100% + var(--gutter) + 16px - var(--list-w)); }
     body.is-reading-open .inbox-reading { display: block; grid-area: 1 / 2 / -1 / 3; border-inline-start: 1px solid var(--border-soft); }
+    .inbox-reading > [data-inbox-reading-content] { padding-inline: 32px; }
     body.is-reading-open .inbox-preview-kicker { min-block-size: var(--page-line); }
     body.is-reading-open .inbox-preview-open { inset-block-start: 6px; }
 }
@@ -1513,16 +1823,20 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .thread-facts-actions { position: static; flex-wrap: wrap; justify-content: flex-end; max-inline-size: 100%; margin: 2px calc(-1 * var(--menu-pad)) 2px auto; }
     /* The widest of them wraps its parts where one line is too short for them. */
     .thread-facts-actions > .thread-watch > .thread-watch-open { flex-wrap: wrap; white-space: normal; }
-    .thread-watch-open > .thread-watch-chevron { inline-size: 14px; block-size: 14px; }
+    .thread-watch-open > .thread-watch-chevron { inline-size: calc(var(--icon-ui) - 2px); block-size: calc(var(--icon-ui) - 2px); }
     .thread-study-head > .thread-study-title { margin-block-end: 6px; font-size: var(--text-display-md); text-wrap: balance; }
     .thread-facts .thread-answer-link { min-block-size: 1.5rem; }
+    .thread-facts .thread-answer-link, .thread-facts .thread-byline a { font-weight: var(--weight-medium); text-underline-offset: .18em; }
+    .thread-facts .thread-byline, .post-standing, .post-time, .reaction-n { font-variant-numeric: tabular-nums; }
     .thread-facts .thread-study-tags { display: contents; }
     .thread-facts .tag[data-tag-kind] { gap: 5px; min-inline-size: var(--row-link-min-size); min-block-size: 1.5rem; margin-inline-end: var(--fact-gap); }
-    .thread-facts .tag[data-tag-kind="primary"] { color: var(--text-body); font-weight: var(--weight-medium); }
+    .thread-facts .tag[data-tag-kind="primary"] { color: var(--text-body); font-weight: var(--weight-semibold); }
+    .thread-study-tags .primary-tag-dot { inline-size: .75rem; block-size: .75rem; }
+    .thread-facts :is(.thread-state-chip, .thread-status-chip, .row-count) > .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); }
     /* Who took part ends the line, as faces. */
     .thread-facts .thread-disclosure-wrap:has(> .thread-participants-rule) { order: 1; flex-basis: auto; margin-inline-start: auto; }
     .thread-participants { gap: 2px; }
-    .thread-participants .monogram { inline-size: 24px; block-size: 24px; font-size: min(.625rem, 10px); }
+    .thread-participants .monogram { inline-size: min(1.5rem, 36px); block-size: min(1.5rem, 36px); font-size: min(.6875rem, 16px); }
     .thread-participants .participant-more { margin-inline-start: 6px; color: inherit; font-size: inherit; }
     @supports selector(::details-content) {
         .thread-participants-rule::details-content { content-visibility: visible; }
@@ -1574,6 +1888,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 [data-density="compact"] .post-stream > .post:not(.post-deleted) { padding-block-end: 8px; }
 [data-density="compact"] .post-stream > .post:not(.post-deleted, .post-grouped) { padding-block-start: 8px; }
 .post { --head-row: 1; }
+.post-action-word { display: none; }
 .post-accepted { --head-row: 2; }
 .post:not(.post-deleted) > .post-main { display: contents; }
 .post > .post-main > * { min-inline-size: 0; }
@@ -1639,24 +1954,46 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 @media (width > 860px) {
     /* The picture, the text's column, and at the end of its first line what can
        be done with the post, when it was written, and its menu. */
-    .post-stream { --tool: 32px; }
+    .post-stream { --tool: max(32px, var(--icon-emphasis) + 10px); }
+    .thread-next { margin-block-start: var(--space-2); padding-block: var(--space-2); }
+    /* Native pickers can add their own vertical inset to the revision row. */
+    .post-actions > .inline-form { flex-basis: 18rem; }
+    .post-actions > .inline-form > select { padding-block: var(--space-1); min-block-size: 44px; white-space: normal; overflow-wrap: anywhere; }
     .post-stream > .post:not(.post-deleted) { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 0; padding: 14px 0 16px; }
     .post-stream > .post.post-grouped { padding-block-start: 2px; }
+    .post-stream > .post:has(+ .post-grouped) { padding-block-end: 10px; }
     .post:not(.post-deleted) > .post-main > * { grid-column: 2 / -1; }
     .post:not(.post-deleted) > .post-main > :is(.post-head, .post-toolbar) { display: contents; }
     /* It stands beside the text and doesn't make the first line taller. */
     .post > :is(.post-avatar, .post-avatar-spacer) { grid-area: var(--head-row) / 1; align-self: start; inline-size: min(2.5rem, 56px); margin: 0 14px -4rem 0; }
-    .post-accepted > .post-main > .accepted-flag { margin: 0 0 var(--space-1); }
+    .post-accepted { position: relative; }
+    .post-accepted::before {
+        content: ""; position: absolute; inset-block: 10px; inset-inline-start: -12px; border-inline-start: 3px solid var(--success);
+    }
+    .post-accepted > .post-main > .accepted-flag { margin: 0 0 var(--space-1); font-weight: var(--weight-semibold); color: var(--success); }
+    .accepted-flag .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
 
     .post-byline { grid-area: var(--head-row) / 2; align-self: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-inline-size: 0; line-height: 1.5rem; }
     .post-who { min-inline-size: 0; overflow-wrap: anywhere; }
-    .post-who > .post-author { padding-block: 4px; font-size: 1rem; line-height: inherit; }
-    .post-time-link { grid-area: var(--head-row) / 4; align-self: start; min-block-size: 1.5rem; }
+    .post-who > .post-author { padding-block: 4px; font-size: 1rem; font-weight: var(--weight-bold); line-height: inherit; }
+    .post-who > a.post-author:hover, .post-time-link:hover .post-time { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+    .post-who > .badge { font-weight: var(--weight-semibold); color: var(--text-body); }
+    .post-who > .badge-staff { background: var(--surface-staff); color: var(--on-staff); font-weight: var(--weight-bold); }
+    .post-standing { font-weight: var(--weight-medium); }
+    .post-main > .reactions > .reaction { border-radius: var(--radius-md); }
+    .post-main > .reactions > .reaction::before { border-radius: inherit; }
+    .post-main > .reactions .reaction-mark .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
+    .post-main > .reactions > .reaction-on .reaction-n { color: var(--on-brand-subtle); font-weight: var(--weight-bold); }
+    .post-main > .reactions > .reaction:not(.reaction-on)::before { border-color: var(--border-hair); background: var(--surface-soft); }
+    .post-main > .reactions > button.reaction:is(:hover, :focus-visible)::before { border-color: var(--accent); background: var(--brand-subtle); }
+    .post-menu > summary.post-toolbar-button { color: var(--text-body); }
+    .post-time-link { grid-area: var(--head-row) / 4; align-self: start; min-block-size: 1.5rem; white-space: nowrap; }
     .post-toolbar-quick { grid-area: var(--head-row) / 3; align-self: start; display: flex; gap: 2px; margin: calc((1.5rem - var(--tool)) / 2) var(--space-2); }
     .post-menu { grid-area: var(--head-row) / 5; align-self: start; margin-block: calc((1.5rem - var(--tool)) / 2); margin-inline: calc(22px - var(--tool) / 2) calc(14px - var(--tool) / 2); }
     .post-toolbar-button:not([hidden]) { display: flex; }
     .post-toolbar .post-toolbar-button:not(.post-toolbar-labelled) { inline-size: var(--tool); }
     .post-toolbar .post-toolbar-button { block-size: var(--tool); border-radius: var(--radius-md); }
+    .post-toolbar .post-toolbar-button > .icon { flex: none; inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
     /* Raise the picker's whole grid item above the reply box. Its own stacking
        context would otherwise keep even an open picker behind the dock. */
     .post-toolbar details[open], .post-toolbar-quick:has(> .reaction-add[open]) { z-index: calc(var(--z-chrome, 40) + 2); }
@@ -1665,6 +2002,24 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
        column, so a line of 80 characters of code fits. */
     .post > .post-main > .post-body { max-inline-size: none; margin: 2px 0 0; }
     .post > .post-main > .post-body > :not(pre, table) { max-inline-size: var(--measure-prose); }
+    /* At enlarged sizes the labelled answer action can leave only a few
+       words beside it. Give standing the full line beneath the author. */
+    .post-grouped, .post:has(.post-toolbar-accept) { container: post / inline-size; }
+    @container post (width < 35rem) {
+        .post-byline:has(.post-standing) { display: contents; }
+        .post-who { grid-area: var(--head-row) / 2; }
+        .post-standing { grid-column: 2 / -1; }
+        .post-standing:has(+ .post-edited) { grid-column-end: 4; }
+        .post-standing + .post-edited { grid-column: 4 / -1; }
+    }
+    /* A short continuation has no byline. Use its space for the words,
+       leaving a separate grid track for actions, even before hover. Longer
+       structures, feedback and enlarged type retain the full reading width. */
+    @container post (width >= 35rem) {
+        .post-grouped:not(:has(.post-byline, .post-toolbar-accept, .flash)) > .post-main > .post-body:has(> p:only-child) {
+            grid-area: 1 / 2; margin-block-start: 0;
+        }
+    }
     /* A day's name stands in the space the posts already keep. */
     .post-day-divider { margin: 0; }
 
@@ -1677,17 +2032,28 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
         :is(.lb-amend, .lb-more)::details-content, .living-brief-curator-note { order: 1; flex: 1 0 100%; min-inline-size: 0; }
     }
 }
-/* What a mouse can do with a post is drawn when the post is pointed at, holds the
-   focus, or has a menu open. It lies over the end of the author's line, so a line
-   that is short of room doesn't wrap for tools nobody sees. A finger finds the
-   same in the menu. */
+/* Keyboard focus, hover and an open menu all reveal the same controls.
+   A finger finds the same actions in the menu. */
 @media (width > 860px) and (hover: hover) and (pointer: fine) {
-    .post-toolbar .post-toolbar-button:is(:hover, [aria-expanded="true"]), .post-toolbar details[open] > .post-toolbar-button { background: var(--surface-sunken); color: var(--text-strong); }
+    /* Give the author first use of the line after reserving the two marks.
+       Labels only draw in the space left over, even before scripts load.
+       Accept answer always has its own words and keeps its natural width. */
+    .post-stream > .post:has(.post-toolbar-quick):not(:has(.post-toolbar-accept)) {
+        grid-template-columns: auto minmax(0, max-content) minmax(calc(2 * var(--tool) + 2 * var(--space-2) + 2px), 1fr) auto auto;
+    }
+    .post-toolbar-quick:not(:has(.post-toolbar-accept)) { container: quick-actions / inline-size; justify-content: flex-end; }
+    @container quick-actions (width >= 11rem) {
+        .post-toolbar .post-toolbar-quick .post-toolbar-button {
+            inline-size: auto; gap: var(--space-1); padding-inline: var(--space-2); color: var(--text-body); font-size: var(--text-floor);
+        }
+        .post-action-word { display: inline; }
+    }
+    .post-toolbar .post-toolbar-button:is(:hover, [aria-expanded="true"]), .post-toolbar details[open] > .post-toolbar-button { background: var(--brand-subtle); color: var(--on-brand-subtle); }
     .post-main > .reactions { --drawn-inset: 0px; margin: var(--space-2) 0 0; }
     .post-main > .reactions > .reaction { min-inline-size: 40px; min-block-size: 30px; }
 }
 @media (width > 860px) and (hover: hover) and (pointer: fine) and (scripting: enabled) {
-    .post-toolbar-quick { grid-column: 2; z-index: 1; justify-self: end; padding-inline-start: var(--space-2); background: var(--surface-page); opacity: 0; pointer-events: none; }
+    .post-toolbar-quick { opacity: 0; pointer-events: none; }
     .post:is(:hover, :focus-within) .post-toolbar-quick, .post:has(.post-toolbar details[open]) .post-toolbar-quick { opacity: 1; pointer-events: auto; }
 }
 @media (width > 860px) and (hover: none), (width > 860px) and (pointer: coarse) {
@@ -1695,7 +2061,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .post-toolbar-quick { display: none; }
     /* The menu's target ends where the text begins, and its mark stays on the author's line. */
     .post-menu { margin-block: calc(1.5rem + 2px - var(--tool)) -2px; }
-    .post-toolbar .post-menu > .post-toolbar-button { align-items: flex-end; padding-block-end: calc((1.5rem - var(--icon-size)) / 2 + 2px); }
+    .post-toolbar .post-menu > .post-toolbar-button { align-items: flex-end; padding-block-end: calc((1.5rem - var(--icon-emphasis)) / 2 + 2px); }
 }
 @media (max-width: 860px) {
     .post-stream > .post:not(.post-deleted) { position: relative; grid-template-columns: min(2.25rem, 44px) minmax(0, 1fr); gap: 0 10px; padding: 12px 0 10px; }
@@ -1758,6 +2124,9 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
        takes what the dock leaves: a short reply has nothing to scroll, a long one
        has one scroll bar, and a click anywhere in that room reaches the words. */
     .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap { display: flex; }
+    /* The mention mirror follows a resize on the next frame. Keep it inside
+       the writing area when draft actions make the footer take another line. */
+    .thread-dock #reply.is-expanded .composer-input-wrap > .composer-input-mirror { max-block-size: 100%; }
     .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap::before { content: ''; contain: size; contain-intrinsic-block-size: var(--writing-height); }
     .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap > :is(.wysiwyg-composer, textarea.composer-input) { flex: 1; min-inline-size: 0; min-block-size: 0; }
     .reply-expand-disclosure:not([open]) + #reply.is-expanded :is(.wysiwyg-composer:not([hidden]), .milkdown) { display: flex; flex-direction: column; }
@@ -1767,7 +2136,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box { gap: 10px; min-block-size: 44px; padding: 0 14px 0 var(--space-2); border-radius: var(--radius-xl); }
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
-    .writing-rest-avatar .monogram { inline-size: 28px; block-size: 28px; }
+    .writing-rest-avatar .monogram { inline-size: min(1.75rem, 40px); block-size: min(1.75rem, 40px); font-size: min(.8125rem, 17px); }
     /* Its Expand line comes with the tools, also before the script that wires them. */
     .reply-composer-stage:not(:focus-within, :has(#reply[data-composer-dock], .composer-input:not(:placeholder-shown))) .reply-expand-disclosure:not([open]) { display: none; }
 }
@@ -1844,6 +2213,7 @@ body[data-route="compose"] .main > .flash { margin: 8px max(var(--gutter), (100%
    its details are low enough that the words and Create topic are on the first
    screen: the board, and who can post there, on one line, the tags side by side. */
 @media (width > 860px) {
+    .compose-topic-form:not([data-writing-layout]) .compose-title-input { font-size: max(var(--title-size, var(--text-title)), var(--text-field-min)); line-height: 1.25; text-overflow: ellipsis; }
     .compose-topic-form:not([data-writing-layout]) .compose-details-section { margin-block-end: var(--space-3); padding-block: 0; }
     .compose-topic-form:not([data-writing-layout]) .compose-details-section[open] .compose-details-dest { display: none; }
     .compose-topic-form:not([data-writing-layout]) .compose-details-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: 0 0 var(--space-2); }
@@ -1851,6 +2221,11 @@ body[data-route="compose"] .main > .flash { margin: 8px max(var(--gutter), (100%
     .compose-topic-form:not([data-writing-layout]) .compose-details-body > :is(.compose-board-field, .compose-board-label, .writing-fixed-board) { flex: 0 1 auto; max-inline-size: none; }
     .compose-topic-form:not([data-writing-layout]) .compose-details-body > .compose-board-helper { flex: 1 1 12rem; }
     .compose-topic-form:not([data-writing-layout]) :is(.compose-board-field, .compose-board-control-row) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3); margin: 0; }
+    /* Leave room for the selection before trying to fit Update board beside it. */
+    @container forum-window (width < 41rem) {
+        .compose-topic-form:not([data-writing-layout]) .compose-board-field { align-items: baseline; }
+        .compose-topic-form:not([data-writing-layout]) .compose-board-control-row { flex-wrap: wrap; min-inline-size: 0; gap: var(--space-1); }
+    }
     .compose-topic-form:not([data-writing-layout]) .compose-board-select { padding-inline-end: 2.25rem; }
     .compose-topic-form:not([data-writing-layout]) .compose-board-switch-native { flex: none; margin: 0; }
     .compose-topic-form:not([data-writing-layout]) .composer-tags { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-3) 0 0; border: 0; }
@@ -1907,6 +2282,9 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     position: relative; display: grid; place-content: center; place-items: center; flex: none; inline-size: var(--back-size); min-block-size: 44px; margin: 0 0 0 var(--back-start); padding: 0; color: var(--text-body);
 }
 :is(.compose-back-link, .reply-expand-close-label, .writing-edit-back) > .icon { inline-size: 20px; block-size: 20px; }
+@media (width > 860px) {
+    :is(.compose-back-link, .reply-expand-close-label, .writing-edit-back) > .icon { inline-size: max(20px, var(--icon-ui)); block-size: max(20px, var(--icon-ui)); }
+}
 :is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-close-label, .writing-form[data-writing-layout="page"] .writing-edit-back) > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 :is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar, .writing-form[data-writing-layout="page"] .writing-edit-view > summary):focus-visible { outline-offset: -4px; }
 /* The disclosure's own line is its way back, laid at the start of the name. */
@@ -1924,7 +2302,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 
 /* What the page does stands at the end of its name's line, or on a line of
    its own once the text is too large for both. */
-.compose-topic-form { --action-needs: 21rem; }
+.compose-topic-form { --action-needs: 19rem; }
 .reply-composer { --action-needs: 20rem; }
 .writing-form[data-edit-post-id] { --action-needs: 30rem; }
 @media (max-width: 860px) {
@@ -1937,7 +2315,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     position: relative; z-index: 2; display: block; order: -1; align-self: flex-end;
     margin: calc(var(--action-line) - var(--writing-name) + var(--action-gap) + var(--writing-tight) / 2) var(--action-end) calc(var(--action-gap) - var(--writing-tight) / 2) 0;
 }
-.compose-column:has(.compose-cross-board-notice) .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { --action-line: calc(var(--writing-name) - var(--action-gap)); }
+.compose-column:has(.compose-cross-board-notice:not([hidden])) .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { --action-line: calc(var(--writing-name) - var(--action-gap)); }
 .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send, .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:hover {
     position: relative; isolation: isolate; min-block-size: 44px; padding: 0 clamp(11px, 3.6vw, 14px); background: none; font-size: .9375rem;
 }
@@ -1948,6 +2326,16 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send-mark { display: none; }
 @media (width > 860px) {
     .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-inline-size: 100%; }
+    /* A plain form can still ask the browser to point to a missing field.
+       Keep that action distinct from both a ready and a disabled button. */
+    .writing-form:invalid:has(.composer-input:not([data-rb-enhanced])) .composer-send:enabled {
+        border: 1px solid var(--border-strong); padding-inline: calc(var(--space-4) - 1px);
+        background: var(--surface-raised); color: var(--accent);
+    }
+    .writing-form:invalid:has(.composer-input:not([data-rb-enhanced])) .composer-send:enabled:hover { background: var(--surface-info); }
+    .writing-form .composer-send:disabled { opacity: 1; background: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
+    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:disabled { background: none; box-shadow: none; }
+    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:disabled::before { background: var(--surface-sunken); outline: 1px solid var(--border); outline-offset: -1px; }
     .writing-form[data-writing-layout="page"] .writing-header-submit :is(.composer-preview-toggle, .composer-cancel:not([hidden])) {
         display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; margin: 0; padding: 0 var(--menu-pad); border: 0; background: none; box-shadow: none; color: var(--text-muted); font: var(--weight-medium) var(--tool-size)/1.25 var(--font-ui);
     }
@@ -2017,13 +2405,15 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 }
 /* With room for it, what a full-screen reply answers stands beside its column. */
 @media (width >= 1152px) {
-    .reply-composer-stage { --writing-side: max(var(--gutter), calc((100% - 1112px) / 2)); --writing-beside: min(300px, 100% - 812px); }
-    .reply-composer.writing-form[data-writing-layout="page"] { position: relative; padding-inline-end: calc(var(--writing-beside) + 32px); }
-    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line { container-type: normal; position: static; }
-    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity { position: relative; z-index: 3; }
-    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel { inline-size: 18rem; }
-    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-reference-body {
-        inset: 0 0 auto auto; inline-size: var(--writing-beside); max-block-size: calc(var(--writing-page) - var(--writing-name)); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    @container workspace (width >= 64rem) {
+        .reply-composer-stage { --writing-side: max(var(--gutter), calc((100% - 1112px) / 2)); --writing-beside: min(300px, 100% - 812px); }
+        .reply-composer.writing-form[data-writing-layout="page"] { position: relative; padding-inline-end: calc(var(--writing-beside) + 32px); }
+        .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line { container-type: normal; position: static; }
+        .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity { position: relative; z-index: 3; }
+        .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel { inline-size: 18rem; }
+        .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-reference-body {
+            inset: 0 0 auto auto; inline-size: var(--writing-beside); max-block-size: calc(var(--writing-page) - var(--writing-name)); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+        }
     }
 }
 
@@ -2064,10 +2454,11 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"] .compose-board-helper { padding-block-end: 1px; }
     .writing-form[data-writing-layout="page"] :is(.compose-board-control-row, .compose-board-select-wrap) { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
     .writing-form[data-writing-layout="page"] .compose-board-select, .writing-form[data-writing-layout="page"] .compose-board-select:is(:hover, :focus, [aria-invalid="true"]) {
-        field-sizing: content; inline-size: auto; max-inline-size: 100%; min-block-size: 44px; padding: 0 22px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+        field-sizing: content; inline-size: auto; max-inline-size: 100%; min-block-size: 44px; padding: 0 calc(var(--icon-ui) + 14px) 0 8px; border: 0; border-radius: var(--radius-md); background: none; box-shadow: none;
         color: var(--text-strong); font: var(--weight-medium) max(1rem, var(--text-field-min))/1.3 var(--font-ui); text-overflow: ellipsis;
     }
-    .writing-form[data-writing-layout="page"] .compose-board-select-wrap > .icon { inset-inline-end: 0; inline-size: 16px; block-size: 16px; color: var(--text-muted); }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap::before { content: ""; position: absolute; inset: 4px 0; border: 1px solid var(--field-rule); border-radius: var(--radius-md); pointer-events: none; }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap > .icon { inset-inline-end: 7px; inline-size: var(--icon-ui); block-size: var(--icon-ui); color: var(--text-body); }
     .writing-form[data-writing-layout="page"] .writing-fixed-board { min-inline-size: 0; margin: 0 0 0 -14px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); overflow-wrap: break-word; }
 }
 
@@ -2078,7 +2469,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .compose-topic-form[data-writing-layout="page"] .compose-title-count { order: 2; flex: none; font-size: var(--text-meta); }
 .compose-topic-form[data-writing-layout="page"] .compose-title-input, .compose-topic-form[data-writing-layout="page"] .compose-title-input:is(:hover, :focus, :user-invalid, [aria-invalid="true"]) {
     order: 1; flex: 1 1 9rem; inline-size: auto; min-inline-size: 0; min-block-size: 47px; padding: 0; outline: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-    font-size: max(1.25rem, var(--text-field-min)); font-weight: var(--weight-semibold); text-overflow: ellipsis;
+    font-size: max(var(--title-size, 1.25rem), var(--text-field-min)); font-weight: var(--weight-semibold); text-overflow: ellipsis;
 }
 .compose-topic-form[data-writing-layout="page"] .compose-title-input::placeholder { font-weight: var(--weight-regular); }
 .compose-topic-form[data-writing-layout="page"] > .compose-title-field:has([aria-invalid="true"]) { border-block-end-color: var(--danger); }
@@ -2092,7 +2483,31 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 /* On a computer the tags are a line too: the ones to press, the others that were
    chosen, a field that finds the rest, and how many there can be. */
 @media (width > 860px) {
-    .compose-topic-form[data-writing-layout="page"] > .compose-title-field { column-gap: 0; }
+    /* When the writing column holds fewer than 30em, leave the title
+       enough space for a sentence. Keep the identity beside the board and
+       let the access hint use the next line across both. */
+    .compose-column:has(.compose-topic-form) { container: writing-document / inline-size; }
+    @container writing-document (width < 30rem) {
+        .writing-form.compose-topic-form { --writing-label: 2.5rem; --title-size: clamp(var(--text-prose), 4.65cqi, var(--text-title)); }
+        .compose-topic-form[data-writing-layout="page"] .composer-box .composer-input-wrap { min-block-size: 7rem; }
+        @supports selector(::details-content) {
+            .compose-topic-form[data-writing-layout="page"]:not([data-edit-post-id]) .writing-context-line { align-items: center; }
+            .writing-form[data-writing-layout="page"] .compose-details-section[open]:has(.compose-board-field),
+            .writing-form[data-writing-layout="page"] .compose-details-section[open]:has(.compose-board-field)::details-content,
+            .writing-form[data-writing-layout="page"] .compose-details-body:has(.compose-board-field) { display: contents; }
+            .writing-form[data-writing-layout="page"] .compose-details-body > .compose-board-field { flex: 1 1 10rem; max-inline-size: 100%; }
+            .writing-form[data-writing-layout="page"] .compose-board-field .compose-board-label { margin-inline-start: 0; }
+            .writing-form[data-writing-layout="page"] .compose-board-field ~ .compose-board-helper { order: 1; flex: 1 1 100%; padding-inline-start: var(--writing-label); }
+        }
+    }
+    .compose-topic-form[data-writing-layout="page"] > .compose-title-field { column-gap: 0; border-block-end-color: var(--field-rule); }
+    .writing-form.compose-topic-form .compose-title-field .compose-title-input { color: var(--text-strong); font-weight: var(--weight-bold); letter-spacing: -.012em; caret-color: var(--accent); }
+    .writing-form.compose-topic-form .compose-title-input::placeholder { color: var(--text-muted); font-weight: var(--weight-medium); }
+    .compose-topic-form[data-writing-layout="page"] > .compose-title-field:focus-within { background: var(--surface-soft); border-block-end-color: var(--focus-ring); }
+    .compose-title-field:focus-within #compose-title-label { color: var(--accent); }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap:is(:hover, :focus-within) .compose-board-select { color: var(--accent); }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap:is(:hover, :focus-within)::before { border-color: var(--focus-ring); }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap:focus-within::before { border-width: 2px; }
     .compose-topic-form[data-writing-layout="page"] .compose-title-count { margin-inline-start: 10px; }
     /* A block and not a flex box, where Safari keeps the legend on a line of its own. */
     .writing-form[data-writing-layout="page"] .composer-tags { display: flow-root; min-block-size: 48px; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
@@ -2105,10 +2520,15 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"] #err-tag_ids { flex: 0 0 100%; margin: 6px 0 0; }
     .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpicks, .composer-tag-chips) { display: contents; }
     .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { font-size: .9375rem; }
+    :is(.discussion-chip, .search-form .chip-row .chip, .composer-tag-chips .chip) > .icon { inline-size: .95em; block-size: .95em; }
+    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip)::before { border-radius: var(--radius-md); }
+    .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="false"]::before { border-color: var(--field-rule); }
+    .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="false"] .primary-tag-dot { background: var(--tag-border); inline-size: .75rem; block-size: .75rem; }
+    .writing-form[data-writing-layout="page"] .composer-tag-quickpick:enabled:hover::before { border-color: var(--tag-border); background: var(--tag-fill); }
     /* A pressed tag says so itself. */
     .writing-form[data-writing-layout="page"] .composer-tag-chips .chip[data-repeats-pick], .writing-form[data-writing-layout="page"] .composer-tags-controls > [data-tag-checkboxes][hidden] { display: none; }
     .writing-form[data-writing-layout="page"] .composer-tag-search { display: flex; align-items: center; gap: 6px; flex: 1 1 7.5rem; min-inline-size: 0; margin-inline-end: 3.5rem; padding: 0 var(--space-2); color: var(--accent); }
-    .writing-form[data-writing-layout="page"] .composer-tag-search > .icon { display: block; flex: none; inline-size: 16px; block-size: 16px; }
+    .writing-form[data-writing-layout="page"] .composer-tag-search > .icon { display: block; flex: none; inline-size: var(--icon-ui); block-size: var(--icon-ui); }
     .writing-form[data-writing-layout="page"] .composer-tag-search .input, .writing-form[data-writing-layout="page"] .composer-tag-search .input:is(:hover, :focus) {
         flex: 1 1 0; inline-size: 0; min-inline-size: 0; min-block-size: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-strong); font: var(--weight-regular) max(.9375rem, var(--text-field-min))/1.3 var(--font-ui);
     }
@@ -2168,8 +2588,21 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"][data-writing-preview-open] .composer-input-wrap { display: none; }
 }
 @media (width > 860px) {
-    /* What settles two versions of a draft stays in sight while they are compared. */
-    .writing-form[data-writing-layout="page"] .is-conflict > .composer-draft-sync-actions { position: sticky; inset-block-end: 0; padding-block: var(--space-2); background: var(--surface-review); }
+    /* Compare the copies together while both have a readable measure. Keep
+       short differences above the actions and never pin a stack of buttons
+       over the text when the member enlarges it. */
+    .writing-form .composer-minimize > .icon { inline-size: .9375rem; block-size: .9375rem; }
+    .writing-form[data-writing-layout="page"] .composer-draft-sync.is-conflict { container: draft-review / inline-size; gap: var(--space-1); line-height: 1.4; }
+    .writing-form[data-writing-layout="page"] .composer-draft-copies { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); padding-block: var(--space-1); }
+    .writing-form[data-writing-layout="page"] .composer-draft-copies > section { padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--surface-raised); }
+    .writing-form[data-writing-layout="page"] .composer-draft-heading { margin-block-end: var(--space-1); font-size: 1rem; font-weight: var(--weight-bold); }
+    .writing-form[data-writing-layout="page"] .composer-draft-copies dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-3); }
+    .writing-form[data-writing-layout="page"] .composer-draft-copies dt { margin: 0; color: var(--text-muted); font-weight: var(--weight-medium); }
+    .writing-form[data-writing-layout="page"] .composer-draft-sync-actions { align-items: center; gap: var(--space-2); padding-block: var(--space-1); background: var(--surface-review); }
+    .writing-form[data-writing-layout="page"] .composer-draft-sync-actions > .compose-draft-discard { margin-inline-start: auto; }
+    @container draft-review (width >= 40rem) {
+        .writing-form[data-writing-layout="page"] .composer-draft-sync-actions { position: sticky; inset-block-end: 0; }
+    }
     /* The words and their preview break where the post will break them. */
     .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline-end: max(12px, 100% - var(--measure-prose)); }
     .writing-form[data-writing-layout="page"] .composer-preview > :not(pre, table) { max-inline-size: var(--measure-prose); }
@@ -2204,17 +2637,59 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"] .composer-cancel:not([hidden]) { min-block-size: 44px; margin: 0; padding: 0 10px; border: 0; background: none; box-shadow: none; color: var(--text-strong); font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); }
     .writing-form[data-writing-layout="page"] .composer-cancel:not([hidden]):hover { background: var(--brand-subtle); color: var(--accent); }
 }
+.composer-send-cue kbd { font: inherit; }
 @media (width > 860px) {
+    .composer-send-cue kbd { padding: 1px 4px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-body); font-weight: var(--weight-medium); white-space: nowrap; }
     .writing-form[data-writing-layout="page"] :is(.composer-actions-bar, .composer-minimize) { display: none; }
-    /* The first mark and the last word end where the column does. */
-    .writing-form[data-writing-layout="page"] .composer-format-slot { min-block-size: 44px; margin: 0 calc(-1 * var(--space-2)); padding: 0; }
-    .writing-form[data-writing-layout="page"] .composer-toolbar { margin-inline-start: -2px; }
-    .writing-form[data-writing-layout="page"] .composer-input-wrap { border-block-start: 1px solid var(--border-soft); }
-    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle) { position: relative; isolation: isolate; background: none; color: var(--text-muted); font-size: var(--tool-size); }
+    /* Draw one focus boundary through the two writing rows. Its inset leaves
+       the text, preview, status and first tool on the same reading edge. */
+    .writing-form[data-writing-layout="page"] .composer-box { --editor-line: 1px solid var(--field-rule); --tool-width: 2.25rem; }
+    .writing-form[data-writing-layout="page"] .composer-box:has(:is(.composer-format-slot, .composer-input-wrap):focus-within) { --editor-line: 2px solid var(--focus-ring); }
+    .writing-form[data-writing-layout="page"] .composer-format-slot {
+        min-block-size: 44px; margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-1);
+        background: var(--surface-soft); border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+    .writing-form[data-writing-layout="page"] .composer-toolbar { margin-inline-start: calc(var(--space-2) + (var(--icon-emphasis) - var(--tool-width)) / 2); }
+    .writing-form[data-writing-layout="page"] .composer-input-wrap,
+    .writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within { border-block: 1px solid transparent; caret-color: var(--accent); box-shadow: none; }
+    .writing-form[data-writing-layout="page"] :is(.composer-format-slot, .composer-input-wrap)::after {
+        content: ""; position: absolute; pointer-events: none; border: var(--editor-line);
+    }
+    .writing-form[data-writing-layout="page"] .composer-format-slot::after {
+        inset: 0; border-block-end: 1px solid var(--border-hair); border-radius: inherit;
+    }
+    .writing-form[data-writing-layout="page"] .composer-input-wrap::after {
+        inset: -1px calc(-1 * var(--space-3)); border-block-start: 0; border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
+    .writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .composer-tool-action, .composer-meta-draft) > .icon { flex: none; inline-size: var(--icon-ui); block-size: var(--icon-ui); }
+    .writing-form .composer-toolbar-action > .icon { flex: none; inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
+    /* Share the available line before wrapping enlarged tools. Keep the
+       first shortcut inside the writing column even at the window edge. */
+    .writing-form[data-writing-layout="page"][data-composer-format-row="open"] .composer-toolbar-action {
+        flex: 1 0 0; inline-size: var(--tool-width); min-inline-size: min(44px, var(--tool-width)); max-inline-size: var(--tool-width);
+    }
+    .writing-form .composer-toolbar-action[data-tip]:first-child::after { left: 0; translate: none; }
+    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle) { position: relative; isolation: isolate; background: none; color: var(--text-body); font-size: var(--tool-size); }
     .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle)::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-md); }
     .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--accent); }
     .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle):is(:hover, [aria-expanded="true"], [aria-pressed="true"])::before { background: var(--brand-subtle); }
     .writing-form[data-writing-layout="page"] :is(.composer-tool-panel, .composer-format-overflow) { inset-block: 100% auto; }
+    .writing-form[data-writing-layout="page"] .composer-tool-panel:not([hidden]) {
+        inset-inline-start: var(--tool-offset, 0px); min-inline-size: min(13rem, var(--tool-room, 85vw)); max-inline-size: var(--tool-room, 96vw);
+    }
+    .writing-form[data-writing-layout="page"] .composer-tool-panel[data-opens-above]:not([hidden]) { inset-block: auto 100%; }
+    .writing-form[data-writing-layout="page"] .composer-tool-panel:not([hidden]) { padding-block: 4px; }
+    .writing-form[data-writing-layout="page"] .composer-tool-panel--grid:not([hidden]) { min-inline-size: min(19rem, var(--tool-room, 85vw)); }
+    .writing-form[data-writing-layout="page"] .composer-tool-action { min-block-size: min(2rem, 44px); padding-block: 2px; line-height: 1.3; }
+    .writing-form[data-writing-layout="page"] .composer-tool-setting { margin-block-start: 8px; }
+    .writing-form[data-writing-layout="page"] .composer-tool-setting::before { inset-block-start: -5px; }
+    .writing-form[data-writing-layout="page"] .composer-tool-panel[data-scrollable] { padding-inline-end: var(--icon-ui); }
+    .composer-tool-scroll-cue:not([hidden]) {
+        position: sticky; inset-block-end: 0; grid-column: 1 / -1; justify-self: end;
+        display: flex; align-items: flex-end; block-size: 0; margin-inline-end: calc(-1 * var(--icon-ui));
+        color: var(--text-muted); pointer-events: none;
+    }
+    .composer-tool-scroll-cue .icon { inline-size: var(--icon-ui); block-size: var(--icon-ui); }
     .writing-form[data-writing-layout="page"] .composer-emoji-dialog { inset-inline-start: 0; }
     .writing-form[data-writing-layout="page"] .writing-status { min-block-size: 44px; }
     .writing-form[data-writing-layout="page"] .writing-status > .composer-meta-count:has(> [hidden]) { display: none; }
@@ -2226,8 +2701,12 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 }
 
 @media (width > 860px) and (pointer: coarse) {
-    .writing-form[data-writing-layout="page"] .composer-toolbar { margin-inline-start: -6px; }
+    .writing-form[data-writing-layout="page"] .composer-box { --tool-width: max(44px, 2.25rem); }
     .writing-form[data-writing-layout="page"] .composer-toolbar-action { min-inline-size: 44px; }
+}
+
+@media (width > 860px) and (any-pointer: coarse) {
+    .writing-form .composer-tool-panel .composer-tool-action { min-block-size: 44px; }
 }
 
 /* Leaving a correction with changes asks across the foot of the page. */
@@ -2246,9 +2725,64 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 /* A topic started on another board is asked about under the page's name. */
 .compose-surface .compose-cross-board-notice { margin: 0; padding: 2px var(--line-pad) 10px; border: 0; border-block-end: 1px solid var(--border-soft); border-radius: 0; background: none; }
 .compose-cross-board-notice > p { margin: 0 0 6px; }
+.compose-draft-choice { min-inline-size: 0; padding-block: var(--space-2); overflow-wrap: anywhere; }
+.compose-draft-shared { padding-block-end: var(--space-2); overflow-wrap: anywhere; }
+:is(.compose-draft-shared, .compose-draft-choice) + .compose-draft-choice { border-block-start: 1px solid var(--border-hair); }
+.compose-draft-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); flex: 1 1 19rem; min-inline-size: 0; line-height: 1.45; }
+.compose-draft-summary > p { flex: 1 0 100%; margin: 0; }
+.compose-draft-summary > :is(time, span), .compose-draft-saved { font-size: var(--text-floor); color: var(--text-muted); }
+.compose-draft-summary > span { font-weight: var(--weight-semibold); color: var(--text-strong); }
+.compose-draft-choice > .btn { max-inline-size: 100%; }
+.compose-cross-board-actions > :is(.compose-draft-discard, .inline-form) { margin-inline-start: auto; }
+.compose-paused { display: none; }
+:is(.compose-cross-board-actions, .composer-draft-sync-actions) .compose-draft-discard { background: none; border-color: transparent; color: var(--danger); }
+:is(.compose-cross-board-actions, .composer-draft-sync-actions) .compose-draft-discard:hover:enabled { background: var(--surface-danger); color: var(--on-danger); }
+.compose-cross-board-actions .compose-draft-discard:disabled { opacity: 1; color: var(--text-muted); cursor: not-allowed; }
+@media (width > 860px) {
+    .compose-column:has([data-cross-board-blocked]) .writing-page-heading > .compose-paused {
+        display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; padding-inline-start: 8px;
+        font-size: var(--text-floor); font-weight: var(--weight-medium); color: var(--text-muted);
+    }
+    .compose-surface .compose-cross-board-notice {
+        padding: var(--space-3) var(--space-4); border: 0; border-inline-start: 4px solid var(--accent);
+        background: var(--brand-subtle); border-radius: var(--radius-sm); color: var(--text-body); overflow-wrap: anywhere;
+    }
+    .compose-recovery-title { display: block; color: var(--text-strong); font-size: 1.125rem; line-height: 1.35; }
+    .compose-recovery-title + p:has(+ .compose-draft-shared) { font-size: var(--text-floor); }
+    .compose-draft-shared ~ .compose-draft-choice > .compose-draft-summary { flex-basis: 9rem; }
+    .compose-draft-summary > time { text-wrap: pretty; }
+    .compose-cross-board-actions:not(.compose-draft-choice) { margin-block-start: var(--space-1); }
+    .compose-draft-choice > .btn { min-inline-size: min(11rem, 100%); }
+    .compose-cross-board-actions .btn-secondary:not(.compose-draft-discard) { background: var(--surface-page); color: var(--text-body); border-color: var(--field-rule); }
+    :is(.compose-cross-board-actions, .composer-draft-sync-actions) .btn { min-block-size: 44px; white-space: normal; overflow-wrap: anywhere; }
+    .compose-cross-board-actions .btn-secondary:not(.compose-draft-discard):hover { background: var(--surface-sunken); color: var(--text-body); }
+}
 /* Until that is answered nothing below it takes input. */
-.writing-form[data-writing-layout="page"][data-cross-board-blocked] { opacity: .5; }
+@media (max-width: 860px) {
+    .writing-form[data-writing-layout="page"][data-cross-board-blocked] { opacity: .5; }
+}
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"][data-cross-board-blocked] {
+        --text-strong: var(--text-muted); --text-body: var(--text-muted); --accent: var(--text-muted);
+        color: var(--text-muted); cursor: not-allowed;
+    }
+    .writing-form[data-cross-board-blocked] :is(.composer-format-slot, .compose-title-field) { background: var(--surface-sunken); }
+    .writing-form[data-cross-board-blocked] :is(.writing-identity, .composer-tags) { filter: grayscale(1); }
+    .writing-form[data-cross-board-blocked] .composer-input-wrap { position: relative; isolation: isolate; }
+    .writing-form[data-cross-board-blocked] .composer-input-wrap::after { z-index: -1; background: var(--surface-soft); }
+    .writing-form[data-cross-board-blocked] .composer-box { --editor-line: 1px solid var(--border); }
+    .writing-form[data-cross-board-blocked] .compose-board-select-wrap::before { border-color: var(--border); }
+    .compose-board-select-wrap > .icon-lock { display: none; }
+    .writing-form[data-cross-board-blocked] .compose-board-select-wrap > .icon-lock { display: block; color: var(--text-muted); }
+    .writing-form[data-cross-board-blocked] :is(.compose-board-select-wrap, .writing-identity) .icon-chevron-down { visibility: hidden; }
+    .writing-form[data-writing-layout="page"][data-cross-board-blocked] .composer-send-cue { display: none; }
+    .writing-form[data-writing-layout="page"][data-cross-board-blocked] .composer-tag-quickpick { --tag-border: var(--text-muted); --field-rule: var(--border); }
+    .writing-form[data-writing-layout="page"][data-cross-board-blocked] .composer-tag-quickpick[aria-pressed="false"]::before { background: var(--surface-soft); }
+}
 .writing-form[data-writing-layout="page"][data-cross-board-blocked] .writing-header-submit { display: none; }
+@media (width > 860px) and (forced-colors: active) {
+    :is(.compose-cross-board-actions, .composer-draft-sync-actions) .btn-primary { border: 2px solid Highlight; font-weight: var(--weight-bold); }
+}
 @media (forced-colors: active) {
     .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send, .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { border: 0; }
     .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send::before { border: 1px solid ButtonText; }
@@ -2528,7 +3062,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     body[data-route="messages"] > .app-shell { flex: 1 0 0; grid-template-rows: minmax(0, 1fr); inline-size: 100%; min-block-size: calc(var(--page-line) + 8rem); }
     body[data-route="messages"] > .app-shell:has(> .main > .dm-shell[data-dm-conversation]) { flex-basis: auto; grid-template-rows: minmax(min-content, 1fr); min-block-size: 0; }
     body[data-route="messages"] > .app-shell > .board-rail { contain: size; }
-    body[data-route="messages"] .main { display: grid; grid-template: auto minmax(8rem, 1fr) / minmax(0, 1fr); }
+    body[data-route="messages"] .main { container: conversations / inline-size; display: grid; grid-template: auto minmax(8rem, 1fr) / minmax(0, 1fr); }
     body[data-route="messages"] .main > .forum-subheader { grid-area: 1 / 1; margin: 0; padding-inline: 24px 0; }
     .main > .dm-shell { grid-area: 1 / 1 / -1 / -1; grid-template-rows: var(--subheader-h) minmax(0, 1fr); grid-template-rows: subgrid; block-size: auto; min-block-size: 0; background: none; }
     .dm-listpane { grid-area: 2 / 1; }
@@ -2540,12 +3074,12 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     /* A mark is drawn in the middle of its button, and the last one ends where
        the times under it do. */
     .forum-subheader .dm-listpane-head { --tool-w: 44px; flex-wrap: wrap; justify-content: flex-end; }
-    .dm-listpane-tools { margin-inline-end: calc(20px - (var(--tool-w) - var(--icon-size)) / 2); }
+    .dm-listpane-tools { margin-inline-end: calc(20px - (var(--tool-w) - var(--icon-emphasis)) / 2); }
     .dm-listpane-tools :is(.dm-search-menu > summary, .dm-write) {
         display: flex; align-items: center; justify-content: center; inline-size: var(--tool-w); min-inline-size: var(--tool-w); block-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--text-muted);
     }
-    .dm-listpane-tools :is(.dm-search-menu > summary, .dm-write):hover { background: none; color: var(--text-strong); }
-    .dm-listpane-tools :is(.dm-search-menu > summary, .dm-write) > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
+    .dm-listpane-tools :is(.dm-search-menu > summary, .dm-write):hover { color: var(--accent); }
+    .dm-listpane-tools :is(.dm-search-menu > summary, .dm-write) > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
     .dm-search-menu > .inbox-menu-panel { inline-size: min(17.5rem, 100vw - 16px); }
 
     .dm-list { padding: 0 10px var(--space-3) 12px; overflow: hidden auto; }
@@ -2553,7 +3087,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .dm-row:not(.active):hover { background: var(--surface-sunken); }
     .dm-row:focus-visible { outline-offset: -2px; }
     .dm-row.active { background: var(--brand-subtle); }
-    .dm-row.active .monogram { background: var(--surface-page); }
+    .dm-row.active .monogram { outline: 2px solid var(--surface-page); }
     .dm-preview { display: block; text-overflow: ellipsis; white-space: nowrap; }
     .dm-list-empty { padding: var(--space-3) 20px 0 24px; }
 
@@ -2562,12 +3096,21 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     /* The name leads to a profile, from a line of 24px or more. */
     .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-title { line-height: max(1.25em, 24px); }
     .dm-thread-title > a { padding-block: 4px; }
-    .dm-back { margin-inline-start: calc((var(--icon-size) - 44px) / 2); }
-    .dm-thread-actions { margin-inline-end: calc((var(--icon-size) - 44px) / 2); }
+    .dm-back { margin-inline-start: calc((var(--icon-emphasis) - 44px) / 2); }
+    .dm-thread-actions { margin-inline-end: calc((var(--icon-emphasis) - 44px) / 2); }
+    .dm-thread-eyebrow > .icon { inline-size: var(--icon-ui); }
+    .dm-thread-sub > .dm-presence > .presence-dot-bare { inline-size: .5rem; block-size: .5rem; vertical-align: .08em; }
     .dm-iconbtn:is(:hover, .is-active) { border-color: transparent; background: none; }
     .dm-iconbtn:hover { color: var(--text-strong); }
     .dm-iconbtn.is-active:not(:hover) { color: var(--accent); }
-    :is(.dm-back, .dm-iconbtn) > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
+    :is(.dm-back, .dm-iconbtn) > .icon { inline-size: var(--icon-emphasis); block-size: var(--icon-emphasis); }
+    .dm-name { font-weight: var(--weight-bold); }
+    .dm-day:not(.dm-day-begin) > span { font-weight: var(--weight-semibold); }
+    .dm-day .icon { inline-size: .875em; block-size: .875em; }
+    :is(.dm-composer, .dm-letter, .dm-quick):invalid:has(.composer-input:not([data-rb-enhanced])) .composer-send:enabled { color: var(--accent); }
+    :is(.dm-composer, .dm-letter, .dm-quick):invalid:has(.composer-input:not([data-rb-enhanced])) .composer-send:enabled::before { background: none; }
+    :is(.dm-composer, .dm-letter, .dm-quick):invalid:has(.composer-input:not([data-rb-enhanced])) .composer-send:enabled:hover::before { background: var(--surface-info); }
+    :is(.dm-composer, .dm-letter, .dm-quick) .composer-send .icon { inline-size: clamp(20px, var(--icon-ui), 26px); block-size: clamp(20px, var(--icon-ui), 26px); }
 
     /* The words end beside their scroll bar, and what stands over and under them
        keeps as much room as one takes. */
@@ -2605,6 +3148,11 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 
     /* As a drawer the details end where the page does, not at the window's edge. */
     .dm-inforail { --gutter: 20px; inset-inline-end: max(0px, (100% - var(--maxw)) / 2); border-color: var(--border-soft); }
+    .dm-rail-id .monogram { font-size: min(1.7rem, 28px); }
+    .dm-member .monogram { inline-size: min(2rem, 44px); block-size: min(2rem, 44px); font-size: min(.75rem, 17px); }
+    .dm-member .m-name { font-weight: var(--weight-semibold); }
+    .dm-member :is(.m-name, .m-handle) { white-space: normal; overflow-wrap: anywhere; }
+    .dm-member .m-role { font-weight: var(--weight-medium); letter-spacing: normal; text-transform: none; }
     .dm-rail-name { font-size: var(--text-title); }
     .dm-rail-sec > h3 { color: var(--text-strong); font-size: var(--text-thread); }
     .dm-owner-tool .dm-to-field { padding-block: 0; }
@@ -2625,22 +3173,45 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 @container dm-meta (width < 30rem) {
     .composer-meta-row:has(.composer-meta-draft:not([hidden], :empty)) > .composer-send-cue { display: none; }
 }
+/* Count only the space left beside the boards. Details can open temporarily
+   over the page before the conversation needs the list's space too. */
+@container conversations (width < 74rem) {
+    .dm-shell.has-rail:is(.rail-open, :has(.dm-inforail:target)) { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
+    .dm-shell.has-rail .dm-inforail {
+        position: fixed; inset-block: var(--topbar-h) 0; inline-size: min(92vw, max(340px, 17rem)); z-index: var(--z-drawer);
+    }
+    .dm-shell.has-rail.rail-open .dm-rail-scrim, .dm-inforail:target + .dm-rail-scrim {
+        display: block; position: fixed; inset: var(--topbar-h) 0 0; z-index: var(--z-scrim); background: var(--scrim);
+    }
+}
+@container conversations (width <= 55rem) {
+    .dm-shell, .dm-shell.has-rail, .dm-shell.has-rail:is(.rail-open, :has(.dm-inforail:target)) { grid-template-columns: minmax(0, 1fr); }
+    .dm-threadpane, .dm-shell.reading .dm-listpane { display: none; }
+    .dm-shell.reading .dm-threadpane { display: flex; }
+    .dm-back { display: inline-flex; }
+}
 @media (860px < width <= 900px) {
+    .main:has(> .dm-shell.reading) > .forum-subheader { display: none; }
+    .dm-list-empty-first .dm-empty-actions > a[href="/messages/new"] { display: none; }
+}
+@container conversations (width <= 55rem) {
     .main:has(> .dm-shell.reading) > .forum-subheader { display: none; }
     /* Only the list is visible. Its header already offers New message,
        but the first-post requirement and its link still belong here. */
     .dm-list-empty-first .dm-empty-actions > a[href="/messages/new"] { display: none; }
 }
-@media (width > 900px) {
-    /* The conversation pane now carries the first-post guidance. */
-    .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
-    body[data-route="messages"] .main > .forum-subheader { justify-self: start; inline-size: var(--dm-list-w); }
-    .dm-threadpane { --dm-back-w: 0px; grid-area: 1 / 2 / -1 / 3; border-inline-start: 1px solid var(--border-soft); }
-    .dm-inforail { grid-area: 1 / 3 / -1 / 4; }
-    /* The times stay where they are when the list gets a scroll bar. */
-    .dm-list { padding-inline-end: 0; }
-    .dm-list > li { inline-size: calc(var(--dm-list-w) - 22px); }
-    .main > .flash:has(+ .dm-shell) { margin-inline-start: calc(var(--dm-list-w) + 24px); }
+@container conversations (width > 55rem) {
+    @media (width > 900px) {
+        /* The conversation pane now carries the first-post guidance. */
+        .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
+        body[data-route="messages"] .main > .forum-subheader { justify-self: start; inline-size: var(--dm-list-w); }
+        .dm-threadpane { --dm-back-w: 0px; grid-area: 1 / 2 / -1 / 3; border-inline-start: 1px solid var(--border-soft); }
+        .dm-inforail { grid-area: 1 / 3 / -1 / 4; }
+        /* The times stay where they are when the list gets a scroll bar. */
+        .dm-list { padding-inline-end: 0; }
+        .dm-list > li { inline-size: calc(var(--dm-list-w) - 22px); }
+        .main > .flash:has(+ .dm-shell) { margin-inline-start: calc(var(--dm-list-w) + 24px); }
+    }
 }
 @media (width >= 1280px) and (not (pointer: coarse)) {
     .forum-subheader .dm-listpane-head { --tool-w: 36px; }
@@ -2687,10 +3258,20 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 }
 :is(.notification-panel, .feed) > .pager { margin: 0; padding-block: var(--space-3); border-block-start: 1px solid var(--border-soft); }
 :is(.notification-panel, .feed, .leaderboard) > .empty { margin: 0; padding-block: var(--space-6); }
+.notification-actor { font-weight: inherit; }
 @media (width > 860px) {
-    .notification-body { position: static; padding: 0; font-size: 1rem; line-height: 1.5; }
+    .notification-open { --event-mark: max(20px, var(--icon-emphasis)); grid-template-columns: var(--event-mark) minmax(0, 1fr) auto; }
+    .notification-icon, .notification-icon > .icon { inline-size: var(--event-mark); }
+    .notification-icon > .icon { block-size: var(--event-mark); }
+    .notification-icon > .icon-solved { color: var(--success); }
+    .notification-unread-dot { inset-inline-start: -16px; }
+    .notification-body { position: static; padding: 0; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
     .notification-message { font-size: inherit; line-height: inherit; }
+    .notification-actor, .notification-context { color: var(--text-strong); font-weight: var(--weight-semibold); }
     .notification-open > time { line-height: 1.5rem; }
+    .notification-open:focus-visible :is(.notification-context, .notification-message:not(:has(~ .notification-context))) { text-decoration: underline; }
+    .notification-panel > .notification-prose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); padding: var(--space-1) 0; }
+    .notification-panel > .notification-prose a { display: inline-flex; align-items: center; min-block-size: 44px; }
 }
 @media (max-width: 860px) {
     .notification-open { align-content: center; padding-block-end: 11px; }
@@ -2729,8 +3310,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .feed-thread::after { content: ""; position: absolute; inset: 0; }
 /* These grid items sit above the row's stretched link so the exact time can
    be read on hover. With scripts the same click still opens the post. */
-:is(.feed-item, .profile-activity-row, .profile-row) time[title] { z-index: 1; }
-.has-js :is(.feed-item, .profile-activity-row, .profile-row) time[title] { cursor: pointer; }
+:is(.feed-item, .profile-activity-row, .profile-row, .search-result) time[title] { z-index: 1; }
+.has-js :is(.feed-item, .profile-activity-row, .profile-row, .search-result) time[title] { cursor: pointer; }
 .feed-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 1px; color: var(--text-body); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
 .feed-board { font-size: var(--text-floor); line-height: 1.5; overflow-wrap: anywhere; }
 @media (width > 860px) {
@@ -2743,7 +3324,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .feed-who { grid-area: 1 / 2; }
     .feed-board { grid-area: 1 / 3; margin-inline-start: 5px; font-size: .9375rem; line-height: 1.4; }
     .feed-meta .post-time { grid-area: 1 / 4; margin-inline-start: 12px; }
-    .feed-thread { grid-area: 2 / 2 / auto / -1; font-weight: var(--weight-medium); }
+    .feed-thread { grid-area: 2 / 2 / auto / -1; font-weight: var(--weight-semibold); }
     .feed-excerpt { grid-area: 3 / 2 / auto / -1; max-inline-size: 760px; }
     /* In a narrow window, or with enlarged text, where it was comes last. */
     @container feed-list (width < 38rem) {
@@ -2790,19 +3371,42 @@ body[data-route="search"] .main { overflow: visible; }
 
 .search-results { margin: 0; padding: 0; list-style: none; }
 .search-result { position: relative; display: flex; flex-direction: column; padding: 10px 0 11px; border: 0; border-block-start: 1px solid var(--border-soft); }
+.search-result-heading { display: contents; }
 .search-result-title { font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
 .search-result-title::after { content: ""; position: absolute; inset: 0; }
 .search-result-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-inline-size: none; margin: 2px 0 0; font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
 .search-result-byline { flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
 .search-result-byline > a { position: relative; z-index: 1; align-content: center; min-block-size: var(--row-link-min-size); color: inherit; overflow-wrap: anywhere; }
+.search-result mark { background: color-mix(in srgb, var(--surface-review) 80%, var(--warning)); color: var(--text-strong); }
+.search-result-byline > a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
+.search-broaden { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.search-result-details { display: inline-flex; align-items: center; gap: 0 var(--space-2); min-inline-size: 0; }
+.search-result-details time { flex: none; white-space: nowrap; }
+@media (max-width: 860px) {
+    /* Keep the phone's board line. Its trailing edge fits the short date. */
+    .search-result-details { margin-inline-start: auto; }
+    .search-result-details .search-author { display: none; }
+}
+@media (forced-colors: active) {
+    .search-result mark { background: Mark; color: MarkText; text-decoration: underline double; }
+}
 @media (width > 860px) {
     /* The name stays on the first line when the choices go under the field. */
     .search-toolbar { align-items: flex-start; }
     .search-form { display: flex; flex: 1 1 min(22rem, 100%); flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); }
     .search-input-row { flex: 1 1 min(16rem, 100%); max-inline-size: 28rem; margin-block: 10px; }
     .search-tools { flex: 0 1 auto; margin-inline-start: auto; }
-    .search-menus > .plain-menu > summary { padding-inline: 10px; }
-    .search-menus { margin-inline: -10px; }
+    .search-menus > .plain-menu > summary { padding-inline: 8px; }
+    .search-menus { column-gap: 4px; margin-inline: -8px; }
+    .search-menus .inbox-menu-panel:not(.search-subjects) { inline-size: max-content; min-inline-size: 12rem; }
+    .search-menus .search-subjects { inline-size: 16rem; }
+    .search-menus .inbox-menu-panel > :is(a, button) { padding-block: 6px; }
+    html:not(.has-js) .forum-subheader .search-menus .inbox-menu-panel { inset-inline: auto var(--space-2); }
+    .search-menus > details:has(button[aria-current]:is([name="scope"]:not([value="everything"]), [name="order"]:not([value="relevance"])), button[name="tags"]:not([aria-current])) > summary {
+        color: var(--on-brand-subtle); background: var(--brand-subtle); font-weight: var(--weight-semibold);
+    }
+    .search-form .chip-row a { color: var(--on-brand-subtle); }
+    .search-form .chip-row a::before { border-radius: var(--radius-md); }
     .search-menus > :last-child { margin-inline-start: 0; }
     /* A subject that is on, or what is wrong, stands under the words it is about. */
     .search-form > :is(.chip-row, .field-error) { flex: 1 0 100%; }
@@ -2816,8 +3420,17 @@ body[data-route="search"] .main { overflow: visible; }
         .search-tools { flex: 1 0 100%; margin-inline-start: 0; }
         .search-menus { justify-content: flex-end; }
     }
-    .search-result-title { font-weight: var(--weight-medium); }
-    .search-result-snippet { max-inline-size: 760px; }
+    .search-result-heading { display: flex; align-items: baseline; gap: 10px; }
+    .search-result-kind { display: inline-flex; flex: none; align-items: center; gap: 10px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.25; }
+    .search-result-kind::before { content: ""; block-size: .9em; border-inline-start: 1px solid var(--border-strong); }
+    .search-result-title { font-size: 1.0625rem; line-height: 1.35rem; }
+    .search-result-snippet { max-inline-size: 760px; color: var(--text-body); }
+    .search-result-byline > a { font-weight: var(--weight-medium); color: var(--text-body); }
+    /* Distinguish the board link from the name and time. */
+    .search-result-details { margin-inline-start: var(--space-2); }
+    .search-result-details::before { content: ""; flex: none; block-size: .85em; border-inline-start: 1px solid var(--border-strong); }
+    .search-author { overflow-wrap: anywhere; }
+    .search-author + time::before { content: ""; display: inline-block; inline-size: 3px; block-size: 3px; margin-inline-end: var(--space-2); vertical-align: middle; border-radius: 50%; background: currentColor; }
 }
 @media (width > 860px) and (pointer: coarse) { .search-input-row { margin-block: 5px; } }
 
@@ -2924,6 +3537,9 @@ body[data-route="search"] .main { overflow: visible; }
 .users-online-privacy { margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
 .users-online-privacy > a { text-decoration: underline; text-underline-offset: 2px; }
 @media (width > 860px) {
+    /* The search field owns the flexible gap. Two auto margins can round
+       separately and leave its edge short of the member list in WebKit. */
+    .users-online-filters { margin-inline-end: 0; }
     .presence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0 var(--space-8); border-block-start: 1px solid var(--border-soft); }
     .presence-grid > .presence-row { margin-block-start: -1px; border-block-start: 1px solid var(--border-soft); }
     .presence-guidance, .users-online-privacy { padding-inline-end: max(0px, 100% - 44rem); }
@@ -2989,6 +3605,9 @@ body[data-route="search"] .main { overflow: visible; }
 .profile-actions .dm-iconbtn { border: 0; background: none; color: var(--text-body); }
 .profile-actions .dm-iconbtn:hover { background: var(--surface-sunken); color: var(--text-strong); }
 .profile-actions .dm-iconbtn > .icon { inline-size: 20px; block-size: 20px; }
+@media (width > 860px) {
+    .profile-actions .dm-iconbtn > .icon { inline-size: max(20px, var(--icon-ui)); block-size: max(20px, var(--icon-ui)); }
+}
 .profile-actions .dm-menu-item { min-block-size: 44px; font-size: .9375rem; }
 /* A visitor's way in, or what a block means. */
 .profile-cover-note { min-inline-size: 0; margin: 0; color: var(--text-muted); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
@@ -3032,7 +3651,7 @@ body[data-route="search"] .main { overflow: visible; }
 :is(.profile-rows, .profile-activity-rows, .profile-commend-rows, .profile-active-boards, .profile-conn-grid, .people-list) { margin: 0; padding: 0; list-style: none; }
 :is(.profile-activity-row, .profile-row, .profile-commend-rows > li) { position: relative; padding: 10px 0; border-block-start: 1px solid var(--border-soft); }
 :is(.profile-activity-row, .profile-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
-:is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
+:is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
 :is(.profile-activity-title, .profile-row-title, .profile-commend-body a):hover { color: var(--accent); text-decoration: none; }
 :is(.profile-activity-title, .profile-row-title, .profile-commend-body a, .profile-active-boards a)::after { content: ""; position: absolute; inset: 0; }
 .profile-activity-title, .profile-row-title { grid-area: 1 / 1; }
@@ -3111,7 +3730,6 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-activity { margin-block-start: 4px; }
     .profile-activity .plain-choices { margin-inline: -10px; }
     .profile-activity .plain-choices a { padding: 0 10px; }
-    :is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { font-weight: var(--weight-semibold); }
     .profile-find { flex: 1 0 100%; margin-block-start: 12px; }
     .profile-conn-tools { margin-block-end: 12px; }
     .profile-pager { justify-content: space-between; }
@@ -3129,12 +3747,14 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-avatar .monogram { font-size: min(1.5rem, 28px); }
     .profile-avatar .presence-dot { inset: auto 3px 3px auto; }
     .profile-who { flex: 1 1 min(20rem, 100%); min-inline-size: 0; font-size: .9375rem; }
-    .profile-tier { vertical-align: 3px; }
+    .profile-tier { padding: 0; background: none; color: var(--text-muted); vertical-align: 2px; }
     .profile-web { display: inline; }
     .profile-web::before { content: " · "; }
     .profile-cover .profile-stats { order: 1; flex: 0 0 100%; gap: 0 18px; margin: 0; }
     .profile-cover .profile-stats > div { align-items: center; gap: 4px; min-block-size: 24px; padding-block: 0; }
     .profile-cover .profile-stats :is(dt, dt a) { font-size: .9375rem; }
+    .profile-cover .profile-stats dd { font-weight: var(--weight-bold); }
+    .profile-cover .profile-stats dt a:hover { color: var(--accent); text-decoration: underline; }
     .profile-aside { display: contents; }
     .profile-actions { flex: none; margin-block-start: 4px; }
     .profile-actions .btn { padding: 0 16px; }
@@ -3143,6 +3763,12 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-actions .dm-menu-pop { inset-inline: auto var(--mark-outset); inline-size: 17rem; }
     .profile-cover-note { order: 2; flex: 0 0 100%; padding-block-start: 6px; }
     .profile-badges { margin-block-start: 6px; }
+    .badge-info > .badge-chip { border-radius: var(--radius-md); font-weight: var(--weight-medium); }
+    .badge-info > .badge-chip::before { border-radius: inherit; }
+    .badge-star { inline-size: var(--icon-ui); block-size: var(--icon-ui); }
+    .badge-disclosure { inline-size: calc(var(--icon-ui) - 2px); block-size: calc(var(--icon-ui) - 2px); }
+    .badge-info[open] > .badge-chip, .badge-info > .badge-chip:is(:hover, :focus-visible) { color: var(--on-brand-subtle); }
+    .badge-info[open] > .badge-chip::before, .badge-info > .badge-chip:is(:hover, :focus-visible)::before { background: var(--brand-subtle); }
     .profile-moderator, .profile-moderator a { min-block-size: 36px; }
     .profile-moderator a { margin-inline-start: 8px; }
     .profile-tabs { gap: 0 24px; }
@@ -3153,7 +3779,7 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-activity .plain-choices { margin-inline-end: calc(-1 * var(--pair-pad)); }
     .profile-list, .profile-connections { padding-block-start: var(--space-2); }
     .profile-find, .profile-conn-search { flex: 1 1 min(12rem, 100%); max-inline-size: 20rem; }
-    .profile-list-tools > .profile-sort { margin-inline-start: 0; }
+    .profile-list-tools > .profile-sort { margin-inline: 0; }
     .profile-conn-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
     .profile-active-boards > li { min-block-size: 34px; }
     .profile-active-boards :is(a, li > span) { font-size: .9375rem; }
@@ -3172,6 +3798,9 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-custom-fields { display: block; padding: 0; }
     .profile-custom-fields > div { display: block; padding-block: 4px; }
     .profile-custom-fields dt { font-size: var(--text-floor); }
+}
+@container profile (44rem <= width < 52rem) {
+    .profile-overview:not(.is-single) { column-gap: var(--space-5); }
 }
 @media (width > 860px) and (pointer: coarse) {
     .profile-cover .profile-stats > div, .profile-moderator, .profile-moderator a, .profile-active-boards > li { min-block-size: 44px; }
@@ -3237,7 +3866,10 @@ body[data-route="search"] .main { overflow: visible; }
     .settings-mobile-nav { display: none; }
     /* What the page leaves empty under it goes to the last row, so the list
        beside a short page doesn't push its lines apart. */
-    .main:has(> .settings-screen) { display: grid; grid-template: repeat(3, auto) 1fr / min(12.5rem, 24vw) minmax(0, 40rem); column-gap: min(var(--space-8), 4vw); }
+    .main:has(> .settings-screen) {
+        display: grid; grid-template: repeat(3, auto) 1fr / min(12.5rem, 24vw) minmax(0, 40rem); column-gap: min(var(--space-8), 4vw);
+        padding-inline: max(var(--gutter), (100% - 60rem) / 2);
+    }
     [data-account-settings] .main > *, .settings-pane { grid-column: 2; min-inline-size: 0; }
     .main:has(> .settings-screen) > .forum-subheader { padding: 0; }
     [data-account-settings] .main > .flash { margin: 0 0 14px; }
@@ -3245,11 +3877,15 @@ body[data-route="search"] .main { overflow: visible; }
        do, and the first word is level with the page's name. */
     .settings-rail-desktop {
         grid-area: 1 / 1 / -1; align-self: start; position: sticky; inset-block-start: var(--topbar-pinned-h); box-sizing: border-box; max-block-size: calc(100dvh - var(--topbar-pinned-h));
-        margin: 0 0 calc(-1 * var(--space-6)) -12px; padding-block: calc((var(--page-line) - 1.4 * var(--text-floor)) / 2 - 10px) var(--space-4); overflow-y: auto; overscroll-behavior: contain;
+        margin: 0 0 calc(-1 * var(--space-6)) -12px; padding-block: calc((var(--page-line) - 1.25rem) / 2 - 10px) var(--space-4); overflow-y: auto; overscroll-behavior: contain;
     }
+    .settings-rail-desktop .settings-rail-title { line-height: 1.25; }
     .settings-rail-link { min-block-size: 34px; padding: 4px 12px; }
     .settings-rail-link:focus-visible, .settings-rail .subnav-action:focus-visible { outline-offset: -3px; }
     .settings-rail .subnav-action { inline-size: 100%; min-block-size: 34px; margin-block-start: var(--space-2); color: var(--text-muted); }
+}
+@media (860px < width < 1200px) {
+    .main:has(> .settings-screen) { grid-template-columns: min(11rem, 25vw) minmax(0, 40rem); column-gap: var(--space-6); }
 }
 @media (width > 860px) and (max-height: 480px) {
     .settings-rail-desktop { position: static; max-block-size: none; }
@@ -3258,6 +3894,19 @@ body[data-route="search"] .main { overflow: visible; }
     .settings-rail-link, .settings-rail .subnav-action { min-block-size: 44px; }
 }
 
+/* When the section list would leave less than a form's worth of space, use
+   the same keyboard-accessible section chooser as a phone. */
+@container workspace (width < 39rem) {
+    .main:has(> .settings-screen) { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 24px; }
+    .main:has(> .settings-screen) > .forum-subheader { grid-area: 1 / 1; }
+    [data-account-settings] .main > .flash, .settings-pane { grid-column: 1 / -1; }
+    .settings-rail-desktop { display: none; }
+    .settings-mobile-nav { display: block; grid-area: 1 / 2; align-self: center; }
+    @media (scripting: none) {
+        .settings-mobile-nav[open] { grid-area: 2 / 1 / auto / -1; }
+        .settings-mobile-nav[open] > [data-menu-panel] { inline-size: 100%; }
+    }
+}
 @media (max-width: 860px) {
     /* The name and the menu are parts of one line, the menu under the name when
        enlarged words leave no room, so what holds them gives up its box. */
@@ -3267,29 +3916,29 @@ body[data-route="search"] .main { overflow: visible; }
     .main:has(> .settings-screen) > .forum-subheader .forum-page-title { overflow-wrap: break-word; }
     .settings-rail-desktop { display: none; }
     .settings-mobile-nav { order: 1; flex: none; margin: 0 0 0 auto; }
-    .settings-mobile-nav > summary { display: flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; border-radius: var(--radius-md); list-style: none; cursor: pointer; }
-    .settings-mobile-nav > summary::-webkit-details-marker { display: none; }
-    .settings-mobile-nav[open] > summary { background: var(--surface-sunken); }
-
-    /* The sections, in their three groups and two columns. */
-    .settings-mobile-nav > [data-menu-panel] {
-        box-sizing: border-box; inline-size: calc(100vw - var(--space-4)); padding: var(--space-2); overflow-y: auto;
-        border: 1px solid var(--border-hair); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-        /* A shade at the lower edge while there is more to scroll to; the end of the list covers it. */
-        background:
-            linear-gradient(transparent, var(--surface-raised) 60%) 0 100% / 100% 32px no-repeat local,
-            linear-gradient(transparent, color-mix(in srgb, var(--text-strong) 16%, transparent)) 0 100% / 100% 12px no-repeat scroll,
-            var(--surface-raised);
-    }
-    .has-js .settings-mobile-nav > [data-menu-panel] { position: fixed; inset: 0 auto auto 0; z-index: 50; visibility: hidden; }
-    .has-js .settings-mobile-nav[data-inbox-menu-positioned="1"] > [data-menu-panel] { visibility: visible; }
-    .settings-mobile-nav .settings-rail-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(40%, 8rem, 100%), 1fr)); gap: 0; }
-    .settings-mobile-nav .settings-rail-title { grid-column: 1 / -1; padding: 6px var(--space-3) 2px; }
-    .settings-mobile-nav .settings-rail-link { min-block-size: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
-    .settings-mobile-nav .subnav-action { inline-size: 100%; min-block-size: 44px; margin: var(--space-1) 0 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; color: var(--text-body); }
-    @media (max-width: 352px) { .settings-mobile-nav .settings-rail-title, .settings-mobile-nav .settings-rail-link,
-    .settings-mobile-nav .subnav-action { padding-inline: var(--space-2); } }
 }
+.settings-mobile-nav > summary { display: flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; border-radius: var(--radius-md); list-style: none; cursor: pointer; }
+.settings-mobile-nav > summary::-webkit-details-marker { display: none; }
+.settings-mobile-nav[open] > summary { background: var(--surface-sunken); }
+
+/* The sections, in their three groups and two columns. */
+.settings-mobile-nav > [data-menu-panel] {
+    box-sizing: border-box; inline-size: calc(100vw - var(--space-4)); padding: var(--space-2); overflow-y: auto;
+    border: 1px solid var(--border-hair); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+    /* A shade at the lower edge while there is more to scroll to; the end of the list covers it. */
+    background:
+        linear-gradient(transparent, var(--surface-raised) 60%) 0 100% / 100% 32px no-repeat local,
+        linear-gradient(transparent, color-mix(in srgb, var(--text-strong) 16%, transparent)) 0 100% / 100% 12px no-repeat scroll,
+        var(--surface-raised);
+}
+.has-js .settings-mobile-nav > [data-menu-panel] { position: fixed; inset: 0 auto auto 0; z-index: 50; visibility: hidden; }
+.has-js .settings-mobile-nav[data-inbox-menu-positioned="1"] > [data-menu-panel] { visibility: visible; }
+.settings-mobile-nav .settings-rail-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(40%, 8rem, 100%), 1fr)); gap: 0; }
+.settings-mobile-nav .settings-rail-title { grid-column: 1 / -1; padding: 6px var(--space-3) 2px; }
+.settings-mobile-nav .settings-rail-link { min-block-size: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+.settings-mobile-nav .subnav-action { inline-size: 100%; min-block-size: 44px; margin: var(--space-1) 0 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; color: var(--text-body); }
+@media (max-width: 352px) { .settings-mobile-nav .settings-rail-title, .settings-mobile-nav .settings-rail-link,
+.settings-mobile-nav .subnav-action { padding-inline: var(--space-2); } }
 
 /* What a page is made of. A computer's fields and buttons are as tall as each
    other, and shorter than a finger's. */
@@ -3481,7 +4130,7 @@ a.account-row-name::after { content: ""; position: absolute; inset: 0; }
 .board-pref-row .board-hash { color: var(--text-muted); }
 .board-pref-actions { flex: none; flex-wrap: nowrap; gap: 0; margin-inline-start: auto; }
 .board-pref-actions .linkbtn { display: flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; background: none; }
-.board-pref-actions .board-pref-star { inline-size: 20px; block-size: 20px; margin: 0; }
+.board-pref-actions .board-pref-star { inline-size: var(--icon-emphasis, 20px); block-size: var(--icon-emphasis, 20px); margin: 0; }
 .board-pref-actions .board-pref-star.is-outline { color: var(--text-muted); }
 /* As wide for "Mute" as for "Muted", so the stars stay in one column. */
 .board-pref-actions .board-mute-toggle { position: relative; isolation: isolate; min-inline-size: 4rem; margin-inline-end: -8px; padding: 0 8px; text-align: end; background: none; color: var(--accent); font-size: .9375rem; font-weight: var(--weight-medium); }
@@ -3512,6 +4161,9 @@ a.org-folder-name::after { content: ""; position: absolute; inset: 0 0 auto; blo
 .settings-pane .org-form { margin-block-start: 0; }
 .settings-pane .org-form + .org-form { margin-block-start: 12px; }
 .settings-pane .org-form > .field { margin: 0; }
+/* Let a native select wrap its current topic. WebKit counts the width of
+   the unwrapped option as page overflow even when the control itself fits. */
+.settings-pane .org-form > select { white-space: normal; overflow-wrap: anywhere; }
 .settings-pane .org-form > label:not(.switchline, .sr-only, .field) { margin: 0; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); }
 .settings-pane .org-form > .switchline { flex: 1 0 100%; }
 .saved-feed-tags > legend { font-size: var(--text-floor); line-height: 1.4; }

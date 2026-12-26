@@ -228,7 +228,7 @@ final class AppMemberShellTest extends TestCase
                 $body = $this->get($path, $query)->body();
                 self::assertSame(['discussions'], $current($body), $path);
                 if ($viewer !== null && str_starts_with($path, '/tags')) {
-                    // The side list's single current item is All tags.
+                    // The side list's single current item is Browse all tags.
                     $rail = $this->dom($body);
                     self::assertSame(1, $rail->query('//*[@id="sidebar-nav"]//a[@data-menu-link="tags" and @aria-current="page"]')->length, $path);
                     self::assertSame(1, $rail->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length, $path);
@@ -333,9 +333,19 @@ final class AppMemberShellTest extends TestCase
 
         foreach (['/c/folder-public', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
             $rail = $this->boardRail($this->get($path)->body());
-            self::assertSame(2, preg_match_all('#<a class="board-rail-item is-active"[^>]*href="/c/folder-public"[^>]*aria-current="page"[^>]*>.*?</a>#s', $rail, $rows));
-            self::assertSame($rows[0][0], $rows[0][1]);
+            self::assertSame(2, preg_match_all('#<a class="board-rail-item[^>]*href="/c/folder-public"[^>]*>.*?</a>#s', $rail, $rows));
+            self::assertSame(1, substr_count($rail, 'aria-current="page"'));
+            self::assertStringContainsString('class="board-rail-item is-active"', $rows[0][1]);
+            self::assertStringContainsString('aria-current="page"', $rows[0][1]);
+            self::assertSame($rows[0][0], str_replace([' is-active', ' aria-current="page"'], '', $rows[0][1]), 'Both links and their counts stay in sync.');
         }
+        // A hidden board appears only in personal folders. The first of two
+        // shortcuts should still announce the current page, exactly once.
+        $folders->addBoard($folders->create((int) $user['id'], 'More places'), (int) $hidden['id']);
+        $rail = $this->boardRail($this->get('/c/folder-hidden')->body());
+        self::assertSame(2, substr_count($rail, 'href="/c/folder-hidden"'));
+        self::assertSame(1, substr_count($rail, 'aria-current="page"'));
+        self::assertMatchesRegularExpression('#class="board-rail-item is-active"[^>]*href="/c/folder-hidden"[^>]*aria-current="page"#', $rail);
         // Losing access must remove a stored private shortcut as well as its category row.
         (new BoardMemberRepository($this->db))->remove((int) $private['id'], (int) $user['id']);
         self::assertStringNotContainsString('folder-private', $this->boardRail($this->get('/')->body()));

@@ -331,7 +331,7 @@ final class AppPhoneLayoutTest extends TestCase
             [['return' => '/discussions?sort=newest'], '/discussions?sort=newest#discussion-' . $id, 'Discussions', true],
             [['return' => '/tags/maps-plans?page=2'], '/tags/maps-plans?page=2#discussion-' . $id, 'Maps & plans', true],
             // A subject the topic has since lost still has a name to go by.
-            [['return' => '/tags/old-name'], '/tags/old-name#discussion-' . $id, 'Subjects', true],
+            [['return' => '/tags/old-name'], '/tags/old-name#discussion-' . $id, 'Tags', true],
             [['return' => 'https://elsewhere.example/'], '/c/way-back', 'Way & back', false],
         ];
         foreach ([null, $this->makeUser()] as $reader) {
@@ -540,7 +540,7 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertSame('0 results', self::words($this->one($dom, './span[@class="search-count"]', $tools)), $who);
             // Each menu says what is on, and stands in a box of its own: where the reading order follows the eye,
             // Chromium leaves out the summary of a menu that stands in the form itself (ADR 0077).
-            self::assertSame(['Topics', 'Subjects', 'Relevance'], array_map(self::words(...), iterator_to_array($dom->query('./div[@class="search-menus"]/details/summary', $tools), false)), $who);
+            self::assertSame(['Topics', 'Tags', 'Relevance'], array_map(self::words(...), iterator_to_array($dom->query('./div[@class="search-menus"]/details/summary', $tools), false)), $who);
             $offers = static fn (string $name): array => array_map(
                 static fn (DOMElement $button): string => $button->getAttribute('value') . ($button->getAttribute('aria-current') === 'true' ? '*' : ''),
                 iterator_to_array($dom->query('.//button[@type="submit"][@name="' . $name . '"]', $tools), false),
@@ -687,7 +687,7 @@ final class AppPhoneLayoutTest extends TestCase
 
     /**
      * A tag's page is one line, the tag and Follow, led on a phone by the way
-     * back, and then its topics. What else the page can do is in the Subjects
+     * back, and then its topics. What else the page can do is in the Tags
      * menu, and where a tag's topics turn up is said after the list.
      */
     public function test_a_tags_page_starts_with_its_way_back_and_keeps_every_link_a_phone_moved(): void
@@ -702,7 +702,7 @@ final class AppPhoneLayoutTest extends TestCase
         $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $owner, 'A gate that swings shut');
         $tags->setForThread($topic['thread_id'], array_values($ids), (int) $owner['id']);
         $heading = '//*[@data-subheader]//div[' . self::class('tag-toolbar') . ']';
-        $menu = '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Subjects"]';
+        $menu = '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Tags"]';
         $help = '//ul[@class="discussion-list"]/following-sibling::p[@data-tag-follow-help]';
 
         $guest = $this->dom($this->get('/tags/gates'));
@@ -718,7 +718,7 @@ final class AppPhoneLayoutTest extends TestCase
         $member = $this->dom($this->get('/tags/gates'));
         self::assertSame(['Back to Tags', 'Gates', 'Follow tag'], array_map(self::words(...), iterator_to_array($member->query($heading . '/*'), false)));
 
-        // Subjects holds the removal link. Neither a chip nor the rows repeat the heading.
+        // The Tags menu holds the removal link. Neither a chip nor the rows repeat the heading.
         self::assertSame(0, $member->query('//a[@class="discussion-chip"]')->length);
         $row = $this->one($member, '//li[@data-discussion-id="' . $topic['thread_id'] . '"]');
         self::assertSame(['/tags/hinges', '/tags/locks'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($member->query('.//a[@data-tag-kind]', $row), false)));
@@ -774,7 +774,7 @@ final class AppPhoneLayoutTest extends TestCase
         foreach (['ash', 'birch', 'cedar', 'elm', 'fir', 'yew'] as $slug) { $tags->create($slug, ucfirst($slug), null, $owner, 'primary'); }
         $dom = $this->dom($this->get('/discussions', ['tags' => 'ash,birch,cedar,elm,fir']));
         self::assertSame(0, $dom->query('//*[@id="discussion-tag"]')->length);
-        $menu = $this->one($dom, '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Subjects"]');
+        $menu = $this->one($dom, '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Tags"]');
         self::assertSame('/search?tags=ash,birch,cedar,elm,fir', $this->one($dom, './/a[normalize-space(.)="Search within these 5 tags"]', $menu)->getAttribute('href'));
         self::assertSame('/tags/yew', $this->one($dom, './/a[normalize-space(.)="Yew"]', $menu)->getAttribute('href'));
         self::assertSame(5, $dom->query('//a[@class="discussion-chip"]')->length);
@@ -1048,7 +1048,7 @@ final class AppPhoneLayoutTest extends TestCase
         };
         $dom = $this->dom($this->get('/discussions'));
         self::assertSame([
-            ['Questions', '/tags/questions'], ['Keyboards', '/tags/keyboards'], ['All tags', '/tags'],
+            ['Questions', '/tags/questions'], ['Keyboards', '/tags/keyboards'], ['Browse all tags', '/tags'],
             ['Field notes', '/c/field-notes'], ['Only the field', $dom->evaluate('string(//*[@id="sidebar-nav"]//a[starts-with(@href, "/feeds/saved/")]/@href)')], ['Field notes', '/c/field-notes'],
             ['Connections', '/?pane=connections'], ['2 online', '/users-online'],
         ], $links($dom), 'the header above it already has Discussions and Boards');

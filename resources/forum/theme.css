@@ -178,6 +178,16 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .board-rail-item.is-active, .board-rail-route.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
 .board-rail-route-sub, .board-rail-count { font-size: .875rem; }
 .monogram { font-family: var(--font-ui); font-weight: 600; background: var(--brand-subtle); color: var(--on-brand-subtle); box-shadow: none; }
+/* Keep the ten existing username buckets, including the single neutral
+   empty seed used by mask_author. Photos never receive a palette class. */
+@supports (color: light-dark(white, black)) {
+    .monogram:is(.mono-0, .mono-6) { background: var(--avatar-periwinkle); color: var(--on-avatar-periwinkle); }
+    .monogram:is(.mono-1, .mono-8) { background: var(--avatar-sage); color: var(--on-avatar-sage); }
+    .monogram.mono-2 { background: var(--avatar-amber); color: var(--on-avatar-amber); }
+    .monogram.mono-3 { background: var(--avatar-slate); color: var(--on-avatar-slate); }
+    .monogram:is(.mono-4, .mono-9) { background: var(--avatar-teal); color: var(--on-avatar-teal); }
+    .monogram:is(.mono-5, .mono-7) { background: var(--avatar-rose); color: var(--on-avatar-rose); }
+}
 .monogram--gilt { box-shadow: none; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
@@ -387,11 +397,13 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
        dock's height would leave focus and fragment scrolling no room at all. */
     html:has(body[data-route="thread"]) { scroll-padding-block: 12px; }
 }
+/* A nonzero duration on every element enables implicit transitions on all
+   properties. Firefox can then measure the previous header during resize. */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition: none !important; scroll-behavior: auto !important; }
 }
 html[data-reduced-motion="1"] *, html[data-reduced-motion="1"] *::before,
-html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; transition: none !important; scroll-behavior: auto !important; }
 @media (forced-colors: active) {
     :focus-visible, .composer-box:focus-within { outline: 3px solid Highlight; box-shadow: none; }
     .switch { appearance: auto; width: 24px; height: 24px; border: 1px solid ButtonText; }

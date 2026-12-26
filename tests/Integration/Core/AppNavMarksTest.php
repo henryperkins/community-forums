@@ -63,7 +63,7 @@ final class AppNavMarksTest extends TestCase
         self::assertInstanceOf(DOMElement::class, $rail);
 
         $rows = $dom->query('.//*[contains(concat(" ", normalize-space(@class), " "), " board-rail-item ")]', $rail);
-        // The followed tag and All tags, the folder's three boards, the saved
+        // The followed tag and Browse all tags, the folder's three boards, the saved
         // feed, the two boards listed for this member, Connections and who is online.
         self::assertSame(10, $rows->length);
         foreach ($rows as $row) {

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openBoardTopic, openTopicDetails } from './composer-discussion-helpers';
+import { boardTopicLink, openBoardTopic, openTopicDetails } from './composer-discussion-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-first');
@@ -83,7 +83,7 @@ async function openDiscussions(page: Page) {
 async function filter(page: Page) {
   // The menu starts with the subjects, and says so where there are any (ADRs 0077, 0078).
   const summary = page.locator('.discussion-control').last().locator('summary');
-  await expect(summary).toHaveText(/^(Subjects|Filter by tag)$/, { useInnerText: true });
+  await expect(summary).toHaveText(/^(Tags|Filter by tag)$/, { useInnerText: true });
   await summary.click();
   await page.locator('#discussion-tag').selectOption('accessibility');
   await page.getByRole('button', { name: 'Apply filter' }).click();
@@ -199,6 +199,14 @@ test('follow a subject and use its personalized rail shortcut', async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await inspect(page, 'for-you-dark-large-390');
   await page.setViewportSize({ width: 1440, height: 900 });
+  // In For You the queue and reader get priority at the saved larger text size.
+  const opener = page.locator('[data-nav-toggle]');
+  await expect(opener).toHaveAccessibleName('Open board rail');
+  await expect(opener).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('[data-sidebar]')).toBeHidden();
+  await opener.press('Enter');
+  await expect(opener).toHaveAttribute('aria-expanded', 'true');
+  await expect(shortcut).toBeVisible();
   await shortcut.click();
   // Followed tags open the subject page, whose context row is headed by the tag's name.
   await expect(page).toHaveURL(/\/tags\/accessibility$/);
@@ -343,6 +351,9 @@ test('server draft explicitly clearing tags overrides board URL prefill', async 
   const fields = { board_id: board, title: 'Recovered workshop', tag_ids: [] };
   expect((await page.request.post(draftEndpoint, { form: { _token: token, revision: '0', body, title: fields.title, metadata: JSON.stringify({ context: '/threads', state: { version: 1, fields } }) } })).status()).toBe(200);
   await page.goto('/c/general?tag=accessibility');
+  const newTopic = await boardTopicLink(page);
+  await expect(newTopic).toHaveAttribute('href', /[?&]tag=accessibility(?:&|$)/);
+  await newTopic.click();
   await expect(form.locator('[name=body]')).toHaveValue(body);
   await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(0);
 });

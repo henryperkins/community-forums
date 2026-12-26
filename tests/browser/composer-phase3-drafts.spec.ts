@@ -273,18 +273,18 @@ test('fixed board will not apply, submit or retire an off-board draft on a stale
   const original = await completeDraft(page,'Never post this on Feedback');
   await open(page,'/compose?board=feedback&origin=board');
   const choice = page.getByRole('region',{name:'Topic draft recovery'});
-  await expect(choice.getByRole('button',{name:'Discard previous draft and start here'})).toBeEnabled();
+  await expect(choice.getByRole('button',{name:'Discard both drafts and start here'})).toBeEnabled();
   await expect(body(page)).toHaveValue('');
   expect(await form(page).evaluate(el => (el as HTMLElement).inert)).toBe(true);
   await expect(choice.getByRole('link',{name:'Resume device draft'})).toHaveAttribute('href',/resume=local.*board_id=/);
   const newer = await save(page,'Newer account version',original.metadata.state.fields,original);
   const compare = page.waitForResponse(r => r.url().endsWith(endpoint+'/discard') && r.status() === 409);
-  await choice.getByRole('button',{name:'Discard previous draft and start here'}).click(); await compare;
+  await choice.getByRole('button',{name:'Discard both drafts and start here'}).click(); await compare;
   expect((await row(page)).revision).toBe(newer.revision);
   expect(await page.evaluate(k=>localStorage.getItem(k),deviceKey)).toBe('Never post this on Feedback');
   await expect(choice).toContainText('Review it again');
   await expect(body(page)).toHaveValue('');
-  await choice.getByRole('button',{name:'Discard previous draft and start here'}).click();
+  await choice.getByRole('button',{name:'Discard both drafts and start here'}).click();
   await expect(choice.getByRole('button',{name:'Undo',exact:true})).toBeVisible();
   expect(await row(page)).toBeNull();
   expect(await page.evaluate(k=>localStorage.getItem(k),deviceKey)).toBeNull();
@@ -376,7 +376,10 @@ for (const action of ['discard','receipt']) test('fixed-board Undo survives an o
     const sibling = await context.newPage();
     await open(sibling,'/compose?board=feedback&origin=board');
     const recovery = sibling.getByRole('region',{name:'Topic draft recovery'});
-    await recovery.getByRole('button',{name:'Discard previous draft and start here'}).click();
+    expect((await row(sibling)).id).toBe(original.id);
+    expect(await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!).device_write, stateKey)).toBe(firstDevice.device_write);
+    await expect(recovery.getByRole('link',{name:/^Resume (account|device) draft$/})).toHaveCount(2);
+    await recovery.getByRole('button',{name:'Discard both drafts and start here'}).click();
     const undo = recovery.getByRole('button',{name:'Undo',exact:true});
     await expect(undo).toBeVisible();
     expect(await row(sibling)).toBeNull();
@@ -889,10 +892,14 @@ for (const visibility of ['hidden','private']) test('fixed recovery checks a '+v
   if (visibility==='private') {
     const denied=await page.request.get('/compose?draft_destination='+id); expect(denied.status()).toBe(404);
     expect((await denied.json()).board).toBeNull(); await expect(choice).not.toContainText(secret);
+    await expect(choice).not.toContainText(text);
+    await expect(choice).not.toContainText('Both copies have the same');
+    await expect(choice.locator('time')).toHaveCount(0);
     await expect(choice.getByRole('link',{name:/Resume/})).toHaveCount(0);
     expect(await page.locator('[data-compose]').textContent()).not.toContain(secret);
   } else {
     await expect(choice).toContainText(secret); await expect(choice).toContainText('#P3 saved hidden');
+    await expect(choice).toContainText(text);
     await choice.getByRole('link',{name:'Resume device draft'}).click();
     await expect(form(page)).toHaveAttribute('data-compose-fixed-board',id);
     await expect(body(page)).toHaveValue(text); await expect(title(page)).toHaveValue(secret);

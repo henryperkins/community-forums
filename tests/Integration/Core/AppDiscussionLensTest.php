@@ -238,6 +238,9 @@ final class AppDiscussionLensTest extends TestCase
         $first = $tags->create('first', 'First subject', null, $actor, 'primary', 'blue', 1);
         $values = fn (DOMXPath $dom, string $path): array => array_map(static fn (\DOMAttr $a): string => $a->value, iterator_to_array($dom->query($path)));
         $grouped = $this->dom($this->get('/discussions'));
+        self::assertSame('Filter by tag', $grouped->evaluate('string(//label[@for="discussion-tag"])'));
+        self::assertSame('Any tag', $grouped->evaluate('string(//select[@id="discussion-tag"]/option[@value=""])'));
+        self::assertSame('Browse all tags', $grouped->evaluate('string(//nav[@aria-labelledby="discussion-subjects"]//a[@href="/tags"])'));
         self::assertSame(['Primary tags', 'More tags'], $values($grouped, '//select[@id="discussion-tag"]/optgroup/@label'));
         self::assertSame(['first', 'second'], $values($grouped, '//select[@id="discussion-tag"]/optgroup[1]/option/@value'));
         self::assertSame(['alpha', 'zeta'], $values($grouped, '//select[@id="discussion-tag"]/optgroup[2]/option/@value'));

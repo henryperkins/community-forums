@@ -88,6 +88,9 @@ final class AppPresenceTest extends TestCase
 
         self::assertStringContainsString('onlinejoe', $serverRoster);
         $this->assertSeeText($res, 'onlinejoe');
+        $online = array_column(json_decode($res->body(), true, flags: JSON_THROW_ON_ERROR)['online'], null, 'username');
+        self::assertSame(monogram_class('onlinejoe'), $online['onlinejoe']['mono']);
+        self::assertStringContainsString('monogram ' . $online['onlinejoe']['mono'], $serverRoster);
         self::assertStringNotContainsString('hiddenkate', $serverRoster);
         $this->assertDontSeeText($res, 'hiddenkate');   // show_presence = 0
         self::assertStringNotContainsString('stalemax', $serverRoster);

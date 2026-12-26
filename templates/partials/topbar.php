@@ -45,7 +45,7 @@ $dmCount = isset($dm_unread) && is_callable($dm_unread) ? $dm_unread() : 0;
 $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationCount . ' unread' : 'Notifications';
 ?>
 <header class="forum-bar">
-    <?php // The phone drawer's opener. Desktop never shows it (app.css); the design has no drawer. ?>
+    <?php // The drawer also serves narrow computers when a page has a second list. ?>
     <?php if ($hasBoardRail): ?>
     <a class="nav-toggle" data-nav-fallback href="#sidebar-nav" aria-label="Open board rail">
         <?= $this->partial('partials/icon', ['name' => 'menu', 'class' => 'nav-toggle-ic']) ?>
@@ -54,7 +54,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
         <?= $this->partial('partials/icon', ['name' => 'menu', 'class' => 'nav-toggle-ic']) ?>
     </button>
     <?php endif; ?>
-    <?php // A computer's counterpart, above the side list it closes. A phone has the drawer instead. ?>
+    <?php // The persistent switch appears only when the side list stands beside the page. ?>
     <?php if ($hasBoardRail && $current_user !== null): ?>
         <?= $this->partial('partials/pane_switch', ['pane' => 'rail', 'return' => $request_return_url]) ?>
     <?php endif; ?>
@@ -63,7 +63,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
     // The lockup measures the space left by search and the other controls.
     // The home link can show the name alone when room is tight.
     ?>
-    <span class="forum-bar-lockup">
+    <span class="forum-bar-lockup" title="<?= $e($site_name) ?>">
         <a class="forum-bar-brand" href="/" aria-label="<?= $e($site_name) ?>">
             <?php
             // The house mark, inline so it takes --accent through currentColor

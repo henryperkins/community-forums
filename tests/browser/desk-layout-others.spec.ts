@@ -137,7 +137,7 @@ test.describe('every list', () => {
 });
 
 test.describe('notifications', () => {
-  const PARTS = { row: '', icon: '.notification-icon .icon', message: '.notification-message', time: 'time', topic: '.notification-context', dot: '.notification-unread-dot' };
+  const PARTS = { row: '', icon: '.notification-icon .icon', actor: '.notification-actor', message: '.notification-message', time: 'time', topic: '.notification-context', dot: '.notification-unread-dot' };
   const TOOLS = { name: NAME, all: '.notification-toolbar .plain-choices > a:nth-child(1)', unread: '.notification-toolbar .plain-choices > a:nth-child(2)', more: '.notification-action-menu > summary', mark: '.notification-action-menu > summary > .icon' };
   test.beforeEach(async ({ page }) => { await signInAs(page, READER); });
 
@@ -157,7 +157,11 @@ test.describe('notifications', () => {
 
       const rows = await rowsOf(page, '.notification-row', PARTS) as Array<Record<keyof typeof PARTS, Part>>;
       expect(rows, where).toHaveLength(7);
-      for (const { row, icon, message, time, topic, dot } of rows) {
+      expect(rows[0].actor?.text).toBe('Wren');
+      const events = page.locator('.notification-body');
+      await expect(events.nth(1)).toHaveText(/reacted to your post\s+in\s+\S/, { useInnerText: true });
+      await expect(events.last()).toHaveText(/started a topic\s+·\s+\S/, { useInnerText: true });
+      for (const { row, icon, actor, message, time, topic, dot } of rows) {
         const what = `${where}: ${message.text} ${topic?.text ?? ''}`;
         expect([row.left, row.right, row.height >= 44], what).toEqual([at.left, at.right, true]);
         const words = await wordsOf(page.locator('.notification-row').nth(rows.findIndex((one) => one.row.top === row.top)).locator('.notification-body'));
@@ -165,11 +169,13 @@ test.describe('notifications', () => {
         expect([message.size, time.size, topic?.size ?? 16], `${what} type`).toEqual([16, 14, 16]);
         expect([time.right, words.right <= time.left - 12], `${what}: the time ends the first line`).toEqual([at.right, true]);
         level(icon, row.top + 22, `${what}: its kind is on the first line`);
+        expect([icon.width, icon.height]).toEqual([20, 20]);
+        if (actor) { expect(actor.weight).toBe(600); }
         level(time, row.top + 22, `${what}: and so is the time`);
         // One sample topic is named with a word of ninety letters.
         if (width >= 1280 && !/wrappingwrapping/.test(what)) { expect(row.height, `${what}: one line`).toBeLessThanOrEqual(45); }
         if (topic) {
-          expect(topic.weight, `${what}: bold while it is unread`).toBe(dot ? 700 : 500);
+          expect(topic.weight, `${what}: bold while it is unread`).toBe(dot ? 700 : 600);
           expect(topic.text, `${what}: without quotation marks`).not.toMatch(/[“”"]/);
         }
         if (dot) {
@@ -183,6 +189,27 @@ test.describe('notifications', () => {
     await expect(page.locator('.notification-open').first()).toHaveAccessibleName(/^Unread\. ?Wren replied to.*Boots or shoes for wet ground.*Open notification\..*4\d minutes ago$/);
     for (const [part, no] of [['.notification-icon', 'circle'], ['.notification-open', 'box']] as const) {
       expect([await style(page.locator(part).first(), 'background-color'), await style(page.locator(part).first(), 'border-top-width')], `no ${no}`).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    }
+  });
+
+  test('a second digit in the time still leaves room for the event at doubled text', async ({ page }) => {
+    await page.goto('/notifications');
+    await enlarge(page);
+    const reaction = page.locator('.notification-row').nth(1);
+    await expect(reaction).toContainText('reacted to your post');
+    // Hold the sample still as the real event goes from 9h to 10h.
+    await reaction.locator('.notification-actor').evaluate(el => { el.textContent = 'Ben Hall'; });
+    await reaction.locator('.notification-context').evaluate(el => { el.textContent = 'Boots or shoes for wet ground'; });
+    await reaction.locator('time [aria-hidden]').evaluate(el => { el.textContent = '10h'; });
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const where = `${width}px with doubled text`;
+      await expect.poll(() => reaction.evaluate(el => el.getBoundingClientRect().height), where).toBeLessThanOrEqual(69);
+      const { mark, rows } = await drawn(page, { mark: TOOLS.mark, rows: '.notification-list' });
+      expect(rows!.width, where).toBeGreaterThan(1180);
+      expect(rows!.width, where).toBeLessThanOrEqual(40 * 32);
+      expect(mark!.right, where).toBeCloseTo(rows!.right, 0);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
     }
   });
 
@@ -222,7 +249,7 @@ test.describe('search', () => {
   const FIELD = '.search-query-well';
   const tool = (which: number) => `.search-menus > details:nth-of-type(${which}) > summary`;
   const TOOLS = { name: NAME, field: '.search-input-row', count: '.search-count', scope: tool(1), subject: tool(2), order: tool(3) };
-  const PARTS = { row: '', title: '.search-result-title', words: '.search-result-snippet', where: '.search-result-byline' };
+  const PARTS = { row: '', title: '.search-result-title', kind: '.search-result-kind', words: '.search-result-snippet', where: '.search-result-byline' };
 
   test('has its field and its choices on the page\'s line, and an answer is two or three lines', async ({ page }) => {
     for (const who of ['a member', 'a visitor']) {
@@ -245,12 +272,13 @@ test.describe('search', () => {
 
         const rows = await rowsOf(page, '.search-result', PARTS) as Array<Record<keyof typeof PARTS, Part>>;
         expect(rows.length, where).toBeGreaterThanOrEqual(8);
-        for (const { row, title, words, where: board } of rows) {
+        for (const { row, title, kind, words, where: board } of rows) {
           const what = `${where}: ${title.text}`;
           expect([row.left, row.right], what).toEqual([at.left, at.right]);
-          expect([title.left, title.size, title.weight], what).toEqual([at.left, 16, 500]);
+          expect([title.left, title.size, title.weight], what).toEqual([at.left, 17, 600]);
           expect([words.size, words.lines <= 2, words.width <= 760], what).toEqual([15, true, true]);
-          expect([board.size, /^(Topic|Reply)\s*in\s*\S/.test(board.text)], what).toEqual([14, true]);
+          expect([kind.size, /^(Topic|Reply)$/.test(kind.text), kind.left > title.right, kind.top < title.bottom], what).toEqual([14, true, true, true]);
+          expect([board.size, board.left, /^\S/.test(board.text)], what).toEqual([14, at.left, true]);
           expect([words.top >= title.bottom - 1, board.top >= words.bottom - 1], `${what}: where it is comes last`).toEqual([true, true]);
         }
       }
@@ -261,6 +289,39 @@ test.describe('search', () => {
     const topic = (await first.locator('.search-result-title').getAttribute('href'))!;
     await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2);
     await expect(page).toHaveURL(new RegExp(`${topic.replace(/[/?#.]/g, '\\$&')}$`));
+    await page.goBack();
+    await first.locator('time[title]').click();
+    await expect(page).toHaveURL(new RegExp(`${topic.replace(/[/?#.]/g, '\\$&')}$`));
+    await page.goBack();
+    const board = first.locator('.search-result-byline > a');
+    const destination = await board.getAttribute('href');
+    await board.click();
+    await expect(page).toHaveURL(new URL(destination!, page.url()).href);
+  });
+
+  test('shows literal matches and their sources, and can broaden a search without losing the words', async ({ page }) => {
+    await signInAs(page, READER);
+    await page.goto('/search?q=notes');
+    const result = page.locator('.search-result[data-result-kind="thread"]').filter({ hasText: 'Exporting a season of notes' }).first();
+    await expect(result.locator('.search-result-title mark')).toHaveText('notes');
+    await expect(result.locator('.search-result-title')).toHaveAccessibleDescription('Topic');
+    await expect(result.locator('.search-result-kind')).toHaveText('Topic');
+    await expect(result.locator('.search-result-byline > a')).toHaveText('Field notes');
+    await expect(result.locator('.search-author')).toBeVisible();
+    await expect(result.locator('time[datetime]')).toBeVisible();
+    await page.goto('/search?q=missing&scope=replies');
+    const reply = page.locator('.search-result[data-result-kind="post"]').first();
+    await expect(reply.locator('.search-result-snippet mark').first()).toHaveText(/^missing$/i);
+    await expect(reply.locator('.search-result-title')).toHaveAccessibleDescription('Reply');
+    await expect(reply.locator('.search-result-kind')).toHaveText('Reply');
+    await expect(reply.locator('.search-result-byline > a')).toBeVisible();
+    await expect(reply.locator('.search-result-byline .phone-label')).toBeHidden();
+    await page.goto('/search?q=zzzzzz&scope=topics&tag=phone-exports&order=newest');
+    await page.getByRole('link', { name: 'Search without filters' }).click();
+    await expect(page).toHaveURL(/\/search\?q=zzzzzz&scope=everything&order=newest$/);
+    await expect(page.locator(FIELD)).toHaveValue('zzzzzz');
+    await expect(page.locator('.search-form .chip')).toHaveCount(0);
+    await expect(page.locator('.search-broaden')).toHaveAttribute('href', '/?pane=boards');
   });
 
   test('takes a result’s title before its board with the Tab key, as they are drawn', async ({ page }) => {
@@ -277,6 +338,38 @@ test.describe('search', () => {
     }
   });
 
+  test('the search menus stay inside the scrollbar gutter and return focus to their controls', async ({ page }) => {
+    await signInAs(page, READER);
+    await page.goto('/search?q=notes');
+    for (const size of [16, 32]) {
+      await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
+      for (const width of [861, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const trigger of [TOOLS.scope, TOOLS.subject, TOOLS.order]) {
+          const button = page.locator(trigger);
+          await button.press('Enter');
+          const menu = page.locator('.search-menus details[open] .inbox-menu-panel');
+          await expect(menu).toBeVisible();
+          const bounds = await menu.evaluate(panel => {
+            const box = panel.getBoundingClientRect(), opener = panel.previousElementSibling!.getBoundingClientRect();
+            const edge = document.documentElement.getBoundingClientRect().right;
+            return { left: box.left, right: edge - box.right, offset: box.left - Math.max(8, opener.right - box.width) };
+          });
+          const where = `${width}px, ${size}px type, ${trigger}`;
+          expect(bounds.left, where).toBeGreaterThanOrEqual(7);
+          expect(bounds.right, where).toBeGreaterThanOrEqual(7);
+          expect(Math.abs(bounds.offset), where).toBeLessThanOrEqual(1);
+          const last = menu.locator('button, a').last();
+          await last.focus();
+          await expect(last).toBeInViewport({ ratio: 0.99 });
+          expect(await outOfReach(menu), where).toEqual([]);
+          await page.keyboard.press('Escape');
+          await expect(button).toBeFocused();
+        }
+      }
+    }
+  });
+
   test('takes typed words along with a choice, and says what is on and what is wrong', async ({ page }) => {
     await signInAs(page, READER);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -288,6 +381,9 @@ test.describe('search', () => {
 
     await page.locator(FIELD).fill('season');
     await page.locator(TOOLS.subject).click();
+    await expect(panel(2).getByRole('heading', { name: 'Filter by tag' })).toBeVisible();
+    await expect(panel(2).getByRole('link', { name: 'Browse all tags' })).toHaveAttribute('href', '/tags');
+    await expect(panel(2).getByRole('button', { name: 'Any tag' })).toHaveAttribute('aria-current', 'true');
     expect(await outOfReach(panel(2)), 'every subject can be reached').toEqual([]);
     await panel(2).getByRole('button', { name: 'Exports', exact: true }).click();
     await expect(page).toHaveURL(/tag=phone-exports$/);
@@ -303,6 +399,11 @@ test.describe('search', () => {
     await expect(panel(1).locator('[aria-current="true"]'), 'the one in use is marked').toHaveCSS('background-color', 'rgb(232, 239, 255)');
     await panel(1).getByRole('button', { name: 'Topics', exact: true }).click();
     await expect(page.locator(TOOLS.scope)).toHaveText('Topics');
+    for (const button of [TOOLS.scope, TOOLS.subject]) {
+      await expect(page.locator(button)).toHaveCSS('background-color', 'rgb(232, 239, 255)');
+      await expect(page.locator(button)).toHaveCSS('font-weight', '600');
+    }
+    await expect(page.locator(TOOLS.order)).not.toHaveCSS('background-color', 'rgb(232, 239, 255)');
     await expect(page.locator('.search-result-title')).toHaveText(['Exporting a season of notes']);
     await expect(page.locator(TOOLS.count)).toHaveText('1 result');
     await page.locator(TOOLS.order).click();
@@ -311,7 +412,17 @@ test.describe('search', () => {
     await expect(page.locator(TOOLS.order)).toHaveText('Newest');
     await chip.click();
     await expect(chip).toHaveCount(0);
+    await expect(page.locator(TOOLS.subject)).not.toHaveCSS('background-color', 'rgb(232, 239, 255)');
+    await expect(page.locator(TOOLS.order)).toHaveCSS('background-color', 'rgb(232, 239, 255)');
     await expect(page.locator(TOOLS.scope), 'a choice keeps the others').toHaveText('Topics');
+
+    await page.goto('/search?q=season&scope=topics&tag=phone-exports');
+    await page.locator(FIELD).fill('notes');
+    await page.locator(TOOLS.subject).click();
+    await panel(2).getByRole('button', { name: 'Any tag' }).click();
+    await expect(page.locator(FIELD)).toHaveValue('notes');
+    await expect(page.locator(TOOLS.scope)).toHaveText('Topics');
+    await expect(page.locator('.search-form .chip')).toHaveCount(0);
 
     await page.goto('/search?q=ab');
     const wrong = await drawn(page, { said: '[role="alert"]', field: TOOLS.field }) as Record<string, Rect>;
@@ -329,7 +440,7 @@ test.describe('search', () => {
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test.describe(`profile and feed times ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
+  test.describe(`profile, feed and search times ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
     test.use({ javaScriptEnabled });
 
     test('exposes the exact time above the row link and keeps the post destination', async ({ page }) => {
@@ -340,6 +451,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/u/wren?tab=posts', '.profile-row', '.profile-row-title'],
         ['/feed', '.feed-item', '.feed-thread'],
         ['/feed?view=latest', '.feed-item', '.feed-thread'],
+        ['/search?q=missing&scope=replies', '.search-result', '.search-result-title'],
       ] as const) {
         await page.goto(route);
         const row = page.locator(selector).first(), link = row.locator(title), time = row.locator('time');
@@ -381,7 +493,7 @@ test.describe('following', () => {
         expect([row.left, row.right], what).toEqual([at.left, at.right]);
         expect([face.left, face.width, face.height], `${what}: a face starts it`).toEqual([at.left, 32, 32]);
         expect([who.left, title.left, words.left], `${what}: its words share an edge`).toEqual(Array(3).fill(at.left + 44));
-        expect([who.size, board.size, time.size, title.size, title.weight, words.size], `${what} type`).toEqual([15, narrow ? 14 : 15, 14, 16, 500, 15]);
+        expect([who.size, board.size, time.size, title.size, title.weight, words.size], `${what} type`).toEqual([15, narrow ? 14 : 15, 14, 16, 600, 15]);
         if (narrow) {
           inOrder([who, time], what);
           expect([board.left, board.top >= words.bottom - 1], `${what}: in a narrow window the board comes last`).toEqual([at.left + 44, true]);

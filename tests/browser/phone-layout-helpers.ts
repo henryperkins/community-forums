@@ -39,6 +39,16 @@ export async function signInAs(page: Page, email: string) {
   sessions.set(email, await page.context().cookies());
 }
 
+/** Keep the scripts fetched at sign-in out of the context that will hold them
+ * back. WebKit can reuse the cached bundle without reaching the route handler. */
+export async function signInBeforeScripts(page: Page, email: string, baseURL?: string) {
+  if (!sessions.has(email)) {
+    const login = await page.context().browser()!.newPage({ baseURL });
+    try { await signInAs(login, email); } finally { await login.close(); }
+  }
+  await signInAs(page, email);
+}
+
 /**
  * Removes the account and device copies of drafts in these composer contexts.
  * A layout check then starts with an empty composer even when an earlier check
@@ -83,6 +93,9 @@ export async function tapAt(page: Page, selector: string) {
   expect(at.exposed, `${selector} is under a finger at ${at.x}, ${at.y}`).toBe(true);
   await page.touchscreen.tap(at.x, at.y);
 }
+
+/** The laid-out page excludes the classic scrollbar gutter. Overlay scrollbars take no room. */
+export const layoutWidth = (page: Page) => page.evaluate(() => document.documentElement.getBoundingClientRect().width);
 
 export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /** A conversation scrolls by itself, so what is too wide for it doesn't widen the page. Empty when all of it fits. */
@@ -203,7 +216,7 @@ export const printedOver = (page: Page, selector: string) => page.locator(select
   return [...over];
 });
 
-/** Opens a list's Subjects menu, which holds the subjects, the filter and what the list leads to. */
+/** Opens a list's Tags menu, which holds the subjects, the filter and what the list leads to. */
 export async function openSubjects(page: Page) {
   const menu = page.locator('details.discussion-control').last();
   if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }

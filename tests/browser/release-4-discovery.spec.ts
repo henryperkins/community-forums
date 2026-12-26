@@ -69,7 +69,11 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
       await expect(page.locator('[data-directory-pane="boards"]')).toBeVisible();
       const rail = page.locator('[data-sidebar]');
       expect(await rail.evaluate(el => el.scrollTop)).toBe(0);
-      const entry = page.getByRole('link', { name: 'Browse by subject', exact: true });
+      // Both links open the catalogue. Only the main link focuses the first tag.
+      const browse = { name: 'Browse all tags', exact: true };
+      const entry = page.getByRole('main').getByRole('link', browse);
+      await expect(entry).toHaveAttribute('href', catalogue);
+      if (!javaScriptEnabled) await expect(rail.getByRole('link', browse)).toHaveAttribute('href', '/tags');
       await expect(entry).toBeInViewport({ ratio: 1 });
       await targets(entry);
       await capture(page, 'boards-' + width);
@@ -106,9 +110,9 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
       await page.goto('/discussions');
       await openSubjects(page);
       const nav = page.locator(shortcuts);
-      await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label, 'All tags']);
+      await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label, 'Browse all tags']);
       await targets(nav.getByRole('link'));
-      await expect(nav.getByRole('link', { name: 'All tags' })).toHaveAttribute('href', '/tags');
+      await expect(nav.getByRole('link', { name: 'Browse all tags' })).toHaveAttribute('href', '/tags');
       await capture(page, 'discussions-' + width);
       // A phone's row names one subject beside its square, a link with the 24 px floor, so the row stays short (ADR 0077).
       const rowTags = page.locator('.discussion-tag:visible');
@@ -127,7 +131,7 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
   });
 }
 
-test('keeps one row and one Subjects menu at every width, and lists the subjects in the rail above 860 px', async ({ page }) => {
+test('keeps one row and one Tags menu at every width, and lists the subjects in the rail above 860 px', async ({ page }) => {
   for (const width of [767, 768, 860, 861, 1440]) {
     const phone = width <= 860;
     await page.setViewportSize({ width, height: 900 });
@@ -178,7 +182,7 @@ test('serves the same curated links with Discussions selected as guest home and 
     await openSubjects(page);
     await expect(page.locator(shortcuts).getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', subject);
     await page.goto(boards);
-    await expect(page.getByRole('link', { name: 'Browse by subject' })).toHaveAttribute('href', catalogue);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Browse all tags', exact: true })).toHaveAttribute('href', catalogue);
     homeFixture('tags-off');
     await page.reload();
     await expect(page.locator('.subject-entry')).toHaveCount(0);

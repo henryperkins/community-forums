@@ -9,7 +9,7 @@ $unreadQuery = $onlyUnread ? ['unread' => '1'] : [];
 $activeSlugs = array_column($active_tags, 'slug');
 $tagCounts = $tag_counts ?? [];
 ?>
-<?php /* A tag's own page puts its removal link in Subjects instead of repeating the heading here. */ ?>
+<?php /* A tag's own page puts its removal link in Tags instead of repeating the heading here. */ ?>
 <?php if ($active_tags !== [] && $path === '/discussions'): ?>
 <div class="discussion-chips" role="group" aria-label="Active filters">
     <?php foreach ($active_tags as $activeTag): ?>
@@ -29,7 +29,7 @@ $tagCounts = $tag_counts ?? [];
         <section class="discussion-empty-recovery" aria-labelledby="discussion-empty-heading">
             <?php /* Under the Unread lens the counts are unread topics, and read ones may still match. */ ?>
             <h2 id="discussion-empty-heading"><?= $onlyUnread ? 'No unread topics use all of these tags.' : 'No visible topics use all of these tags yet.' ?></h2>
-            <p id="discussion-relax-heading">Relax to one subject</p>
+            <p id="discussion-relax-heading">Filter by a single tag</p>
             <ul aria-labelledby="discussion-relax-heading">
                 <?php foreach ($active_tags as $activeTag): ?>
                     <?php
@@ -45,7 +45,7 @@ $tagCounts = $tag_counts ?? [];
             </ul>
             <p class="discussion-empty-actions">
                 <a class="btn" href="/discussions">Clear all filters</a>
-                <a class="btn" href="<?= $e($compose_href) ?>">Start a topic with these tags</a>
+                <a class="btn btn-secondary" href="<?= $e($compose_href) ?>">Start a topic with these tags</a>
             </p>
             <?php if (!empty($empty_search_href)): ?>
                 <p><a class="discussion-empty-search" href="<?= $e($empty_search_href) ?>">Or search posts mentioning these terms</a></p>

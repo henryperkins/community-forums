@@ -95,6 +95,9 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertStatus(200, $thread);
         $this->assertSeeText($thread, 'Anonymous');
         $this->assertDontSeeText($thread, '/media/9002');
+        // Empty seed, never the author's. The public appearance is identical
+        // for a masked poster with or without an uploaded avatar.
+        self::assertStringContainsString('class="monogram ' . monogram_class('') . '" aria-hidden="true">AN</span>', $thread->body());
 
         $this->assertDontSeeText($this->get('/c/' . $board['slug']), '/media/9002');
 

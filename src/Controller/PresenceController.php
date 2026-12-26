@@ -74,7 +74,12 @@ final class PresenceController extends Controller
             // No last_seen_at. Publishing second-precision activity timestamps
             // for every opted-in member to anonymous clients was never what
             // "Show when I'm online" asked for, and nothing rendered it.
-            'online' => $snapshot['members'],
+            // Use only the names already cleared for this viewer. A face that
+            // joins between requests should match the server-rendered roster.
+            'online' => array_map(static fn (array $member): array => $member + [
+                'mono' => monogram_class($member['username']),
+                'initials' => monogram_initials($member['display_name']),
+            ], $snapshot['members']),
         ])
             ->header('Cache-Control', 'private, no-store')
             ->header('Vary', 'Cookie');

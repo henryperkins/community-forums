@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, enlarge, fixture, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style,
+  answers, crushedLines, drawn, enlarge, fixture, level, layoutWidth, middle, outOfReach, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -17,8 +17,8 @@ const LIST = 232;
 const GUTTER = 32;
 /** The middle of a page's line: the header is 56px high, and so is the line. */
 const LINE = 56 + 28;
-/** The window is 1280px wide, less a scroll bar. */
-const END = 1270 - GUTTER;
+/** Reserve the same gutter with classic and overlay scrollbars. */
+const directoryEnd = async (page: Page) => await layoutWidth(page) - GUTTER;
 const at = (sort: string, peek = 3) => `/?pane=boards&sort=${sort}&peek=${peek}`;
 
 const TOOLS = {
@@ -49,6 +49,7 @@ test.describe('Boards', () => {
   test('has its name, the order and how many topics each board shows on one line, and the boards under it', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at('active'));
+    const END = await directoryEnd(page);
     const on = await drawn(page, TOOLS);
     inLine(on, ['name', 'order', 'topics'], 'Boards');
     expect(on.name!.left).toBeCloseTo(LIST + GUTTER, 0);
@@ -72,17 +73,18 @@ test.describe('Boards', () => {
     await expect(about.getByRole('link', { name: 'inbox' })).toHaveAttribute('href', '/inbox');
     await expect(about).toContainText('6 boards');
     await expect(page.locator('[data-forum-total="boards"]')).toHaveCount(1);
-    await expect(about.getByRole('link', { name: 'Browse by subject' }), 'the side list has the subjects').toHaveCount(0);
+    await expect(about.getByRole('link', { name: 'Browse all tags' }), 'the side list has the subjects').toHaveCount(0);
   });
 
   test('prints a board on one line and each of its topics on one more', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at('category'));
+    const END = await directoryEnd(page);
     const boards = await heads(page);
     expect(boards.map(({ name }) => name!.text)).toEqual(['Announcements', 'General', 'Feedback', expect.any(String), 'Field notes', expect.any(String)]);
     for (const { row, name, about, signal, counts } of boards) {
       const where = name!.text;
-      expect([name!.size, name!.weight, name!.left], where).toEqual([17, 700, expect.closeTo(LIST + GUTTER, 0)]);
+      expect([name!.size, name!.weight, name!.left], where).toEqual([18, 700, expect.closeTo(LIST + GUTTER, 0)]);
       expect(counts!.text, `${where}: how much it holds`).toMatch(/^[\d,]+ topics? · [\d,]+ posts?$/);
       expect([counts!.size, counts!.right], where).toEqual([14, expect.closeTo(END, 0)]);
       expect(signal, `${where}: nothing is ranked`).toBeNull();
@@ -99,12 +101,13 @@ test.describe('Boards', () => {
     for (const { row, title, who, time } of lines) {
       const where = title!.text.slice(0, 40);
       expect(row!.height, `${where}: one line`).toBeCloseTo(34, 0);
-      expect([title!.size, title!.left, title!.lines], where).toEqual([16, expect.closeTo(LIST + GUTTER, 0), 1]);
+      expect([title!.size, title!.left, title!.lines], where).toEqual([16, expect.closeTo(LIST + GUTTER + 16, 0), 1]);
       expect(who!.text, `${where}: who opened it`).toMatch(/^\S/);
       expect(time!.text, `${where}: a short time`).toMatch(SHORT);
       expect(time!.right, where).toBeCloseTo(END, 0);
       expect(who!.right, `${where}: every name ends in one column`).toBeCloseTo(END - 40 - 16, 0);
-      expect([who!.size, time!.size], where).toEqual([14, 14]);
+      expect(who!.left, `${where}: aligned authors start within two thirds of the list`).toBeCloseTo(END - (END - LIST - GUTTER - 16) * .34, 0);
+      expect([who!.size, time!.size, title!.weight], where).toEqual([14, 14, 500]);
       for (const part of [who!, time!]) { level(part, middle(title!), `${where}: ${part.text}`, 2); }
       expect(title!.right, where).toBeLessThanOrEqual(who!.left - 15);
     }
@@ -115,9 +118,15 @@ test.describe('Boards', () => {
     expect(await smallestText(page, '.main')).toBeGreaterThanOrEqual(14);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
 
+    const attic = page.locator('[data-directory-board="phone-attic"]');
+    await expect(attic.locator('.forum-directory__access')).toHaveText(['Private', 'Archived']);
+    await expect(attic.locator('.forum-directory__peek-empty')).toHaveText('No topics yet.');
+    expect((await attic.locator('.forum-directory__peek-empty').boundingBox())!.x).toBe(LIST + GUTTER + 16);
+    await expect(page.locator('[data-directory-board="phone-rows"] .forum-directory__board-counts')).toContainText(/12,\d{3} posts/);
+
     // Categories are small headings; the first one is right under the line.
     const groups = await rowsOf(page, '.forum-directory__group', { row: '', name: 'h2', board: '.forum-directory__board' }) as Record<'row' | 'name' | 'board', Part | null>[];
-    expect(groups.map(({ name }) => [name!.text, name!.size, name!.weight])).toEqual([['Welcome', 14, 600], ['Community', 14, 600], ['Phone layout', 14, 600]]);
+    expect(groups.map(({ name }) => [name!.text, name!.size, name!.weight])).toEqual([['Welcome', 17, 700], ['Community', 17, 700], ['Phone layout', 17, 700]]);
     expect(groups[0]!.name!.top).toBeLessThanOrEqual(116);
     for (const { name, board } of groups) { expect(board!.top - name!.bottom, `${name!.text}: close to its first board`).toBeLessThanOrEqual(10); }
   });
@@ -132,6 +141,7 @@ test.describe('Boards', () => {
       ['solved', 'Solved first', /^\d+ settled$/, /^\S.* · (solved|decision) · /],
     ] as const) {
       await page.goto(at(sort));
+      const END = await directoryEnd(page);
       await expect(page.locator(TOOLS.order)).toHaveAccessibleName(`Order: ${words}`);
       const ranked = (await heads(page)).filter((head) => head.signal !== null);
       if (signal === null) {
@@ -173,6 +183,7 @@ test.describe('Boards', () => {
   test('changes both in menus, in place, and says which choice is in use', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at('category'));
+    const END = await directoryEnd(page);
     const order = page.locator(TOOLS.order), shown = page.locator(TOOLS.topics);
     const top = (await drawn(page, TOOLS)).first!.top;
     const entries = await page.evaluate(() => history.length);
@@ -279,6 +290,7 @@ test.describe('Boards', () => {
 
   test('gives a visitor the same line, then the introduction, then the boards', async ({ page }) => {
     await page.goto(at('active'));
+    const END = await directoryEnd(page);
     const on = await drawn(page, { ...TOOLS, subjects: '.subject-entry' });
     inLine(on, ['name', 'order', 'topics'], 'a visitor');
     await expect(page.locator('h1')).toHaveCount(1);
@@ -364,7 +376,10 @@ test.describe('without scripts', () => {
     await page.getByLabel('Email').fill('perry@retro.test');
     await page.getByLabel('Password', { exact: true }).fill('password123');
     await page.locator('.main form button[type="submit"], form button[type="submit"]').first().click();
+    // An immediate visit can cancel the login and show guest links instead of save buttons.
+    await page.waitForURL(url => !url.pathname.startsWith('/login'));
     await page.goto(at('category'));
+    const END = await directoryEnd(page);
     for (const [menu, group] of [['sort', 'Order'], ['peek', 'Topic previews']] as const) {
       const summary = page.locator(`[data-directory-menu="${menu}"] > summary`), panel = page.getByRole('group', { name: group, exact: true });
       await summary.click();

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, layoutWidth, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 
 /**
- * The Inbox on a computer (ADR 0078). From 1280px a 408px list stands beside
+ * The Inbox on a computer (ADR 0078). From 1280px a 408–450px list stands beside
  * the topic that is being read; below that, and without the reading pane, the
  * list has the page to itself. The view and how many topics it holds are the
  * list's name. A topic says when it was last active, why it is here, who opened
@@ -15,12 +15,12 @@ import {
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const ALL = '/inbox?scope=for_you&order=active';
-/** The side list ends here, and the list of topics starts. */
+/** At 1280px, the queue comes before the global board list. */
 const SIDE = 232;
 /** Beside the reading pane the list ends here. */
-const PANE = SIDE + 408;
+const PANE = 408;
 /** Its words start 24px in, and end 16px before the pane. */
-const START = SIDE + 24;
+const START = 24;
 const END = PANE - 16;
 /** The middle of the page's line: the header is 56px high, and so is the line. */
 const LINE = 56 + 28;
@@ -98,12 +98,14 @@ test.describe('the Inbox\'s line', () => {
 
   test('stays where it is when the reading pane goes and comes back', async ({ page }) => {
     await keepNothing(page);
-    for (const width of [1280, 1920]) {
+    for (const [width, expectedList] of [[1280, 408], [1440, 450], [1920, 450]] as const) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(ALL);
       const open = await tools(page), [topic] = await topics(page);
       const { side, list, pane } = await drawn(page, { side: '.board-rail', list: '.inbox-list', pane: '.inbox-reading' });
-      expect([list!.left, list!.width, list!.bottom], `${width}px: the list stands beside the side list`).toEqual([side!.right, PANE - SIDE, 800]);
+      expect(Boolean(side), `${width}px: the boards return on wide screens`).toBe(width >= 1440);
+      const start = side?.right ?? 0;
+      expect([list!.left, list!.width, list!.bottom], `${width}px: the list uses the full remaining height`).toEqual([start, expectedList, 800]);
       expect([pane!.left, pane!.right, pane!.top, pane!.bottom], `${width}px: and the pane beside it, from the header down`).toEqual([list!.right, await pageEnd(page), 56, 800]);
 
       await page.locator(TOOLS.pane).click();
@@ -113,12 +115,13 @@ test.describe('the Inbox\'s line', () => {
         expect([closed[name]!.left, closed[name]!.top, closed[name]!.right], `${width}px: ${name} stays under the pointer`).toEqual([open[name]!.left, open[name]!.top, open[name]!.right]);
       }
       expect([wide!.title!.left, wide!.title!.top], `${width}px: so does the first topic`).toEqual([topic!.title!.left, topic!.title!.top]);
-      expect(wide!.time!.right, `${width}px: the list has the page, and no line longer than a page's`).toBeCloseTo(Math.min(await listEnd(page) - 24, side!.right + 24 + 1000), 0);
+      expect(wide!.time!.right, `${width}px: the list has the page, and no line longer than a page's`).toBeCloseTo(Math.min(await listEnd(page) - 24, start + 24 + 1000), 0);
 
       await page.locator(TOOLS.pane).click();
       await expect(page.locator('.inbox-reading')).toBeVisible();
       await page.mouse.move(SIDE / 2, 700);
-      expect(await tools(page), `${width}px: back as it was`).toEqual(open);
+      // The pointer has moved, but WebKit may still paint the hover color.
+      await expect.poll(() => tools(page), `${width}px: back as it was`).toEqual(open);
     }
   });
 
@@ -238,7 +241,12 @@ test.describe('a topic in the Inbox', () => {
     for (const [width, gutter] of [[861, 24], [1024, 32], [1279, 32], [1440, 24]] as const) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(ALL);
-      if (width === 1440) { await page.locator(TOOLS.pane).click(); await expect(page.locator('.inbox-reading')).toBeHidden(); }
+      if (width === 1440) {
+        await page.locator(TOOLS.pane).click();
+        await expect(page.locator('.inbox-reading')).toBeHidden();
+        // The count moves from the third line to the title as the pane closes.
+        await expect(page.locator('[data-inbox-row] .row-count').first()).toHaveCSS('order', '1');
+      }
       const all = await topics(page), rows = plain(all), ends = new Set<number>();
       for (const row of rows) {
         const { title, time, replies, reason, who, star, menu } = row as Record<keyof Row, Part>, where = `${width}px: ${title.text.slice(0, 40)}`;
@@ -266,7 +274,7 @@ test.describe('a topic in the Inbox', () => {
       const row = page.locator('[data-inbox-row]').filter({ has: page.getByRole('link', { name: DIGEST, exact: true }) });
       const star = row.getByRole('button', { name: /^Star /, pressed: true }), menu = row.getByLabel(/^More actions for/);
       const box = (await row.boundingBox())!;
-      expect(box.x, `${width}px: its ground starts at the side list`).toBe(SIDE);
+      expect(box.x, `${width}px: the whole queue is clickable`).toBe(width === 1280 ? 0 : SIDE);
       expect(box.x + box.width, `${width}px: and ends at the list's end`).toBeCloseTo(await listEnd(page), 0);
       await row.hover({ position: { x: 8, y: 8 } });
       await expect(row, `${width}px`).toHaveCSS('background-color', 'rgb(238, 242, 246)');
@@ -371,7 +379,8 @@ test.describe('the reading pane', () => {
   });
 
   test('opens a topic beside the list, on the list\'s own line', async ({ page }) => {
-    for (const [width, column] of [[1280, 640], [1920, 780 + 64]] as const) {
+    for (const width of [1280, 1920]) {
+      const column = 780 + 64;
       await page.setViewportSize({ width, height: 800 });
       await page.goto(ALL);
       const before = await tools(page);
@@ -459,24 +468,148 @@ test.describe('the Inbox fits', () => {
     }
   });
 
-  test('the reading pane stays usable beyond the shell width with both lists and doubled text', async ({ page }) => {
-    for (const width of [1280, 1920, 2560]) {
+  test('doubled text keeps one full reading column even beyond the shell width', async ({ page }) => {
+    for (const width of [861, 1024, 1280, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: 1080 });
       await page.goto(ALL);
       await enlarge(page);
-      await expect(page.locator('.board-rail')).toBeVisible();
-      await page.locator('[data-inbox-row]').filter({ hasText: DIGEST }).locator('.thread-title').click();
+      await expect(page.locator('[data-nav-toggle]')).toBeVisible();
+      await expect(page.locator('.board-rail')).toBeHidden();
+      const link = page.locator('[data-inbox-row]').filter({ hasText: DIGEST }).locator('.thread-title');
+      await link.press('Enter');
       await expect(page.locator('.inbox-preview')).toBeVisible();
-      const { reading, words, open } = await drawn(page, {
+      await expect(page.locator('.inbox-list')).toBeHidden();
+      const { reading, words, open, reply, heading, author } = await drawn(page, {
         reading: '.inbox-reading', words: '.inbox-preview-lede', open: '.inbox-preview-open',
+        reply: '.inbox-reading [data-reply-stage]', heading: '.inbox-preview-header h2', author: '.inbox-preview-author',
       });
-      expect(reading!.width, `${width}px: space beside the list`).toBeGreaterThan(450);
-      expect(words!.width, `${width}px: space to read the post`).toBeGreaterThan(300);
+      expect(reading!.width, `${width}px: a single pane`).toBeGreaterThanOrEqual(840);
+      expect(reply!.width, `${width}px: the bounded reply`).toBeCloseTo(780, 0);
+      expect(words!.width, `${width}px: room after the avatar`).toBeGreaterThanOrEqual(700);
+      expect(words!.left, `${width}px: directly below the author`).toBeCloseTo(author!.left, 0);
+      expect(heading!.height, 'two lines at 48px on 1.25').toBeLessThanOrEqual(121);
       expect(open!.right).toBeLessThanOrEqual(reading!.right);
       expect(await page.locator('.inbox-reading').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       expect(await splitWords(page, '.inbox-preview-kicker')).toEqual([]);
       expect(await printedOver(page, '.inbox-preview-header')).toEqual([]);
+      await page.locator('[data-inbox-back]').press('Enter');
+      await expect(link).toBeFocused();
     }
+  });
+
+  test('folds the board rail before the queue and restores both without saving a layout change', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(ALL);
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && request.url().endsWith('/settings/member-surfaces')) { writes.push(request.url()); }
+    });
+    await page.locator('[data-inbox-row]').filter({ hasText: DIGEST }).locator('.thread-title').click();
+    await expect(page.locator('.inbox-preview')).toBeVisible();
+    // A browser can reserve a scrollbar on the page. Measure the two sides
+    // of the 59rem workspace boundary instead of assuming a scrollbar width.
+    const gutter = await page.locator('.app-shell').evaluate(shell => innerWidth - shell.clientWidth);
+    const split = 59 * 24 + gutter;
+    const rail = 88 * 16 + gutter;
+    for (const [size, width, boards, list] of [
+      [16, 1279, true, false], [16, 1280, false, true], [16, 1281, false, true],
+      [16, rail - 1, false, true], [16, rail, true, true], [16, rail + 1, true, true],
+      [18, 1440, false, true], [20, 1280, false, true],
+      [21, 1279, true, false], [21, 1280, false, true],
+      [22, 1279, false, false], [22, 1280, false, false], [22, 59 * 22 + gutter, false, true],
+      // Enlarged text used to restore the rail for only 22px on a laptop
+      // with a 10px scrollbar, without enough room to split the reader.
+      [24, 52 * 24 + gutter - 1, false, false], [24, 52 * 24 + gutter, false, false],
+      [24, 1279, false, false], [24, 1280, false, false], [24, 1281, false, false],
+      [24, split - 1, false, false], [24, split, false, true], [24, 1440, false, true],
+      [32, 1920, false, false], [16, 1920, true, true],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
+      const where = `${width}px at ${size}px`;
+      await expect(page.locator('.board-rail'), where).toBeVisible({ visible: boards });
+      await expect(page.locator('[data-inbox-list]'), where).toBeVisible({ visible: list });
+      await expect(page.locator(TOOLS.pane), where).toBeVisible({ visible: list });
+      await expect(page.locator('[data-inbox-back]'), where).toBeVisible({ visible: !list });
+      const { reply, words, author } = await drawn(page, {
+        reply: '.inbox-reading [data-reply-stage]', words: '.inbox-preview-lede', author: '.inbox-preview-author',
+      });
+      expect(words!.left, where + ': author and opening paragraph align').toBeCloseTo(author!.left, 0);
+      expect(reply!.width, where).toBeGreaterThanOrEqual(Math.min(30 * size, 780));
+      if (size === 16) {
+        expect(reply!.width, where).toBeGreaterThanOrEqual(width < rail ? 780 : 650);
+        expect(words!.width, where).toBeGreaterThanOrEqual(595);
+      }
+      expect(words!.width, where).toBeGreaterThanOrEqual(Math.min(27 * size, 700));
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+    }
+    expect(writes).toEqual([]);
+  });
+
+  test('a late stylesheet still places the Inbox queue before the first loaded frame', async ({ page }) => {
+    // WebKit can execute deferred scripts before applying the stylesheets.
+    // Reproduce that order and sample at load, before ResizeObserver can
+    // repair a shift from a permanent rail to a drawer a frame later.
+    await page.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState !== 'interactive') return;
+        const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]'));
+        for (const link of links) link.media = 'print';
+        document.addEventListener('DOMContentLoaded', () => {
+          for (const link of links) link.media = 'all';
+          window.addEventListener('load', () => {
+            const queue = document.querySelector<HTMLElement>('.inbox-list');
+            if (!queue) return;
+            queue.dataset.leftOnLoad = String(queue.getBoundingClientRect().left);
+          });
+        });
+      });
+    });
+    await page.goto(ALL);
+    await expect(page.locator('.inbox-list')).toHaveAttribute('data-left-on-load', '0');
+    await expect(page.locator('[data-nav-toggle]')).toBeVisible();
+    await expect(page.locator('.board-rail')).toBeHidden();
+  });
+
+  test('a laptop keeps the queue and the saved board rail preference across both sides of the split', async ({ page }) => {
+    await keepNothing(page);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto(ALL);
+    const rail = page.locator('.board-rail'), button = page.locator('[data-panel-form="rail"] button');
+    const menu = page.locator('[data-nav-toggle]'), list = page.locator('[data-inbox-list]');
+    for (const open of [true, false]) {
+      await expect(rail).toBeVisible({ visible: open });
+      await button.focus();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(menu).toBeFocused();
+      await expect(rail).toBeHidden();
+      await expect(list).toBeVisible();
+      await page.keyboard.press('Control+b');
+      await expect(rail).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(rail).toBeHidden();
+      await expect(menu).toBeFocused();
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await expect(button).toBeFocused();
+      await expect(button).toHaveAttribute('aria-pressed', String(open));
+      await expect(rail).toBeVisible({ visible: open });
+      await button.click();
+    }
+  });
+
+  test('keeps keyboard focus in reach when an open preview replaces the list', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(ALL);
+    const link = page.locator('[data-inbox-row]').filter({ hasText: DIGEST }).locator('.thread-title');
+    await link.press('Enter');
+    await expect(page.locator('.inbox-preview')).toBeVisible();
+    await link.focus();
+    await enlarge(page);
+    const back = page.locator('[data-inbox-back]');
+    await expect(back).toBeFocused();
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+    await expect(link).toBeFocused();
+    await expect(page.locator('.inbox-preview')).toBeVisible();
   });
 
   test('one screen, where the list and the topic scroll by themselves', async ({ page }) => {
@@ -519,7 +652,7 @@ test.describe('the Inbox fits', () => {
     expect(await style(page.locator(TOOLS.pane), 'outline-style'), 'the pane that is open').toBe('solid');
     expect(parseFloat(await style(page.locator('[data-inbox-row] .unread-dot').first(), 'border-top-width')), 'a new topic\'s dot').toBeGreaterThan(0);
     await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
-    expect(await page.locator('.inbox-select-mode').evaluate((el) => getComputedStyle(el, '::before').backgroundColor), 'Select while it is on').not.toBe('rgba(0, 0, 0, 0)');
+    await expect.poll(() => page.locator('.inbox-select-mode').evaluate((el) => getComputedStyle(el, '::before').backgroundColor), 'Select while it is on').not.toBe('rgba(0, 0, 0, 0)');
   });
 });
 
@@ -599,7 +732,7 @@ test.describe('without scripts', () => {
         await expect(page.locator(`${control} > .inbox-menu-panel`).getByText(choice!, { exact: true }), `${width}px`).toBeVisible();
         const { list, under } = await drawn(page, { list: `${control} > .inbox-menu-panel`, under: `${control} > summary` });
         expect(Math.min(list!.right, under!.right) - Math.max(list!.left, under!.left), `${width}px: ${control} opens under its control`).toBeGreaterThan(20);
-        expect([list!.left >= SIDE, list!.right <= (width === 1280 ? PANE : width - 10), list!.top >= under!.bottom], `${width}px: ${control} stays on the page`).toEqual([true, true, true]);
+        expect([list!.left >= SIDE, list!.right <= (width === 1280 ? SIDE + PANE : await layoutWidth(page)), list!.top >= under!.bottom], `${width}px: ${control} stays on the page`).toEqual([true, true, true]);
         await page.locator(`${control} > summary`).click();
       }
     }

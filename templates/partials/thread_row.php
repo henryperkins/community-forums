@@ -207,7 +207,9 @@ $canWrite = ($current_user ?? null) !== null && $current_user->isActive();
                 <span class="row-who"><span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span></span>
                 <?php if (!empty($t['assigned_username'])): ?><span class="thread-meta-aside">assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
                 <?php /* The day, not the minute: a snooze is a date you are waiting on. */ ?>
-                <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
+                <?php if ($snoozed): ?>
+                    <span class="thread-meta-aside"><span class="wide-only" role="img" aria-label="Hidden from Inbox" title="Hidden from Inbox"><?= $this->partial('partials/icon', ['name' => 'snooze']) ?></span><?= $e($snoozeLabel) ?></span>
+                <?php endif; ?>
             <?php elseif ($inboxPresentation): ?>
                 <?php /* "by" is for a screen reader; the replies noun and the long time are too.
                          The count and the time are one fact, so a wrapping line keeps them together. */ ?>

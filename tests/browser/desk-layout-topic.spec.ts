@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, holdsStill, inOrder, level, layoutWidth, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, signInBeforeScripts, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -16,12 +16,12 @@ test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' :
 
 const LIST = 232;
 const COLUMN = 780;
-/** The window is 1280px wide, less a scroll bar, and the column stands in the middle of what the side list leaves. */
-const PAGE = 1270;
-const LEFT = LIST + (PAGE - LIST - COLUMN) / 2;
-const RIGHT = LEFT + COLUMN;
-/** The words of a post start beside its 40px picture. */
-const TEXT = LEFT + 40 + 14;
+/** Center the column inside the space left by the board rail and the actual scrollbar. */
+async function readingBounds(page: Page) {
+  const PAGE = await layoutWidth(page);
+  const LEFT = LIST + (PAGE - LIST - COLUMN) / 2;
+  return { PAGE, LEFT, RIGHT: LEFT + COLUMN, TEXT: LEFT + 40 + 14 };
+}
 /** The middle of the topic's first line, right under the 56px header. */
 const LINE = 56 + 24;
 
@@ -62,12 +62,16 @@ async function writeBrief(page: Page, topic: string, brief: string) {
   await page.getByLabel('Summary', { exact: true }).fill(brief);
   await page.getByRole('button', { name: 'Publish summary' }).click();
   await expect(page.locator('.living-brief')).toContainText(brief);
+  // The redirected HTML can contain the published text while its first
+  // paint is still blocked on the stylesheets. Measure the rendered controls.
+  await page.waitForLoadState('load');
 }
 
 test.describe('a topic\'s head', () => {
   test('has the way back and three tools on one line, then the title and one line of facts', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);
+    const { LEFT, RIGHT } = await readingBounds(page);
     const on = await head(page);
 
     const line = [on.back, on.star, on.watch, on.tools].map((part) => part!);
@@ -137,7 +141,7 @@ test.describe('a topic\'s head', () => {
       await expect(panel).toBeVisible();
       const open = await drawn(page, PARTS);
       expect(open.panel!.top - open.watch!.bottom, 'right under the line').toBeLessThanOrEqual(8);
-      expect(open.panel!.right, 'inside the page').toBeLessThanOrEqual(width - 10);
+      expect(open.panel!.right, 'inside the page').toBeLessThanOrEqual(await layoutWidth(page));
       expect(open.panel!.width).toBeLessThanOrEqual(352);
       expect(open.title, 'the page stays where it was').toEqual(before.title);
       expect(await outOfReach(panel)).toEqual([]);
@@ -174,6 +178,7 @@ test.describe('a topic\'s head', () => {
   test('says once that it is locked, and does not say that a topic is open', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.locked);
+    const { LEFT } = await readingBounds(page);
     await expect(page.locator('.thread-head > .thread-lock-notice')).toBeVisible();
     await expect(page.locator('.thread-state-chip.is-locked')).toBeHidden();
     await expect(page.locator('.thread-state-chip.is-pinned')).toBeVisible();
@@ -231,12 +236,14 @@ test.describe('a post', () => {
   test('is a picture, one line about who wrote it and when, and the text beside the picture', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);
+    const { LEFT, RIGHT, TEXT } = await readingBounds(page);
     const all = await posts(page);
     expect(all).toHaveLength(4);
     expect((await answers(page.locator('.post-author').first())).height, 'a name leads to the profile').toBeGreaterThanOrEqual(24);
     for (const [i, { post, picture, name, badge, standing, edited, time, menu, body }] of all.entries()) {
       const which = `post ${i + 1}`;
-      expect([body!.left, body!.right, body!.size], `${which}: the text has what the column leaves it`).toEqual([TEXT, RIGHT, 17]);
+      expect([body!.left, body!.size], `${which}: keep the text edge and size`).toEqual([TEXT, 17]);
+      if (i !== 2) { expect(body!.right, `${which}: the text has what the column leaves it`).toBe(RIGHT); }
       expect(time!.right, `${which}: the time ends beside the menu`).toBeCloseTo(RIGHT - 36, 0);
       expect((menu!.left + menu!.right) / 2, which).toBeCloseTo(RIGHT - 14, 0);
       level(menu!, time!, `${which}: and level with it`);
@@ -244,12 +251,14 @@ test.describe('a post', () => {
       expect(time!.text, `${which}: a short time`).toMatch(/^(now|yesterday|\d+[mhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/);
       expect(post!.right, `${which}: nothing hangs over the column`).toBe(RIGHT);
       if (i === 2) {
-        expect([picture, name, standing], `${which} goes on from the one above`).toEqual([null, null, null]);
+        expect(body!.top - post!.top, `${which}: continues without an empty header`).toBeLessThanOrEqual(4);
+        level(time!, body!, `${which}: the timestamp stays with the text`, 2);
+        expect(body!.right).toBeLessThanOrEqual(time!.left - 8);
         expect(body!.top - post!.top, `${which}: under a slim line`).toBeLessThanOrEqual(30);
         continue;
       }
       expect([picture!.left, picture!.width, picture!.height], `${which}: the picture`).toEqual([LEFT, 40, 40]);
-      expect([name!.left, name!.size, name!.weight], `${which}: the name`).toEqual([TEXT, 16, 600]);
+      expect([name!.left, name!.size, name!.weight], `${which}: the name`).toEqual([TEXT, 16, 700]);
       const said = [name, badge, standing, edited, time].filter((part): part is Part => part !== null);
       said.forEach((part) => level(part, name!, `${which}: ${part.text} is on the name's line`));
       inOrder(said, which);
@@ -280,9 +289,51 @@ test.describe('a post', () => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);
     const pads = () => page.locator('.post-stream > .post').evaluateAll((all) => all.map((el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingBottom].join(' ')));
-    expect(await pads()).toEqual(['14px 16px', '14px 16px', '2px 16px', '14px 16px']);
+    expect(await pads(), 'only the lead-in to a continuation closes the gap').toEqual(['14px 16px', '14px 10px', '2px 16px', '14px 16px']);
     await page.evaluate(() => { document.documentElement.dataset.density = 'compact'; });
     expect(await pads(), 'and one that goes on from the last keeps its slim line').toEqual(['8px 8px', '8px 8px', '2px 8px', '8px 8px']);
+  });
+
+  test('post actions never cover a byline at intermediate or doubled text sizes', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const path of [at.solved, at.mine]) {
+      await page.goto(path);
+      for (const width of [861, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const size of [16, 20, 24, 32]) {
+          const where = `${path} at ${width}, ${size}px`;
+          // The header's ResizeObserver measures the changed text and lays
+          // out the second row on the next frame. Check the reading surface
+          // throughout the change, then measure the bylines in the new layout.
+          const spill = await page.evaluate(async px => {
+            document.documentElement.style.fontSize = px + 'px';
+            const main = document.querySelector('main')!;
+            const widths = [];
+            for (let frame = 0; frame < 4; frame++) {
+              await new Promise(requestAnimationFrame);
+              widths.push(main.scrollWidth - main.clientWidth);
+            }
+            return Math.max(...widths);
+          }, size);
+          expect(spill, where + ' during resize').toBeLessThanOrEqual(0);
+          const rows = await posts(page);
+          for (const { quick, name, badge, standing, edited, time } of rows) {
+            if (!quick) { continue; }
+            for (const label of [name, badge, standing, edited]) {
+              if (label && label.top < quick.bottom && label.bottom > quick.top) {
+                expect(label.right, where + ' ' + label.text).toBeLessThanOrEqual(quick.left);
+              }
+            }
+            expect(quick.right, where).toBeLessThanOrEqual(time!.left);
+          }
+          expect(await sideways(page), where).toBeLessThanOrEqual(0);
+        }
+      }
+    }
+    await page.evaluate(() => { document.documentElement.style.fontSize = '16px'; });
+    const opener = page.locator('.post-op');
+    await opener.locator('.post-body').hover();
+    await expect(opener.locator('.post-toolbar-quick').getByText('React', { exact: true })).toBeVisible();
   });
 
   test('keeps React, Quote and Accept answer out of sight until it is pointed at, and moves nothing for them', async ({ page }) => {
@@ -339,7 +390,8 @@ test.describe('a post', () => {
     await grouped.locator('.post-body').hover();
     const on = (await posts(page))[2]!;
     expect(on.quick!.right).toBeLessThanOrEqual(on.time!.left);
-    expect(on.quick!.bottom, 'above its text').toBeLessThanOrEqual(on.body!.top + 4);
+    expect(on.body!.right, 'the quick actions have their own space beside a short continuation').toBeLessThanOrEqual(on.quick!.left - 7);
+    level(on.quick!, on.body!, 'same line, without moving the text on hover', 2);
     // What the reader can correct has Edit there, and Quote in the menu.
     await page.goto(at.mine);
     await page.locator('.post-op .post-body').hover();
@@ -392,9 +444,43 @@ test.describe('a post', () => {
     expect((await reply()).split('\n').filter((line) => line.startsWith('>')).join(' ').length, 'and no more than that').toBeLessThan(picked.length + 60);
   });
 
+  test('next-topic navigation stays clear of the resting reply dock and scrolls into view on focus', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    // A previous quote may have autosaved an account draft for this topic.
+    await forgetDrafts(page, [replyContext(at.solved)]);
+    await page.goto(at.solved);
+    const next = page.locator('.thread-next-unread'), back = page.locator('.thread-next-inbox');
+    const dock = page.locator('.thread-dock');
+    for (const width of [1280, 1440, 861]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator('#reply')).not.toHaveClass(/is-expanded/);
+      expect((await dock.boundingBox())!.height, `${width}px: resting reply dock`).toBeLessThanOrEqual(67);
+      const links = [next, back];
+      if (width >= 1280 && !await page.locator('.post-day-divider').count()) {
+        for (const link of links) {
+          const box = (await link.boundingBox())!;
+          expect(box.y + box.height, `${width}px: the entire target fits above Reply`).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        }
+      }
+      // Start a new keyboard pass from just before the links, including on
+      // pages where a midnight divider has added a line to the conversation.
+      await page.locator('.post-stream .post-menu > summary').last().focus();
+      for (const link of links) {
+        await page.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        await expect.poll(async () => {
+          const box = (await link.boundingBox())!;
+          return box.y + box.height <= (await dock.boundingBox())!.y && box.y >= 56;
+        }, `${width}px: focus stays above the dock`).toBe(true);
+      }
+    }
+  });
+
   test('draws its reactions 30px high under the text', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);
+    const { TEXT } = await readingBounds(page);
     const chips = page.locator('.post-op .reactions button.reaction'), body = (await posts(page))[0]!.body!;
     await expect(chips).toHaveCount(2);
     const boxes = await Promise.all((await chips.all()).map(async (chip) => (await chip.boundingBox())!));
@@ -411,6 +497,7 @@ test.describe('a post', () => {
   test('gives a curator one line for a brief that is not there yet', async ({ page }) => {
     await signInAs(page, 'admin@retro.test');
     await page.goto(at.solved);
+    const { LEFT, RIGHT } = await readingBounds(page);
     const line = page.locator('.living-brief-empty > summary'), copy = page.locator('.living-brief-empty-copy');
     await expect(line).toHaveText('No brief yet');
     const { slot } = await drawn(page, { slot: '.thread-memory-slot' });
@@ -468,6 +555,7 @@ test.describe('the reply box', () => {
     const context = replyContext(at.solved);
     await forgetDrafts(page, [context]);
     await page.goto(at.solved);
+    const { PAGE, LEFT, RIGHT } = await readingBounds(page);
     const rest = await drawn(page, DOCK);
     expect([rest.dock!.left, rest.dock!.right, rest.dock!.bottom]).toEqual([LIST, PAGE, 800]);
     expect(rest.dock!.height).toBeLessThanOrEqual(67);
@@ -491,6 +579,30 @@ test.describe('the reply box', () => {
     expect(await style(words, 'font-size'), 'its words are as large as they will be in the topic').toBe(await style(page.locator('.post-op .post-body'), 'font-size'));
     expect(await printedOver(page, '.thread-dock')).toEqual([]);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
+    await forgetDrafts(page, [context]);
+  });
+
+  test('the first keystroke in a plain reply leaves no extra scrollbar while the footer wraps', async ({ page }) => {
+    setWysiwygComposer(false);
+    await signInAs(page, 'perry@retro.test');
+    const context = replyContext(at.solved);
+    await forgetDrafts(page, [context]);
+    await page.setViewportSize({ width: 861, height: 800 });
+    await page.goto(at.solved);
+    await page.locator('.thread-dock .composer-box').click();
+    const pane = page.locator('.thread-dock .composer-input-wrap');
+    const words = pane.locator('textarea.composer-input');
+    await expect(words).toBeFocused();
+    // Discard appears with the first character. Measure then, before the
+    // mention mirror has had another animation frame to resize itself.
+    await pane.evaluate((box) => {
+      window.addEventListener('input', () => {
+        box.dataset.firstOverflow = String(box.scrollHeight - box.clientHeight);
+      }, { once: true });
+    });
+    await page.keyboard.insertText('A');
+    await expect(pane).toHaveAttribute('data-first-overflow', '0');
     await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
     await forgetDrafts(page, [context]);
   });
@@ -572,6 +684,7 @@ test.describe('the reply box', () => {
 test.describe('for everyone', () => {
   test('gives a visitor the same page, without room for tools they do not have', async ({ page }) => {
     await page.goto(at.solved);
+    const { RIGHT, TEXT } = await readingBounds(page);
     const on = await head(page), [first] = await posts(page);
     expect([on.star, on.watch, on.tools]).toEqual([null, null, null]);
     level(on.back!, LINE, 'the way back', 1);
@@ -586,11 +699,28 @@ test.describe('for everyone', () => {
 
   // The page is painted before its scripts have run, even when they are in the cache.
   for (const [who, address] of [['a moderator', 'admin@retro.test'], ['a member', 'perry@retro.test']] as const) {
-    test(`holds still for ${who} while its scripts load`, async ({ page }) => {
-      await signInAs(page, address);
+    test(`holds still for ${who} while its scripts load`, async ({ page, baseURL }) => {
+      await signInBeforeScripts(page, address, baseURL);
       await holdsStill(page, at.solved, '.thread-head, .post, .post-body, .thread-dock, .thread-dock .composer-box');
     });
   }
+
+  test('enlarges navigation and leaves space inside a reply monogram at doubled text', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 861, height: 900 });
+    await page.goto(at.solved);
+    await enlarge(page);
+    const rest = page.locator('.thread-dock .writing-rest-avatar .monogram');
+    await expect(rest).toBeVisible();
+    const room = await rest.evaluate((face) => {
+      const letters = new Range();
+      letters.selectNodeContents(face);
+      return face.getBoundingClientRect().width - letters.getBoundingClientRect().width;
+    });
+    expect(room, 'the initials stay inside the circle').toBeGreaterThanOrEqual(6);
+    const menu = page.locator('[data-nav-toggle] svg');
+    expect((await menu.boundingBox())!.width).toBeGreaterThanOrEqual(28);
+  });
 
   test('keeps its order at every width and text size', async ({ page }) => {
     await signInAs(page, 'admin@retro.test');
@@ -600,7 +730,7 @@ test.describe('for everyone', () => {
         await page.goto(route);
         if (large) { await enlarge(page); }
         const where = `${width}px${large ? ', doubled text' : ''}, ${name}`, on = await head(page), all = await posts(page);
-        const pageWidth = width - 10, room = large ? null : Math.min(COLUMN, pageWidth - LIST - 2 * (width < 1024 ? 24 : 32));
+        const pageWidth = await layoutWidth(page), room = large ? null : Math.min(COLUMN, pageWidth - LIST - 2 * (width < 1024 ? 24 : 32));
         if (room !== null) {
           expect(on.title!.width, `${where}: the column`).toBeCloseTo(room, 0);
           expect(on.title!.left - LIST, `${where}: in the middle`).toBeCloseTo((pageWidth - LIST - room) / 2, 0);
@@ -608,6 +738,18 @@ test.describe('for everyone', () => {
         }
         expect(all[0]!.body!.left, `${where}: text beside the picture`).toBeGreaterThan(all[0]!.picture!.right);
         expect(all[0]!.body!.top, `${where}: and under the name`).toBeGreaterThanOrEqual(all[0]!.name!.bottom - 1);
+        if (large && name === 'wiki') {
+          const reply = page.locator('.post:has(.post-toolbar-accept):has(.post-standing)').first();
+          await reply.hover();
+          const accept = reply.getByRole('button', { name: 'Accept answer', exact: true });
+          await expect(accept).toBeVisible();
+          const standing = (await reply.locator('.post-standing').boundingBox())!;
+          const action = (await accept.boundingBox())!;
+          const author = (await reply.locator('.post-author').boundingBox())!;
+          expect(standing.height, `${where}: rank and reputation fit on one line`).toBeLessThanOrEqual(48);
+          expect(standing.y, `${where}: on a line clear of the action`).toBeGreaterThanOrEqual(action.y + action.height);
+          expect(standing.y - author.y - author.height, `${where}: no blank row below the name`).toBeLessThanOrEqual(8);
+        }
         expect(await sideways(page), `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
         expect(await smallestText(page, '.thread-scroll'), where).toBeGreaterThanOrEqual(large ? 24 : 14);
         expect(await splitWords(page, '.thread-scroll, .thread-dock'), where).toEqual([]);

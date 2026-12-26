@@ -247,7 +247,7 @@ final class AppNotificationTest extends TestCase
             $body = $this->get($path, $query)->body();
             self::assertSame(1, preg_match('/<ul[^>]*data-notification-list[^>]*>.*?<\/ul>/s', $body, $matches));
             $lists[] = preg_replace('/<input type="hidden" name="return"[^>]*>/', '', $matches[0]);
-            self::assertStringContainsString('&lt;b&gt;Actor&lt;/b&gt; replied to', $matches[0]);
+            self::assertStringContainsString('<strong class="notification-actor">&lt;b&gt;Actor&lt;/b&gt;</strong> replied to', $matches[0]);
             self::assertStringContainsString('&lt;script&gt;Topic&lt;/script&gt;', $matches[0]);
             self::assertStringContainsString('Your appeal has been resolved', $matches[0]);
             self::assertStringContainsString('Notification settings</a>', $body);

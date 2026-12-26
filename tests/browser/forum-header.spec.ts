@@ -189,7 +189,7 @@ test('H2 drawer dismissal preserves position', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 844 });
   await expect(opener).toBeFocused();
   await tap(opener);
-  await page.locator('[data-sidebar]').getByRole('link', { name: 'All tags', exact: true }).click();
+  await page.locator('[data-sidebar]').getByRole('link', { name: 'Browse all tags', exact: true }).click();
   await expect(page).toHaveURL('/tags');
 });
 
@@ -279,7 +279,21 @@ for (const touch of [false, true]) {
           await page.keyboard.press('Escape');
           await expect(panel).toBeHidden();
           await expect(page.locator('[data-panel-form=reading]')).toBeVisible({ visible: width >= 1280 });
-          await expect(page.locator('[data-panel-form=rail]')).toBeVisible();
+          // At these widths the Inbox gives the queue priority over the rail
+          // at 1280px. Larger type also needs a drawer at 861 and 1440px.
+          const drawer = width === 1280 || (size === 'large' && (width === 861 || width === 1440));
+          const toggle = page.locator('[data-nav-toggle]');
+          const sidebar = page.locator('[data-sidebar]');
+          await expect(page.locator('[data-panel-form=rail]'), label).toBeVisible({ visible: !drawer });
+          await expect(toggle, label).toBeVisible({ visible: drawer });
+          await expect(sidebar, label).toBeVisible({ visible: !drawer });
+          if (drawer) {
+            await toggle.press('Enter');
+            await expect(sidebar).toBeInViewport();
+            await page.keyboard.press('Escape');
+            await expect(sidebar).toBeHidden();
+            await expect(toggle).toBeFocused();
+          }
         }
       }
     } finally { await page.close(); }

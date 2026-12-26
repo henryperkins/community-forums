@@ -118,8 +118,8 @@ final class AppSearchTest extends TestCase
         $short = $this->get('/search', ['q' => 'ab', 'tag' => 'planet']);
         $this->assertSeeText($short, 'Search phrases must be at least 3 characters.');
         $page = $this->get('/search', ['q' => 'Astrometry', 'tags' => 'orbit,planet', 'scope' => 'replies']);
-        $this->assertSeeText($page, 'Astrometry both');
-        $this->assertDontSeeText($page, 'Astrometry one');
+        $this->assertSeeText($page, '<mark>Astrometry</mark> both');
+        self::assertStringNotContainsString('Astrometry one', strip_tags($page->body()));
         $this->assertStatus(404, $this->get('/search', ['tag' => 'unknown']));
         $this->assertStatus(400, $this->get('/search', ['tag' => ['planet']]));
         $this->assertStatus(400, $this->get('/search', ['tags' => ['planet', 'orbit']]));
@@ -278,6 +278,69 @@ final class AppSearchTest extends TestCase
         self::assertStringEndsWith('#p' . (int) ($post[0]['post_id'] ?? 0), (string) $post[0]['url']);
     }
 
+    public function test_excerpt_keeps_whole_words_around_a_match_near_and_far_from_the_start(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        foreach (['', str_repeat('yesterday ', 8)] as $prefix) {
+            $this->makeThread($board, $author, 'Quicksilver route', $prefix . 'after ' . str_repeat('sunrise ', 7) . 'Quicksilver ' . str_repeat('landscape ', 18));
+        }
+        $results = $this->search('Quicksilver', null, 'topics');
+        self::assertCount(2, $results);
+        foreach ($results as $row) {
+            self::assertMatchesRegularExpression('/^…?after (sunrise ){7}Quicksilver( landscape)+…$/u', $row['snippet']);
+            self::assertLessThanOrEqual(182, mb_strlen($row['snippet']));
+        }
+    }
+
+    public function test_highlights_only_literal_words_and_escapes_original_titles_excerpts_and_names(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser(['display_name' => 'Jules <b>Field</b>']);
+        $this->makeThread($board, $author, 'Stargazer & <em>Étoile</em> stargazers', 'STARGAZER & <script>hi</script> says &lt;hello.');
+        $page = $this->get('/search', ['q' => 'stargazer (étoile)']);
+        $this->assertStatus(200, $page);
+        $this->assertSeeText($page, '<mark>Stargazer</mark> &amp; &lt;em&gt;<mark>Étoile</mark>&lt;/em&gt; stargazers');
+        $this->assertSeeText($page, '<mark>STARGAZER</mark> &amp; &lt;script hi&lt;/script says &amp;lt;hello.');
+        $this->assertSeeText($page, 'Jules &lt;b&gt;Field&lt;/b&gt;');
+        $this->assertDontSeeText($page, '<script>hi');
+        $this->assertDontSeeText($page, '<mark>stargazer</mark>s');
+    }
+
+    public function test_result_author_respects_each_posts_anonymity_and_missing_openings_fail_closed(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['allow_anonymous' => 1]);
+        $secret = $this->userEntity($this->makeUser(['username' => 'byline_secret', 'display_name' => 'Never Show']));
+        $public = $this->userEntity($this->makeUser(['username' => 'reader_lee', 'display_name' => 'Lee Moss']));
+        $topic = $this->posting()->createThread($secret, [
+            'board_id' => (int) $board['id'], 'title' => 'Pinecrest routes', 'body' => 'Masked opening.', 'is_anonymous' => '1',
+        ]);
+        $this->posting()->reply($secret, $topic['thread_id'], ['body' => 'Masked Pinecrest reply.', 'is_anonymous' => '1']);
+        $this->posting()->reply($public, $topic['thread_id'], ['body' => 'Public Pinecrest reply.']);
+        $page = fn () => $this->get('/search', ['q' => 'pinecrest'])->body();
+        $initial = $page();
+        self::assertSame(2, substr_count($initial, '<span class="search-author">Anonymous</span>'));
+        self::assertSame(1, substr_count($initial, '<span class="search-author">Lee Moss</span>'));
+        self::assertStringNotContainsString('Never Show', $initial);
+        foreach (['is_pending', 'is_deleted'] as $column) {
+            $this->db->run("UPDATE posts SET $column = 1 WHERE thread_id = ? AND is_op = 1", [$topic['thread_id']]);
+            $body = $page();
+            self::assertSame(3, substr_count($body, '<li class="search-result"'));
+            self::assertSame(1, substr_count($body, '<span class="search-author">Anonymous</span>'));
+            self::assertStringNotContainsString('Masked opening', $body);
+            self::assertStringNotContainsString('Never Show', $body);
+            self::assertStringNotContainsString('byline_secret', $body);
+            $this->db->run("UPDATE posts SET $column = 0 WHERE thread_id = ? AND is_op = 1", [$topic['thread_id']]);
+        }
+        // A public opening belonging to another member is not consent to
+        // identify the original topic owner.
+        $this->db->run('UPDATE posts SET user_id = ?, is_anonymous = 0 WHERE thread_id = ? AND is_op = 1', [$public->id(), $topic['thread_id']]);
+        $body = $page();
+        self::assertSame(3, substr_count($body, '<li class="search-result"'));
+        self::assertStringNotContainsString('Never Show', $body);
+        self::assertStringNotContainsString('byline_secret', $body);
+    }
+
     public function testSearchRouteRendersApprovedControlsResultsAndStates(): void
     {
         $author = $this->makeUser();
@@ -290,10 +353,14 @@ final class AppSearchTest extends TestCase
         $r = $this->get('/search', ['q' => 'Hyperloop', 'scope' => 'everything', 'order' => 'newest']);
         $this->assertStatus(200, $r);
         $this->assertSeeText($r, 'Search forums');
-        $this->assertSeeText($r, 'Hyperloop velocity tests');
+        self::assertSame(2, substr_count($r->body(), '<mark>Hyperloop</mark> velocity tests'));
+        self::assertSame(1, substr_count($r->body(), '<mark>Hyperloop</mark> reply evidence.'));
         self::assertStringContainsString('<span class="search-count">2 results</span>', $r->body());
-        self::assertStringContainsString('<span>Topic in</span><a href="/c/' . $board['slug'] . '">Orbital Mechanics</a>', $r->body());
-        self::assertStringContainsString('<span>Reply in</span><a href="/c/' . $board['slug'] . '">Orbital Mechanics</a>', $r->body());
+        foreach (['Topic', 'Reply'] as $kind) {
+            self::assertStringContainsString('<span class="phone-label">' . $kind . ' in</span><a href="/c/' . $board['slug'] . '">Orbital Mechanics</a>', $r->body());
+            self::assertMatchesRegularExpression('/aria-describedby="(search-kind-\d+)"><mark>Hyperloop<\/mark> velocity tests<\/a>\s*'
+                . '<span class="wide-label search-result-kind" id="\1">' . $kind . '<\/span>/', $r->body());
+        }
         self::assertSame(2, substr_count($r->body(), '>Orbital Mechanics</a>'));
         self::assertStringContainsString('class="search-query-well"', $r->body());
         self::assertStringContainsString('name="q" value="Hyperloop"', $r->body());

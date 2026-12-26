@@ -106,6 +106,14 @@
     --on-danger: #912018;
     --surface-staff: #e8efff;
     --on-staff: #1e3a8a;
+    /* Initials and their grounds are paired independently of operator
+       branding, role, reputation and availability. Follow color-scheme. */
+    --avatar-periwinkle: light-dark(#dfe5ff, #344172); --on-avatar-periwinkle: light-dark(#334488, #e2e7ff);
+    --avatar-teal: light-dark(#cdeeea, #174b4d); --on-avatar-teal: light-dark(#145554, #c1f5ed);
+    --avatar-sage: light-dark(#dfeeda, #314d39); --on-avatar-sage: light-dark(#375737, #d4f5d8);
+    --avatar-amber: light-dark(#fbe8c9, #604326); --on-avatar-amber: light-dark(#754414, #ffe9be);
+    --avatar-rose: light-dark(#f8dfe6, #643747); --on-avatar-rose: light-dark(#81394f, #ffdae4);
+    --avatar-slate: light-dark(#e0e7ef, #37465c); --on-avatar-slate: light-dark(#3c506b, #e3edf9);
     /* Private Forum tag-taxonomy tones (ADR 0065); intentionally outside ThemeTokenPolicy. */
     --tag-dot-size: var(--space-3);
     --tag-dot-radius: 3px;
@@ -204,8 +212,9 @@
        the shell does, even on a very wide display with enlarged text. */
     --shell-w: min(100vw, var(--maxw));
     --sidebar-w: clamp(232px, 14.5rem, var(--shell-w) * .26);
-    /* The Inbox's list beside its reading pane. Larger text widens it too. */
-    --list-w: clamp(408px, 25.5rem, var(--shell-w) * .36);
+    /* The Inbox list grows from 408 to 450px with the shell. Enlarged text
+       can borrow a little more without squeezing out the reading pane. */
+    --list-w: clamp(408px, max(25.5rem, var(--shell-w) * .3125), var(--shell-w) * .36);
     /* The list of conversations beside the one that is open, and its line. */
     --dm-list-w: clamp(272px, 21rem, var(--shell-w) * .2625);
     --pane-w: 320px;

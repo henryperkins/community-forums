@@ -88,10 +88,14 @@ async function login(page: Page, email: string): Promise<void> {
 }
 
 async function dismissTour(page: Page): Promise<void> {
-  const skip = page.getByRole('button', { name: 'Skip' });
-  if (await skip.isVisible({ timeout: 1000 }).catch(() => false)) {
-    await skip.click();
-    await expect(page.locator('.tour-popover')).toHaveCount(0);
+  // The first signed-in visit can start its tour after navigation resolves.
+  // Wait for completion before moving on, including on a fresh Firefox profile.
+  if (await page.locator('html.has-js body[data-tour="1"]').count()) {
+    const tour = page.locator('.tour-popover');
+    const complete = page.waitForResponse(response => new URL(response.url()).pathname === '/onboarding/complete');
+    await tour.getByRole('button', { name: 'Skip', exact: true }).click();
+    expect((await complete).ok()).toBeTruthy();
+    await expect(tour).toHaveCount(0);
   }
 }
 
@@ -333,12 +337,25 @@ test('pages without a composer do not fetch Milkdown, including a later inbox in
   const reply = `Lazy inbox editor ${Date.now()}`;
   await editor.fill(reply);
   const rail = page.getByRole('button', { name: 'Board rail', exact: true });
+  const drawer = page.locator('[data-nav-toggle]');
   const reading = page.getByRole('button', { name: 'Reading pane', exact: true });
-  for (const shortcut of ['Control+b', 'Control+j', 'Meta+b', 'Meta+j']) {
-    await page.keyboard.press(shortcut);
-    await expect(editor).toBeFocused();
-    await expect(rail).toHaveAttribute('aria-pressed', 'true');
-    await expect(reading).toHaveAttribute('aria-pressed', 'true');
+  // In the editor, formatting shortcuts must leave both the temporary
+  // navigation at laptop widths and the wider permanent rail alone.
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(drawer).toBeVisible({ visible: width === 1280 });
+    for (const shortcut of ['Control+b', 'Control+j', 'Meta+b', 'Meta+j']) {
+      await page.keyboard.press(shortcut);
+      await expect(editor).toBeFocused();
+      if (width === 1280) {
+        await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('[data-sidebar]')).toBeHidden();
+      } else {
+        await expect(rail).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('[data-sidebar]')).toBeVisible();
+      }
+      await expect(reading).toHaveAttribute('aria-pressed', 'true');
+    }
   }
   await page.screenshot({ path: info.outputPath('lazy-inbox-composer.png') });
   await form.locator('button[type="submit"]').click();

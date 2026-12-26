@@ -219,7 +219,7 @@ final class AppForumIndexViewingTest extends TestCase
 
         $notices = $this->get('/', ['pane' => 'notices'])->body();
         $this->assertDirectoryPane($notices, 'notices');
-        self::assertStringContainsString('directory_author followed you', $notices);
+        self::assertStringContainsString('<strong class="notification-actor">directory_author</strong> followed you', $notices);
         self::assertStringContainsString('action="/notifications/' . $noticeId . '/read"', $notices);
         self::assertStringContainsString('action="/notifications/read-all"', $notices);
         self::assertStringContainsString('action="/notifications/clear"', $notices);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, overPicture, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, layoutWidth, middle, outOfReach, overPicture, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -16,8 +16,8 @@ const LIST = 232;
 const GUTTER = 32;
 /** The middle of a page's line: the header is 56px high, and so is the line. */
 const LINE = 56 + 28;
-/** The window is 1280px wide, less a scroll bar. */
-const END = 1270 - GUTTER;
+/** The line ends at the same gutter as the topic list. */
+const listEnd = async (page: Page) => await layoutWidth(page) - GUTTER;
 
 const ROW = {
   row: '', title: '.discussion-title, .thread-title', replies: '.discussion-replies .row-count, .row-count', time: '.discussion-activity, .row-time',
@@ -46,13 +46,28 @@ test.describe('Discussions', () => {
     order: '.discussion-control:not(:last-of-type) > summary', subjects: '.discussion-control:last-of-type > summary', mark: '.discussion-control:last-of-type > summary .icon',
   };
 
-  test('has its name, which topics, their order and the subjects on one line, and the topics under it', async ({ page }) => {
+  test('an empty tag filter offers a single tag and prioritizes clearing the filters', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/discussions?tags=phone-access,phone-keyboard,phone-questions');
+    const panel = page.locator('.discussion-empty-recovery');
+    await expect(panel.getByText('Filter by a single tag')).toBeVisible();
+    const option = panel.locator('li a').first();
+    await expect(option).toHaveCSS('text-decoration-line', 'none');
+    await expect(option.locator('span:has(+ .discussion-related-count)')).toHaveCSS('text-decoration-line', 'underline');
+    const clear = panel.getByRole('link', { name: 'Clear all filters' });
+    const create = panel.getByRole('link', { name: 'Start a topic with these tags' });
+    await expect(clear).toHaveAttribute('href', '/discussions');
+    await expect(create).toHaveAttribute('href', /^\/compose\?tags=/);
+    await expect(create).not.toHaveCSS('background-color', await clear.evaluate(el => getComputedStyle(el).backgroundColor));
+  });
+
+  test('has its name, which topics, their order and the tags on one line, and the topics under it', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto('/discussions');
     const at = await drawn(page, PARTS);
     inLine(at, ['name', 'all', 'unread', 'order', 'subjects'], 'Discussions');
     expect(at.name!.left).toBeCloseTo(LIST + GUTTER, 0);
-    expect(at.mark!.right, 'the line ends where the rows end').toBeCloseTo(END, -0.3);
+    expect(at.mark!.right, 'the line ends where the rows end').toBeCloseTo(await listEnd(page), -0.3);
     expect([await style(page, 'h1', 'font-size'), await style(page, PARTS.order, 'font-size'), await style(page, PARTS.unread, 'font-size')]).toEqual(['24px', '15px', '15px']);
     await expect(page.locator('.main').getByRole('link', { name: 'New topic' }), 'the header has it').toHaveCount(0);
 
@@ -67,11 +82,12 @@ test.describe('Discussions', () => {
     // A title that is one endless word takes the lines it needs.
     const rows = (await listed(page)).filter(({ board, title }) => board?.text === 'Field notes' && !/^wrapping/.test(title!.text));
     expect(rows.length).toBeGreaterThan(4);
+    const END = await listEnd(page);
     const columns = new Set<number>();
     for (const { row, title, replies, time, isNew, state, subject, tag, who, picture } of rows) {
       const where = title!.text.slice(0, 40);
       expect(row!.height, `${where}: two lines`).toBeLessThanOrEqual(64);
-      expect([title!.size, title!.left], where).toEqual([16, expect.closeTo(LIST + GUTTER, 0)]);
+      expect([title!.size, title!.left], where).toEqual([17, expect.closeTo(LIST + GUTTER, 0)]);
       expect(picture, `${where}: no picture`).toBeNull();
       for (const [name, part] of Object.entries({ replies, time })) {
         expect(part!.lines, `${where}: ${name} is one line`).toBe(1);
@@ -79,7 +95,7 @@ test.describe('Discussions', () => {
         expect(part!.size, where).toBe(14);
       }
       expect(time!.right, `${where}: the time ends at the margin`).toBeCloseTo(END, 0);
-      if (!/\d{4}/.test(replies!.text)) { columns.add(Math.round(replies!.left)); }
+      columns.add(Math.round(replies!.left));
       // The facts, in the order they are read: whether it is new, how it stands, what it is about, who opened it and where.
       const facts = [isNew, state, subject, tag, who].filter((part): part is Part => part !== null);
       facts.forEach((part, i) => {
@@ -91,13 +107,14 @@ test.describe('Discussions', () => {
       expect(facts[0]!.left, where).toBeCloseTo(LIST + GUTTER, 0);
     }
     expect(columns.size, 'every count starts in one column').toBe(1);
+    await expect(page.locator('.discussion-row .row-count-n', { hasText: '12,345' })).toHaveCount(1);
 
     const first = page.locator('.discussion-row', { hasText: 'Read this first: how we write up a trip' });
     expect(await drawnWords(first)).toMatch(/^Read this first: how we write up a trip ?Decision ?Questions ?Ideas ?Field notes ?Wren ?42 ?(now|\d+[a-z]+)$/);
     const row = titled(rows, /^Read this first/);
     expect([row.pin, row.lock].every((mark) => mark !== null && mark.left > row.title!.left && mark.left < row.title!.right + 60), 'pinned and locked follow the title').toBe(true);
     expect(titled(rows, /^Which night/).isNew!.text, 'a topic you never opened says so').toBe('New topic');
-    expect([titled(rows, /^Which night/).title!.weight, titled(rows, /^Moving the weekly/).title!.weight]).toEqual([700, 500]);
+    expect([titled(rows, /^Which night/).title!.weight, titled(rows, /^Moving the weekly/).title!.weight]).toEqual([700, 600]);
     // A row says every tag it has room for, and how many more there are.
     await expect(page.locator('.discussion-row', { hasText: 'Moving the weekly digest' }).locator('.discussion-more-tags')).toBeVisible();
   });
@@ -116,7 +133,7 @@ test.describe('Discussions', () => {
     expect(at.title.left - at.dot.right).toBeGreaterThanOrEqual(6);
     expect(at.dot.middle).toBeCloseTo(at.title.middle, -0.3);
     // The row's ground reaches from the side list to the edge of the page.
-    expect([at.box.left, at.box.right]).toEqual([LIST, 1270]);
+    expect([at.box.left, at.box.right]).toEqual([LIST, await layoutWidth(page)]);
     const still = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.mouse.move(at.box.right - 300, at.box.middle);
     await expect.poll(() => row.evaluate((el) => getComputedStyle(el).backgroundColor), 'the row under the pointer').not.toBe(still);
@@ -199,13 +216,14 @@ test.describe('Discussions', () => {
     const panel = page.locator('.discussion-control[open] .inbox-menu-panel');
     await expect(panel.getByRole('link', { name: 'Search within Ideas' })).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Save as feed' })).toBeVisible();
-    await expect(panel.getByRole('navigation', { name: 'Browse by subject' }).getByRole('link', { name: 'All tags' })).toBeVisible();
+    await expect(panel.getByRole('navigation', { name: 'Primary tags' }).getByRole('link', { name: 'Browse all tags' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Related tags' })).toBeVisible();
-    await expect(panel.getByLabel('Tag', { exact: true })).toBeVisible();
+    await expect(panel.getByLabel('Filter by tag', { exact: true })).toBeVisible();
+    await expect(panel.locator('#discussion-tag option:checked')).toHaveText('Choose a tag');
     expect(await outOfReach(panel)).toEqual([]);
     expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight), 'the menu is whole where the window has the room').toBe(0);
     const box = await panel.evaluate((el) => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; });
-    expect(box.left >= LIST && box.right <= END + 13 && box.bottom <= 800, `the menu ends with its line: ${JSON.stringify(box)}`).toBe(true);
+    expect(box.left >= LIST && box.right <= await listEnd(page) + 13 && box.bottom <= 800, `the menu ends with its line: ${JSON.stringify(box)}`).toBe(true);
     expect((await listed(page))[0]!.row!.top, 'a menu moves nothing').toBe(rows[0]!.row!.top);
     await page.keyboard.press('Escape');
 
@@ -216,6 +234,9 @@ test.describe('Discussions', () => {
     expect(at.y >= 112 && at.y + at.height <= rows[0]!.row!.top + 1, 'between the line and the topics').toBe(true);
     await chip.click();
     await expect(page).toHaveURL(/\/discussions$/);
+    await page.locator(PARTS.subjects).click();
+    await expect(panel.getByLabel('Filter by tag', { exact: true })).toHaveValue('');
+    await expect(panel.locator('#discussion-tag option:checked')).toHaveText('Any tag');
   });
 
   test('gives a visitor the same line, with New topic on it', async ({ page }) => {
@@ -240,7 +261,7 @@ test.describe('a board', () => {
     const at = await drawn(page, PARTS);
     inLine(at, ['name', 'follow', 'details'], 'a board');
     expect(at.name!.left).toBeCloseTo(LIST + GUTTER, 0);
-    expect(at.details!.right).toBeLessThanOrEqual(END + 12.5);
+    expect(at.details!.right).toBeLessThanOrEqual(await listEnd(page) + 12.5);
     expect(await style(page, PARTS.name, 'font-size')).toBe('24px');
     expect(at.facts, 'that a board is public goes without saying').toBeUndefined();
     await expect(page.locator('.breadcrumb')).toHaveCount(0);
@@ -261,7 +282,29 @@ test.describe('a board', () => {
       expect(Math.abs(middle(replies!) - middle(title!)) <= 2 && Math.abs(middle(time!) - middle(title!)) <= 2, `${title!.text}: replies and time are on its line`).toBe(true);
     }
     expect(titled(rows, /^Moving the weekly/).star, 'a star follows the title').not.toBeNull();
-    expect(await drawnWords(page.locator('.thread-row-board', { hasText: 'Exporting a season of notes' }))).toMatch(/assigned to @perry/);
+    const assigned = page.locator('.thread-row-board', { hasText: 'Exporting a season of notes' });
+    expect(await drawnWords(assigned)).toMatch(/assigned to @perry/);
+    const [author, assignment, snooze] = await assigned.locator('.row-who, .thread-meta-aside').evaluateAll(parts => parts.map(el => el.getBoundingClientRect().toJSON()));
+    expect(assignment.left - author.right, 'the author comes first, separated from the assignment').toBeGreaterThanOrEqual(16);
+    expect(snooze.left - assignment.right, 'the return date is a separate fact').toBeGreaterThanOrEqual(16);
+  });
+
+  test('enlarged titles use the space the sidebar gives back, including beside five-digit counts', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const route of ['/discussions', '/c/phone-rows']) {
+      await page.goto(route);
+      await expect(page.locator('.row-count-n').filter({ hasText: '12,345' }).first()).toBeVisible();
+      for (const [width, size, em] of [[861, 24, 25], [1440, 32, 32], [1920, 32, 32]] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(s => { document.documentElement.style.fontSize = s + 'px'; }, size);
+        const line = page.locator('.discussion-title-text,.thread-row-board .thread-title-line').filter({ hasText: 'Moving the weekly digest' });
+        await expect.poll(async () => (await line.boundingBox())!.width, route + ' at ' + width).toBeGreaterThanOrEqual(size * em);
+        expect((await line.boundingBox())!.height, 'one line including the star').toBeLessThanOrEqual(size * 1.36);
+        const pin = await drawn(page, { pin: '.thread-mark.is-pinned .icon', lock: '.thread-mark.is-locked .icon' });
+        expect(pin.lock!.left - pin.pin!.right, 'adjacent enlarged marks keep their own space').toBeGreaterThanOrEqual(4);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+      }
+    }
   });
 
   test('says how many are unread, and marks them read', async ({ page }) => {
@@ -289,14 +332,20 @@ test.describe('a board', () => {
     await expect(page.locator(PARTS.panel)).toContainText('Following affects your discovery feed');
     expect((await listed(page))[0]!.row!.top, 'nothing moves').toBe(top);
     const box = (await page.locator(PARTS.panel).boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(1270);
+    expect(box.x + box.width).toBeLessThanOrEqual(await layoutWidth(page));
     await page.keyboard.press('Escape');
     await expect(details).not.toHaveAttribute('open', '');
     await expect(summary).toBeFocused();
     await summary.click();
-    await page.mouse.click(700, 700, { button: 'middle' }).catch(() => {});
-    await page.locator(PARTS.about).click();
+    const description = page.locator(PARTS.about);
+    await description.click();
     await expect(details, 'a press beside it closes it').not.toHaveAttribute('open', '');
+    // Test a middle press separately, away from real topic links. WebKit
+    // on Windows can consume the next primary click to exit autoscroll.
+    await summary.click();
+    await description.click({ button: 'middle' });
+    await expect(page).toHaveURL(/\/c\/phone-rows$/);
+    await expect(details, 'a middle press is not a dismissal').toHaveAttribute('open', '');
   });
 
   test('prints what is out of the ordinary beside its name', async ({ page }) => {
@@ -392,7 +441,7 @@ for (const javaScriptEnabled of [true, false]) {
     test('tag removal returns to Discussions with the same order and Unread filter', async ({ page }) => {
       await signInAs(page, 'perry@retro.test');
       await page.goto('/tags/phone-ideas?sort=newest&unread=1');
-      await page.locator('details.discussion-control > summary').filter({ hasText: 'Subjects' }).click();
+      await page.locator('details.discussion-control > summary').filter({ hasText: 'Tags' }).click();
       await page.getByRole('link', { name: 'Remove Ideas filter', exact: true }).click();
       await expect(page).toHaveURL(/\/discussions\?sort=newest&unread=1$/);
       await expect(page.locator('.discussion-lens [aria-current="page"]')).toHaveText('Unread');

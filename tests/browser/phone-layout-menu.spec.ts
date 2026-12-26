@@ -42,7 +42,7 @@ test('is subjects, then boards, then people, in one column of names', async ({ p
     await open(page);
     const at = await rows(page), names = at.map((row) => row.name.text), where = `${width}px`;
     // The reader's folder has the board too, so what counts is its place among the boards.
-    const order = ['Questions', 'Ideas', 'Accessibility and assistive technology', 'All tags', 'Questions from the road', 'Field notes', 'Connections'];
+    const order = ['Questions', 'Ideas', 'Accessibility and assistive technology', 'Browse all tags', 'Questions from the road', 'Field notes', 'Connections'];
     const places = order.map((name) => names.lastIndexOf(name));
     expect(Math.min(...places), `${where}: ${names.join(', ')}`).toBeGreaterThanOrEqual(0);
     expect(places, `${where}: ${names.join(', ')}`).toEqual([...places].sort((a, b) => a - b));
@@ -104,7 +104,7 @@ test('takes no more room than its rows and headings need', async ({ page }) => {
 test('fills the row the reader is on, and prints unread topics as a plain number', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.setViewportSize({ width: 390, height: 664 });
-  for (const [route, name] of [['/tags/phone-questions', 'Questions'], ['/tags', 'All tags'], ['/tags/phone-keyboard', 'All tags'], ['/?pane=connections', 'Connections']]) {
+  for (const [route, name] of [['/tags/phone-questions', 'Questions'], ['/tags', 'Browse all tags'], ['/tags/phone-keyboard', 'Browse all tags'], ['/?pane=connections', 'Connections']]) {
     await page.goto(route);
     await open(page);
     const current = page.locator(`${MENU} [aria-current="page"]:visible`);

@@ -411,6 +411,9 @@ test.describe('above a keyboard', () => {
         const where = `${width}px`;
         await editor(page, writer).tap();
         await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+        // An in-flight draft check uses a status line of its own. Measure
+        // the empty writer first, then the saved draft with that line back.
+        if (writer !== EDIT) { await expect(page.locator(STATUS(writer))).toBeHidden(); }
         const on = await parts(page, writer);
         expect(on.foot.bottom, `${where}: on the keyboard`).toBeCloseTo(364, 0);
         for (const name of ['back', 'name', 'action'] as const) { expect(Math.abs(middle(on[name]) - NAME_ROW / 2), `${where}: ${name} at the top`).toBeLessThanOrEqual(1); }
@@ -853,7 +856,9 @@ test.describe('now and then', () => {
     await page.goto('/compose?board=feedback&origin=board');
     await expect(page.locator(TOPIC.form)).toHaveAttribute('data-writing-layout', 'page');
     const ask = page.getByRole('region', { name: 'Topic draft recovery' });
-    await expect(ask).toContainText('Account draft for #Field notes. Which socks?');
+    await expect(ask.locator('.compose-draft-shared')).toContainText('Which socks? in #Field notes');
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Account draft/);
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Device draft/);
     const on = await drawn(page, { ask: '[data-compose-cross-board-slot]', heading: '.writing-page-heading', line: TOPIC.line, foot: FOOT(TOPIC) }) as Record<'ask' | 'heading' | 'line' | 'foot', Rect>;
     expect(on.ask.top, 'right under the name').toBeCloseTo(on.heading.bottom, 0);
     expect(on.line.top, 'over the page it is about').toBeGreaterThanOrEqual(on.ask.bottom - 1);
@@ -878,10 +883,12 @@ test.describe('now and then', () => {
     await page.locator('.forum-bar [data-create-trigger]').tap();
     await page.locator('.create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).tap();
     const ask = page.getByRole('region', { name: 'Topic draft recovery' });
-    await expect(ask).toContainText('Account draft for #Field notes. Which socks?');
+    await expect(ask.locator('.compose-draft-shared')).toContainText('Which socks? in #Field notes');
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Account draft/);
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Device draft/);
     await expect(page.locator('[data-compose-title]')).toHaveValue('');
     await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
-    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).tap();
+    await ask.getByRole('button', { name: 'Discard both drafts and start here' }).tap();
     await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', false);
     await expect(page.locator(TOPIC.line), 'the topic is for the board that was open').toContainText('Feedback');
     await expect(editor(page, TOPIC)).toHaveText('');

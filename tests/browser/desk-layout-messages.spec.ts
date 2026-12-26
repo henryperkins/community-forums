@@ -346,12 +346,18 @@ test.describe('a conversation', () => {
   test('says under its line what was just done, and in its place when nothing more can be written', async ({ page }) => {
     await page.goto(at.talk);
     const said = async () => {
+      // The previous document can still be fully loaded while the form
+      // submission is in flight. Measure the confirmation on the next one.
+      await expect(page.locator('.main > .flash')).toBeVisible();
       const { note, over, foot, pane } = await drawn(page, { note: '.main > .flash', over: '.dm-thread-head', foot: ':is(.dm-composer, .dm-blocked-bar)', pane: '.dm-threadpane' });
       expect(note!.top, 'under the line').toBeGreaterThanOrEqual(over!.bottom);
       expect(note!.bottom, 'clear of what is written on').toBeLessThanOrEqual(foot!.top);
       expect([note!.left >= pane!.left, note!.right <= pane!.right], 'over the conversation it is about').toEqual([true, true]);
     };
-    const choose = async (name: string) => { await page.locator('.dm-menu > summary').click(); await page.locator('.dm-menu-pop').getByRole('button', { name }).click(); await page.waitForLoadState('load'); };
+    const choose = async (name: string) => {
+      await page.locator('.dm-menu > summary').click();
+      await page.locator('.dm-menu-pop').getByRole('button', { name }).click();
+    };
     await choose('Mute conversation');
     await said();
     expect((await head(page)).facts!.text).toMatch(/ · muted$/);
@@ -417,19 +423,20 @@ test.describe('writing', () => {
     const under = async () => (await rowsOf(page, '.dm-composer', { box: '.composer-box', cue: '.composer-send-cue', state: '.composer-meta-draft', discard: '.composer-discard-slot > *' }))[0]!;
     const context = new URL(at.talk, 'http://localhost').pathname;
     await forgetDrafts(page, [context]);
-    for (const width of [1280, 1024]) {
+    for (const [width, enlarged] of [[1280, false], [1024, false], [1024, true]] as const) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(at.talk);
       await expect(page.locator('.dm-composer .ProseMirror')).toBeVisible();
+      if (enlarged) { await enlarge(page); }
       await page.locator('.dm-composer .composer-box').click();
       await expect(page.locator('.dm-composer .ProseMirror')).toBeFocused();
-      const where = `${width}px`;
+      const where = `${width}px at ${enlarged ? 200 : 100}%`;
       await expect(page.locator(BOX.cue), `${where}: how to send it`).toBeVisible();
       expect((await under()).cue!.lines, `${where}: on one line`).toBe(1);
       await page.keyboard.type('On my way.');
       await expect(page.locator('.dm-composer .composer-meta-draft')).toHaveText(/^Saved/);
       const { box, cue, state, discard } = await under();
-      expect(cue !== null, `${where}: beside what is saved where one line holds both`).toBe(width === 1280);
+      expect(cue !== null, `${where}: beside what is saved where one line holds both`).toBe(!enlarged);
       for (const part of [state!, discard!, ...(cue ? [cue] : [])]) {
         expect(part.top, `${where}: ${part.text} is under the box`).toBeGreaterThanOrEqual(box!.bottom - 1);
         level(part, state!, `${where}: ${part.text} is on one line with the rest`);
@@ -492,6 +499,27 @@ test.describe('writing', () => {
     await forgetDrafts(page, ['/messages']);
   });
 
+  test('a suggested recipient keeps their picture or initials and color when chosen', async ({ page }) => {
+    await forgetDrafts(page, ['/messages']);
+    await page.goto('/messages/new');
+    const view = page.locator('.dm-compose');
+    const to = view.locator('.dm-to-input');
+    const pick = view.locator('.dm-suggest-row').first();
+    await to.fill('wren');
+    await expect(pick.locator('.monogram')).toHaveClass(/\bmono-4\b/);
+    await pick.click();
+    await expect(view.locator('.dm-chip .monogram')).toHaveClass(/\bmono-4\b/);
+    await expect(view.locator('.dm-chip .monogram')).toHaveText('WR');
+    await page.route('**/composer/suggest?**', route => route.fulfill({ json: { items: [
+      { label: '@tam', token: '@tam', meta: 'Tam', initials: 'TA', mono: 'mono-1', avatar: '/media/812' },
+    ] } }));
+    await to.fill('tam');
+    await expect(pick.locator('img.avatar-img')).toHaveAttribute('src', /\/media\/812$/);
+    await pick.click();
+    await expect(view.locator('.dm-chip img.avatar-img')).toHaveAttribute('src', /\/media\/812$/);
+    await forgetDrafts(page, ['/messages']);
+  });
+
   test('has a page for a new message with the same lines', async ({ page }) => {
     await forgetDrafts(page, ['/messages']);
     await page.goto('/messages/new');
@@ -544,7 +572,7 @@ test.describe('for everyone', () => {
         await page.goto(route);
         const line = await head(page), { list, over } = await drawn(page, { list: '.dm-listpane', over: '.main > .forum-subheader' });
         expect([list, over], `${where} ${route}: only the conversation`).toEqual([undefined, undefined]);
-        expect([line.line!.top, line.line!.left], `${where} ${route}: right under the header`).toEqual([56, SIDE]);
+        expect([line.line!.top, line.line!.left], `${where} ${route}: right under the header`).toEqual([56, 0]);
         expect([line.back!.width >= 44, line.back!.height >= 44], `${where} ${route}: with a way back`).toEqual([true, true]);
         expect(line.name!.left, `${where} ${route}`).toBeGreaterThanOrEqual(line.back!.right - 1);
         expect(await sideways(page), `${where} ${route}`).toBeLessThanOrEqual(0);
@@ -555,8 +583,10 @@ test.describe('for everyone', () => {
       for (const route of [at.long, at.group]) {
         await page.goto(route);
         const where = `${width}px ${route}`, on = await tools(page), line = await head(page), { list, pane } = await drawn(page, { list: '.dm-listpane', pane: '.dm-threadpane' });
-        expect([list!.left, pane!.left], `${where}: side by side`).toEqual([SIDE, list!.right]);
-        expect(list!.width, where).toBe(272);
+        await expect(page.locator('[data-nav-toggle]')).toBeVisible();
+        expect([list!.left, pane!.left], `${where}: side by side`).toEqual([0, list!.right]);
+        expect(list!.width, where).toBeGreaterThanOrEqual(300);
+        expect(pane!.width, where).toBeGreaterThanOrEqual(580);
         inOrder(Object.values(on) as Part[], where);
         expect(on.write!.right, `${where}: the line fits its list`).toBeLessThanOrEqual(list!.right);
         inOrder([line.name!, line.details!, line.more!], where);
@@ -577,6 +607,17 @@ test.describe('for everyone', () => {
     expect(after[0]!.time!.right).toBe(before[0]!.time!.right);
   });
 
+  test('the back control takes keyboard focus when the active conversation replaces the list', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(at.talk);
+    const active = page.locator('.dm-row.active');
+    await active.focus();
+    await enlarge(page);
+    await expect(page.locator('.dm-back')).toBeFocused();
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+    await expect(active).toBeFocused();
+  });
+
   test('keeps its order and its words whole at twice the text size', async ({ page }) => {
     for (const width of [901, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -593,19 +634,34 @@ test.describe('for everyone', () => {
     }
   });
 
-  test('keeps the conversation readable between both rails at twice the text size on wide screens', async ({ page }) => {
-    for (const width of [1920, 2560]) {
+  test('keeps a full conversation at twice the text size and opens details temporarily', async ({ page }) => {
+    for (const width of [1024, 1280, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: 1080 });
       await page.goto(at.group);
       await enlarge(page);
-      await expect(page.locator('.board-rail')).toBeInViewport();
+      await expect(page.locator('[data-nav-toggle]')).toBeVisible();
+      await expect(page.locator('.board-rail')).toBeHidden();
+      await expect(page.locator('.dm-listpane')).toBeHidden();
+      await expect(page.locator('.dm-back')).toBeInViewport();
       const details = page.locator('[data-rail-toggle]');
-      // A previous visit can restore the open details column.
-      if (await details.getAttribute('aria-expanded') !== 'true') { await details.click(); }
+      await expect(details).toHaveAttribute('aria-expanded', 'false');
+      await details.click();
       await expect(page.locator('#dm-rail')).toBeInViewport();
-      const where = `${width}px`, { list, pane, rail } = await drawn(page, { list: '.dm-listpane', pane: '.dm-threadpane', rail: '#dm-rail' });
-      expect([pane!.left, pane!.right], where).toEqual([list!.right, rail!.left]);
-      expect(pane!.width, where).toBeGreaterThanOrEqual(360);
+      const where = `${width}px`, { pane, rail } = await drawn(page, { pane: '.dm-threadpane', rail: '#dm-rail' });
+      await expect(page.locator('#dm-rail')).toHaveCSS('position', 'fixed');
+      const padding = await page.locator('#dm-rail .monogram:not(img)').evaluateAll((faces) => faces.map((face) => {
+        const letters = new Range();
+        letters.selectNodeContents(face);
+        return face.getBoundingClientRect().width - letters.getBoundingClientRect().width;
+      }));
+      expect(padding.length, where).toBeGreaterThan(1);
+      expect(Math.min(...padding), `${where}: both the group and the members fit in their circles`).toBeGreaterThanOrEqual(4);
+      expect(pane!.width, where).toBeGreaterThanOrEqual(1000);
+      expect(rail!.left, where).toBeLessThan(pane!.right);
+      await page.keyboard.press('Escape');
+      await expect(details).toBeFocused();
+      await expect(page.locator('#dm-rail')).toBeHidden();
+      expect((await page.locator('.dm-composer .composer-box').boundingBox())!.width, where).toBeGreaterThanOrEqual(760);
       expect(await conversationSideways(page), where).toEqual([]);
       await expect(page.locator('.dm-composer .composer-send'), where).toBeInViewport();
     }
@@ -651,7 +707,9 @@ test.describe('for everyone', () => {
     for (const width of [390, 860, 861, 880, 900, 901, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/messages');
-      const where = `${width}px`, visiblePane = page.locator(width <= 900 ? '.dm-list-empty-first' : '.dm-threadpane');
+      const single = width <= 900;
+      const where = `${width}px`, visiblePane = page.locator(single ? '.dm-list-empty-first' : '.dm-threadpane');
+      await expect(page.locator('.dm-threadpane'), where).toBeVisible({ visible: !single });
       await expect(page.locator('.dm-list-empty-first'), where).toBeVisible();
       await expect(page.locator('.dm-shell .dm-empty-note:visible'), where).toHaveCount(1);
       await expect(visiblePane.locator('.dm-empty-note'), where).toContainText('make your first post');
@@ -685,7 +743,7 @@ test.describe('for everyone', () => {
   test('opens Report beside the button on a message taller than the pane', async ({ page }) => { await longMessageActions(page); });
 
   /** What stands above the page takes its height from the page, so what sends a message is never under the window's edge. */
-  const endsWithTheWindow = async (page: Page) => {
+  const endsWithTheWindow = async (page: Page, enhanced = true) => {
     fixture('announce');
     try {
       for (const [width, height] of [[1280, 800], [880, 700], [1280, 420]] as const) {
@@ -697,7 +755,11 @@ test.describe('for everyone', () => {
           if (height < 480 && url === '/messages/new') { await page.locator('.dm-letter .composer-send').scrollIntoViewIfNeeded(); }
           const on = await drawn(page, { said: '.site-announcement', side: '.app-shell > .board-rail', list: '.dm-listpane', pane: '.dm-threadpane', send: ':is(.dm-composer, .dm-letter) .composer-send' });
           expect(on.said!.top, `${where}: the announcement is under the header`).toBe(56);
-          expect(on.side!.top, where).toBeCloseTo(on.said!.bottom, 0);
+          expect(!!on.side, `${where}: persistent board list`).toBe(width >= 1200);
+          const opener = page.locator(enhanced ? '[data-nav-toggle]' : '[data-nav-fallback]');
+          await expect(opener, where).toBeVisible({ visible: width < 1200 });
+          if (on.side) { expect(on.side.top, where).toBeCloseTo(on.said!.bottom, 0); }
+          expect((on.pane ?? on.list)!.top, `${where}: content clears the announcement`).toBeGreaterThanOrEqual(on.said!.bottom - 1);
           for (const part of ['side', 'list', 'pane'] as const) { if (on[part]) { expect(on[part]!.bottom, `${where}: ${part}`).toBeCloseTo(height, 0); } }
           expect(Math.round(on.send ? on.send.bottom : 0), `${where}: Send`).toBeLessThanOrEqual(height);
           expect(Boolean(on.send), where).toBe(url !== '/messages');
@@ -735,6 +797,20 @@ test.describe('for everyone', () => {
     test('keeps the first-post requirement and one New message action in the list', async ({ page }) => { await firstVisit(page); });
     test('opens Report beside the button on a message taller than the pane', async ({ page }) => { await longMessageActions(page); });
 
+    test('native Send keeps an empty message editable and fills after typing', async ({ page }) => {
+      await page.goto(at.talk);
+      const send = page.locator('.dm-composer .composer-send'), body = page.locator('.dm-composer textarea.composer-input');
+      const fill = () => send.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+      await expect(send).toBeEnabled();
+      expect(await fill()).not.toBe(BLUE);
+      await expect(send).toHaveCSS('color', BLUE);
+      await send.click();
+      await expect(body).toBeFocused();
+      await page.mouse.move(0, 0);
+      await body.fill('Thank you for the directions.');
+      expect(await fill()).toBe(BLUE);
+    });
+
     test('has everything in the same places', async ({ page }) => {
       await page.goto(at.long);
       const boxOf = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
@@ -749,6 +825,6 @@ test.describe('for everyone', () => {
       await expect(page.locator('.dm-compose .composer-send')).toBeInViewport();
     });
 
-    test('ends where the window does under an announcement', async ({ page }) => { await endsWithTheWindow(page); });
+    test('ends where the window does under an announcement', async ({ page }) => { await endsWithTheWindow(page, false); });
   });
 });

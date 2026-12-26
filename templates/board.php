@@ -100,7 +100,7 @@ if (!empty($can_post)) {
             <h2 id="board-topics-heading"><span data-board-fact="topics"><?= $e(number_format($topicCount)) ?></span> <?= $topicCount === 1 ? 'topic' : 'topics' ?></h2>
             <?php if (!empty($threads)): ?><p class="board-topics-order">Pinned first, then last post</p><?php endif; ?>
             <?php if ($canMarkRead && $unreadCount > 0): ?>
-                <span class="board-topics-unread" data-board-unread><?= (int) $unreadCount ?> unread</span>
+                <span class="board-topics-unread" data-board-unread><?= $e(number_format($unreadCount)) ?> unread</span>
                 <form method="post" action="/c/<?= $e($board['slug']) ?>/read">
                     <?= $this->csrfField() ?>
                     <input type="hidden" name="return" value="<?= $e($returnTo) ?>">

@@ -707,7 +707,13 @@
             // screen: the writing view when it is up, otherwise the sticky
             // header, which an in-page reply sits under. A menu opens upward
             // unless it would not fit there and more room lies below, as under
-            // the writing view's header; the page layout's tools open downward.
+            // the writing view's header. On a writing page prefer downward,
+            // unless opening upward reveals at least one more complete row.
+            var cue;
+            function scrollCue() {
+                if (cue) { cue.hidden = !panel.hasAttribute('data-scrollable') || panel.scrollHeight - panel.scrollTop <= panel.clientHeight + 1; }
+            }
+            panel.addEventListener('scroll', scrollCue);
             var observer = window.ResizeObserver ? new ResizeObserver(schedulePlace) : null;
             var placing = 0;
             function place() {
@@ -724,15 +730,44 @@
                 var above = Math.floor(edge.top - top - 8);
                 var below = Math.floor(bottom - edge.bottom - 8);
                 var frame = getComputedStyle(panel);
+                // Enlarged type can make Format wider than the space after
+                // its button. Keep the menu over the editor on either side.
+                var pageMenu = frame.position === 'absolute' && form.dataset.writingLayout === 'page';
+                panel.removeAttribute('data-scrollable');
+                if (pageMenu) {
+                    var column = form.querySelector('.composer-box').getBoundingClientRect();
+                    var right = Math.min(column.right, document.documentElement.clientWidth);
+                    var left = Math.max(0, column.left);
+                    panel.style.setProperty('--tool-room', Math.floor(right - left) + 'px');
+                }
                 var borderTop = parseFloat(frame.borderTopWidth) || 0;
                 var border = borderTop + (parseFloat(frame.borderBottomWidth) || 0);
                 var height = panel.scrollHeight + border;
                 panel.style.setProperty('--composer-tool-panel-bottom', Math.max(0, window.innerHeight - edge.top) + 'px');
                 panel.style.setProperty('--composer-tool-panel-top', Math.max(0, edge.bottom) + 'px');
                 panel.toggleAttribute('data-opens-below', height > above && below > above);
+                panel.toggleAttribute('data-opens-above', pageMenu && height > below && above - below >= panel.firstElementChild.offsetHeight);
                 var opensBelow = panel.getBoundingClientRect().top >= edge.bottom - 1;
                 var room = Math.max(44, opensBelow ? below : above);
                 panel.style.setProperty('--composer-tool-panel-space', room + 'px');
+                if (pageMenu) {
+                    if (panel.scrollHeight > panel.clientHeight + 1) {
+                        panel.setAttribute('data-scrollable', '');
+                        if (!cue) {
+                            cue = document.createElement('span');
+                            cue.className = 'composer-tool-scroll-cue';
+                            cue.setAttribute('aria-hidden', 'true');
+                            cue.appendChild(actionIcon('chevron-down'));
+                            panel.appendChild(cue);
+                        }
+                    }
+                    var width = panel.getBoundingClientRect().width;
+                    var offset = frame.direction === 'rtl'
+                        ? Math.max(edge.right - right, Math.min(0, edge.right - left - width))
+                        : Math.max(left - edge.left, Math.min(0, right - edge.left - width));
+                    panel.style.setProperty('--tool-offset', Math.floor(offset) + 'px');
+                }
+                scrollCue();
                 // Repositioning can happen after scrolling. Measure row edges
                 // from the visible panel, so its lower edge stops between rows.
                 if (panel.scrollHeight <= panel.clientHeight + 1) { return; }
@@ -1445,6 +1480,7 @@
             }
             if (value.cleared === true) { state.cleared = true; }
             if (typeof value.device_write === 'string' && value.device_write.length <= 64) { state.device_write = value.device_write; }
+            if (Number.isSafeInteger(value.device_saved_at) && value.device_saved_at > 0) { state.device_saved_at = value.device_saved_at; }
             return state;
         } catch (e) { return null; }
     }
@@ -1549,6 +1585,11 @@
         var previous = parseDraftState(before.state);
         value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
             ? previous.device_write : draftWriteToken();
+        // Device-only, and tied to the write, not a later account acknowledgement.
+        // Keep the date unknown when an older record has none.
+        if (key.endsWith(':/threads')) {
+            value.device_saved_at = previous && value.device_write === previous.device_write ? previous.device_saved_at : Date.now();
+        }
         if (state.cleared) { value.cleared = true; }
         if (base) { value.account_base = base; }
         // Return exactly what this writer stored. A later read could belong to another tab.
@@ -2409,7 +2450,10 @@
         form.inert = locked;
         // The sidebar buttons belong to this form but sit outside its inert subtree.
         Array.from(form.elements).forEach(function (control) {
-            if (control.hasAttribute('data-compose-board-picker')) { control.disabled = locked; }
+            if (!control.hasAttribute('data-compose-board-picker')) { return; }
+            control.disabled = locked;
+            var note = control.querySelector('.board-rail-note');
+            if (note) { note.textContent = locked ? 'Posting paused' : 'posting here'; }
         });
     }
     function askOnOwnForm(form) {
@@ -2419,6 +2463,36 @@
         url.searchParams.set('board', form.closest('[data-compose]').getAttribute('data-compose-selected-board'));
         url.searchParams.set('origin', 'board');
         location.replace(url.href);
+    }
+    // Show the first differing passage even if the two introductions are long
+    // and identical. Call only with drafts whose destinations were verified.
+    function draftPassage(body, otherBody, limit) {
+        function words(text) { return Array.from(text.trim().replace(/\s+/g, ' ')); }
+        var text = words(body), other = words(otherBody);
+        var i = 0;
+        if (!sameDraftBody(body, otherBody)) {
+            while (i < text.length && text[i] === other[i]) { i++; }
+            if (i === text.length && i === other.length) { i = 0; }
+        }
+        var start = Math.max(0, i - 28);
+        var space = text.indexOf(' ', start);
+        if (start && space >= start && space < i - 6) { start = space + 1; }
+        var end = start + (limit || 110);
+        if (end < text.length) {
+            var boundary = text.lastIndexOf(' ', end);
+            if (boundary > Math.max(i, end - 16)) { end = boundary; }
+        }
+        return (start ? '… ' : '') + text.slice(start, end).join('') + (text.length > end ? '…' : '');
+    }
+    function draftSavedTime(value) {
+        if (!value) { return null; }
+        var saved = new Date(typeof value === 'string' ? value.replace(' ', 'T') + 'Z' : value);
+        if (!Number.isFinite(saved.getTime())) { return null; }
+        var time = document.createElement('time');
+        time.dateTime = saved.toISOString();
+        time.title = saved.toLocaleString();
+        time.textContent = 'Saved ' + saved.toLocaleString(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+        return time;
     }
     function fixedDraftGate(form, key, resolved, retryLookup) {
         // If the native writer was already used, ask about the device copy
@@ -2455,47 +2529,129 @@
             var el = textNode('button', label); el.type = 'button'; el.className = 'btn btn-secondary btn-small';
             el.addEventListener('click', handler); return el;
         }
-        function link(label, href) { var el = textNode('a', label); el.className = 'btn btn-secondary btn-small'; el.href = href; return el; }
+        function link(label, href, primary) {
+            var el = textNode('a', label);
+            el.className = primary ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small';
+            el.href = href; return el;
+        }
         function readLocal(records) {
             localRecords = records || storedDraft(key);
             var state = decodeLocalDraft(localRecords);
             local = foreign(state) ? state : null;
         }
         function clearUndo() { clearTimeout(undoTimer); undoTimer = null; undo = null; }
+        function tagSummary(ids) {
+            if (!ids) { return 'Tags not saved'; }
+            if (!ids.length) { return 'No tags'; }
+            var names = ids.slice(0, 5).map(function (id) {
+                var input = form.querySelector('[name="tag_ids[]"][value="' + id + '"]');
+                return input && input.closest('[data-tag-name]')?.dataset.tagName;
+            });
+            return ids.length + (ids.length === 1 ? ' tag' : ' tags') + (names.every(Boolean) ? ' · ' + names.join(', ') : '');
+        }
+        function choices(actions) {
+            var account = server && serverDraftState(server);
+            var both = local && account;
+            var compare = both && labels[local.fields.board_id] && labels[account.fields.board_id];
+            var match = compare && local.version === 1 && local.body === account.body && sameDraftState(local, account);
+            var heading = textNode('strong', both && compare ? 'Choose a draft to resume'
+                : both ? 'Review your unfinished drafts' : 'You have an unfinished topic');
+            heading.className = 'compose-recovery-title';
+            slot.appendChild(heading);
+            var shared;
+            if (match) {
+                // Share only the presentation. Each copy keeps its own source,
+                // timestamp and explicit recovery path, even for identical text.
+                slot.appendChild(textNode('p', 'Both copies have the same text and topic settings.'));
+                shared = document.createElement('div');
+                shared.id = 'compose-draft-shared';
+                shared.className = 'compose-draft-summary compose-draft-shared';
+                var topic = document.createElement('p');
+                topic.append(textNode('strong', local.fields.title || 'New topic'), ' in #' + labels[local.fields.board_id]);
+                shared.appendChild(topic);
+                var passage = draftPassage(local.body, '', 76);
+                if (passage) { shared.appendChild(textNode('p', passage)); }
+                slot.appendChild(shared);
+            } else if (compare && local.body !== account.body && local.body.trim().replace(/\s+/g, ' ') === account.body.trim().replace(/\s+/g, ' ')) {
+                slot.appendChild(textNode('p', 'The spacing or line breaks differ.'));
+            }
+            if (compare && JSON.stringify(local.fields.tag_ids) !== JSON.stringify(account.fields.tag_ids)) {
+                slot.appendChild(textNode('p', 'The selected tags differ.'));
+            }
+
+            function describe(state, origin, href, savedAt, other) {
+                var id = state.fields.board_id;
+                if (id) { lookupBoard(id); }
+                var known = id && labels[id];
+                var label = known ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
+                var row = document.createElement('div'), summary = document.createElement('div');
+                row.className = 'compose-draft-choice';
+                summary.id = 'compose-draft-' + origin.toLowerCase();
+                summary.className = 'compose-draft-summary';
+                var name = shared ? textNode('strong', origin + ' draft') : textNode('p', origin + ' draft for ' + label + '.');
+                summary.appendChild(name);
+                // No title, timing, excerpt, settings or comparison until the
+                // destination check succeeds for the signed-in member.
+                if (known) {
+                    if (!shared && state.fields.title) { name.append(' ', textNode('strong', state.fields.title)); }
+                    var time = draftSavedTime(savedAt);
+                    if (time) { summary.appendChild(time); }
+                    var settings = [];
+                    if (compare && JSON.stringify(state.fields.tag_ids) !== JSON.stringify(other.fields.tag_ids)) {
+                        settings.push(tagSummary(state.fields.tag_ids));
+                    }
+                    if (compare && state.fields.is_anonymous !== other.fields.is_anonymous) {
+                        settings.push(state.fields.is_anonymous === undefined ? 'Identity not saved' : state.fields.is_anonymous ? 'Anonymous' : 'Named');
+                    }
+                    if (settings.length) { summary.appendChild(textNode('span', settings.join(' · '))); }
+                    if (!shared && (!compare || state === local || local.body !== account.body)) {
+                        var excerpt = draftPassage(state.body, compare ? other.body : '');
+                        if (excerpt) { summary.appendChild(textNode('p', excerpt)); }
+                    }
+                }
+                row.appendChild(summary);
+                if (!id || known) {
+                    var resume = link('Resume ' + origin.toLowerCase() + ' draft', href, true);
+                    resume.setAttribute('aria-describedby', shared ? shared.id + ' ' + summary.id : summary.id);
+                    if (both) {
+                        row.classList.add('compose-cross-board-actions');
+                        row.appendChild(resume);
+                    } else { actions.appendChild(resume); }
+                }
+                slot.appendChild(row);
+            }
+            if (local) { describe(local, 'Device', draftResumeHref('/threads', local), local.device_saved_at, account); }
+            if (account) { describe(account, 'Account', '/compose?draft=' + server.id, server.updated_at, local); }
+        }
         function draw() {
             var locked = blocked();
             lockDraftForm(form, locked);
             if (fieldset) { fieldset.disabled = locked; }
             if (native) { native.hidden = accountKnown || !!local; }
             if (locked) { form.dataset.crossBoardBlocked = '1'; } else { delete form.dataset.crossBoardBlocked; }
+            var focused = slot.contains(document.activeElement) && document.activeElement.href;
             slot.replaceChildren(); slot.hidden = true;
             if (!local && !server && !undo && !note) { return; }
             slot.className = 'compose-cross-board-notice'; slot.hidden = false;
             slot.setAttribute('role', 'region'); slot.setAttribute('aria-label', 'Topic draft recovery');
             if (undo && !locked) {
-                slot.append('Previous draft discarded. ', action('Undo', undoDiscard));
+                var restore = action('Undo', undoDiscard);
+                restore.classList.add('compose-draft-undo');
+                slot.append('Previous draft discarded. ', restore);
             } else if (local || server) {
                 var actions = document.createElement('div'); actions.className = 'compose-cross-board-actions';
-                slot.appendChild(textNode('strong', 'Review your unfinished topic before starting here.'));
-                function describe(state, origin, href) {
-                    var id = state.fields.board_id;
-                    if (id) { lookupBoard(id); }
-                    var label = id && labels[id] ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
-                    var description = origin + ' draft for ' + label + '.';
-                    if (id && labels[id] && state.fields.title) { description += ' ' + state.fields.title; }
-                    slot.appendChild(textNode('p', description));
-                    if (!id || labels[id]) { actions.appendChild(link('Resume ' + origin.toLowerCase() + ' draft', href)); }
-                }
-                if (local) { describe(local, 'Device', draftResumeHref('/threads', local)); }
-                if (server) { describe(serverDraftState(server), 'Account', '/compose?draft=' + server.id); }
+                choices(actions);
                 var back = surface.querySelector('[data-compose-cancel]');
                 actions.appendChild(link('Go back', back ? back.getAttribute('href') : '/'));
-                var discard = action('Discard previous draft and start here', discardOther);
+                var discard = action(local && server ? 'Discard both drafts and start here' : 'Discard previous draft and start here', discardOther);
+                discard.classList.add('compose-draft-discard');
                 discard.disabled = !accountKnown || busy; actions.appendChild(discard);
                 if (!accountKnown) { actions.appendChild(action('Retry account check', retryLookup)); }
                 slot.appendChild(actions);
             }
             if (note) { var status = textNode('p',note); status.setAttribute('role','status'); slot.appendChild(status); }
+            // A late board or account answer can replace the link being read.
+            if (focused) { Array.from(slot.querySelectorAll('a')).find(function (a) { return a.href === focused; })?.focus(); }
         }
         function post(suffix, data) {
             data.append('_token', tokenField(form));
@@ -2505,6 +2661,7 @@
         }
         function discardOther() {
             if (busy || !accountKnown) { return; }
+            var fromKeyboard = slot.contains(document.activeElement);
             var oldLocal = local && localRecords, oldServer = server;
             if (oldLocal && !sameLocalRecords(storedDraft(key), oldLocal)) { readLocal(); note = 'The device draft changed. Review it again.'; draw(); return; }
             busy = true; note = ''; draw();
@@ -2526,6 +2683,7 @@
                 undo = {local:oldLocal, server:oldServer, after:storedDraft(key)};
                 undoTimer = setTimeout(function () { clearUndo(); draw(); }, 10000);
                 busy = false; draw(); resolved();
+                if (fromKeyboard && document.activeElement === document.body) { slot.querySelector('.compose-draft-undo')?.focus(); }
             }).catch(function (error) { busy = false; readLocal(); note = error.message; draw(); });
         }
         function undoDiscard() {
@@ -5017,13 +5175,19 @@
         var ta = adapter.ta;
         var targets = adapterEventTargets(adapter, ta, 'keyTargets');
         var cue = form.querySelector('[data-composer-send-cue]'), send = form.querySelector('.composer-send');
+        function shortcut(keys) {
+            var key = document.createElement('kbd');
+            key.textContent = keys;
+            return key;
+        }
         function updateCue() {
             if (!cue || !send) { return; }
             var label = send.getAttribute('aria-label');
             var touch = coarsePointer();
             cue.hidden = false;
-            cue.textContent = touch ? 'Enter adds a line' : prefs.enterToSend
-                ? 'Enter sends · Shift+Enter adds a line' : 'Ctrl/⌘+Enter sends';
+            if (touch) { cue.textContent = 'Enter adds a line'; }
+            else if (prefs.enterToSend) { cue.replaceChildren(shortcut('Enter'), ' sends · ', shortcut('Shift+Enter'), ' adds a line'); }
+            else { cue.replaceChildren(shortcut('Ctrl/⌘+Enter'), ' sends'); }
             send.title = touch ? label : label + (prefs.enterToSend ? ' (Enter)' : ' (Ctrl/⌘+Enter)');
         }
         updateCue();
@@ -5427,8 +5591,6 @@
         var expand = stage ? stage.querySelector('[data-reply-expand-disclosure]') : find('.writing-edit-view');
         var phone = window.matchMedia('(max-width: 860px)');
         var narrow = window.matchMedia('(max-width: 360px)');
-        // From here a full-screen reply has room for what it answers beside it.
-        var roomy = window.matchMedia('(min-width: 1152px)');
         var topic = form.dataset.composerContext === 'new_thread';
         var bar = find('.composer-toolbar');
         var formatSlot = find('[data-composer-format-slot]');
@@ -5452,6 +5614,19 @@
         var details = find('[data-compose-details]');
         var formatMenu = find('.composer-tool-panel[aria-label="Format"]');
         var reference = find('.writing-reference');
+        // The stylesheet reserves space only when a second column is readable.
+        // Crossing that boundary must not rebuild the editor or move its caret.
+        var beside = false;
+        function placeReference(reset) {
+            if (!reference || !stage) { return; }
+            var column = form.dataset.writingLayout === 'page' && !!getComputedStyle(stage).getPropertyValue('--writing-beside');
+            if (!reset && column === beside) { return; }
+            beside = column;
+            if (!column && reference.open && reference.contains(document.activeElement)) {
+                reference.querySelector('summary').focus({ preventScroll: true });
+            }
+            reference.open = column;
+        }
         var actions = find('.composer-actions-bar');
         var statusLine = find('[data-writing-status]');
         var counter = find('[data-composer-counter-slot]');
@@ -5482,7 +5657,7 @@
             var widePage = dedicated && !phone.matches;
             var phonePage = dedicated && phone.matches;
             form.dataset.writingLayout = dedicated ? 'page' : 'inline';
-            if (reference) { reference.open = widePage && roomy.matches; }
+            placeReference(true);
             if (details) {
                 move(details, line, who);
                 // A phone keeps the tags in the board's panel. On a computer they
@@ -5533,7 +5708,6 @@
         }
         listenWithCleanup(form, phone, 'change', layout);
         listenWithCleanup(form, narrow, 'change', layout);
-        listenWithCleanup(form, roomy, 'change', layout);
         if (expand) { listenWithCleanup(form, expand, 'toggle', layout); }
         if (formatMenu) {
             listenWithCleanup(form, formatMenu, 'click', function (event) {
@@ -5544,6 +5718,13 @@
             });
         }
         if (reference) {
+            if (window.ResizeObserver) {
+                var referenceSize = new ResizeObserver(function () { placeReference(false); });
+                referenceSize.observe(reference);
+                referenceSize.observe(stage);
+                addCleanup(form, function () { referenceSize.disconnect(); });
+            }
+            listenWithCleanup(form, window, 'resize', function () { placeReference(false); });
             var back = reference.querySelector('[data-writing-return]');
             back.hidden = false;
             listenWithCleanup(form, back, 'click', function () { expand.open = false; });
@@ -5560,7 +5741,7 @@
         // A phone's page lays these two over the text as well. A computer keeps
         // the board in its line, and the topic beside the reply where it has room.
         if (details) { closeLikeMenu(details, function () { return phone.matches; }, unanswered); }
-        if (reference) { closeLikeMenu(reference, function () { return !roomy.matches; }); }
+        if (reference) { closeLikeMenu(reference, function () { return !beside; }); }
         // A refused choice counts until it is changed. The search field's own
         // change event says nothing about the choice.
         var refused = !!details && !!details.querySelector('[aria-invalid="true"], .field-error');

@@ -364,6 +364,140 @@ test.describe('a page to write on', () => {
 });
 
 test.describe('New topic', () => {
+  test('the expanded toolbar keeps shortcuts in view at the start and end of the row', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await TOPIC.open(page);
+    await enlarge(page);
+    const form = page.locator(TOPIC.form);
+    const tools = form.locator('.composer-toolbar-action:visible');
+    const checkTip = async (key: string) => {
+      const button = form.locator('[data-composer-action="' + key + '"]');
+      await button.focus();
+      await expect.poll(() => button.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1');
+      const edges = await button.evaluate(el => {
+        const tip = getComputedStyle(el, '::after');
+        const { left } = el.getBoundingClientRect();
+        const width = parseFloat(tip.width) + (tip.boxSizing === 'border-box' ? 0 : parseFloat(tip.paddingLeft) + parseFloat(tip.paddingRight));
+        const shift = tip.translate.split(' ')[0];
+        const x = left + parseFloat(tip.left) + (parseFloat(shift) || 0) * (shift.endsWith('%') ? width / 100 : 1);
+        return [x, innerWidth - x - width];
+      });
+      expect(Math.min(...edges), key + ' and its keyboard shortcut').toBeGreaterThanOrEqual(0);
+    };
+    await page.keyboard.press('Tab');
+    await checkTip('bold');
+    const toggle = form.getByRole('button', { name: 'Format', exact: true });
+    const pin = form.getByRole('button', { name: 'Show formatting row' });
+    await toggle.press('Enter');
+    await pin.press('Enter');
+    await expect(tools).toHaveCount(0);
+    await toggle.press('Enter');
+    await pin.press('Enter');
+    await expect(tools).toHaveCount(12);
+    await checkTip('link');
+    const boxes = await tools.evaluateAll(els => els.map(el => { const { top, width } = el.getBoundingClientRect(); return { top, width }; }));
+    expect(new Set(boxes.map(box => Math.round(box.top))).size).toBe(1);
+    expect(Math.min(...boxes.map(box => box.width))).toBeGreaterThanOrEqual(44);
+  });
+
+  test('fits a populated title and all formatting choices at 861px and twice the text size', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await TOPIC.open(page);
+    await enlarge(page);
+    const title = page.locator('.compose-title-input');
+    const form = page.locator(TOPIC.form), toggle = form.getByRole('button', { name: 'Format', exact: true });
+    await title.fill('Which route should we take on Sunday?');
+    await expect(title).toHaveCSS('font-weight', '700');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Meet at the bridge, just after nine.');
+    await expect(form.locator('[data-writing-status]')).toContainText('Saved to your account');
+    expect(await title.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await title.evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(34);
+    const name = (await page.locator(TOPIC.name).boundingBox())!, send = (await form.getByRole('button', { name: 'Create topic', exact: true }).boundingBox())!;
+    expect(send.y).toBeLessThan(name.y + name.height);
+    expect(send.x).toBeGreaterThan(name.x + name.width);
+    expect((await editor(page, TOPIC).boundingBox())!.height).toBeGreaterThanOrEqual(220);
+    await toggle.press('Enter');
+    const menu = form.getByRole('group', { name: 'Format', exact: true });
+    const tools = menu.getByRole('button');
+    await expect(tools).toHaveCount(12);
+    await expect.poll(() => menu.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    expect((await tools.last().boundingBox())!.y + (await tools.last().boundingBox())!.height).toBeLessThanOrEqual(800);
+
+    // At a lower height there is more space over the toolbar. Signal the
+    // remaining rows, then keep each focused tool visible as Tab scrolls it.
+    await page.setViewportSize({ width: 861, height: 600 });
+    await toggle.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 370));
+    const cue = menu.locator('.composer-tool-scroll-cue');
+    await expect.poll(() => menu.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+    await expect(cue.locator('svg')).toBeVisible();
+    await expect(cue).toHaveAttribute('aria-hidden', 'true');
+    const panel = (await menu.boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual((await toggle.boundingBox())!.y + 1);
+    expect(panel.y).toBeGreaterThanOrEqual(await page.locator('.forum-bar').evaluate(e => e.getBoundingClientRect().bottom));
+    for (const tool of await tools.all()) {
+      await page.keyboard.press('Tab');
+      await expect(tool).toBeFocused();
+      await expect(tool).toBeInViewport({ ratio: .99 });
+      const box = (await tool.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(panel.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(panel.y + panel.height);
+    }
+    await expect(cue.locator('svg')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test('the open formatting menus fit the writing column with enlarged text', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await TOPIC.open(page);
+    await enlarge(page);
+    for (const name of ['Format', 'Insert']) {
+      const toggle = page.locator(TOPIC.form).getByRole('button', { name, exact: true });
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      const menu = page.locator(TOPIC.form).getByRole('group', { name, exact: true });
+      await expect(menu).toBeVisible();
+      for (const width of [861, 1024, 1280, 862]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+        await expect.poll(() => menu.evaluate(el => {
+          const box = el.getBoundingClientRect(), main = el.closest('.composer-box')!.getBoundingClientRect();
+          return Math.max(main.left - box.left, box.right - main.right, el.scrollWidth - el.clientWidth);
+        }), { message: name + ' at ' + width }).toBeLessThanOrEqual(1);
+        expect(await outOfReach(menu)).toEqual([]);
+      }
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(toggle).toBeFocused();
+    }
+  });
+
+  test('the page action leads while New stays available and the editor has a continuous focus boundary', async ({ page }) => {
+    await TOPIC.open(page);
+    const start = page.locator('.forum-bar [data-create-trigger]');
+    await expect(start).toHaveCSS('color', BLUE);
+    await expect(start).toHaveCSS('background-color', NONE);
+    await expect(start).toHaveCSS('border-top-color', BLUE);
+    const send = page.locator(`${TOPIC.form} .composer-send`);
+    await expect(send).toBeDisabled();
+    const fill = () => send.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+    expect(await fill()).not.toBe(BLUE);
+    await page.locator('[data-compose-title]').fill('Sunday on the hill');
+    const borders = () => page.locator(TOPIC.form).evaluate(el =>
+      ['.composer-format-slot', '.composer-input-wrap'].map(selector => {
+        const rule = getComputedStyle(el.querySelector(selector)!, '::after');
+        return [rule.borderInlineStartWidth, rule.borderInlineStartColor];
+      }));
+    expect((await borders()).map(b => b[0])).toEqual(['1px', '1px']);
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('The gates are open.');
+    expect(await borders()).toEqual([['2px', 'rgb(11, 87, 208)'], ['2px', 'rgb(11, 87, 208)']]);
+    await expect(send).toBeEnabled();
+    expect(await fill()).toBe(BLUE);
+  });
+
   const FIELDS = {
     title: '.compose-title-field', titleLabel: '#compose-title-label', titleInput: '.compose-title-input', titleCount: '.compose-title-count',
     tags: '.composer-tags', tagsLabel: '.composer-tags > legend', firstPick: '.composer-tag-quickpick', find: '.composer-tag-search .input', upTo: '.composer-tag-limit',
@@ -388,6 +522,7 @@ test.describe('New topic', () => {
       expect(on.titleInput.left, `${where}: what is typed starts after the label`).toBeCloseTo(side.left + LABEL, 0);
       expect(on.titleInput.right, where).toBeCloseTo(side.right, 0);
       expect(on.titleInput.size, `${where}: the title is typed large`).toBe(20);
+      expect(on.titleInput.weight, `${where}: the title leads the writing`).toBe(700);
       expect(on.firstPick.left, `${where}: and so do the tags`).toBeCloseTo(side.left + LABEL, 0);
       level(on.firstPick, tags, `${where}: the first tag`);
       const { bottom } = on.tags;
@@ -415,6 +550,19 @@ test.describe('New topic', () => {
     const word = await board.evaluate((el: HTMLSelectElement) => { const probe = document.createElement('span'), look = getComputedStyle(el); probe.style.setProperty('font', look.font); probe.style.setProperty('position', 'absolute'); probe.textContent = el.selectedOptions[0]!.textContent!.trim(); document.body.append(probe); const { width } = probe.getBoundingClientRect(); probe.remove(); return width; });
     expect(mark.left - on.select.left - word, 'its mark follows the name').toBeGreaterThan(0);
     expect(mark.left - on.select.left - word).toBeLessThan(16);
+  });
+
+  test('a private board marks visibility and the posting restriction separately', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await TOPIC.open(page);
+    const board = '[data-compose-board-disabled="phone-attic"]';
+    const blocked = page.locator(board);
+    await expect(blocked.getByRole('img', { name: 'Private' })).toBeVisible();
+    await expect(blocked.locator('.board-rail-note')).toHaveText('No new topics');
+    await expect(blocked.locator('.sr-only')).toHaveText((await blocked.getAttribute('title'))!);
+    const at = await drawn(page, { name: board + ' .board-rail-name', note: board + ' .board-rail-note', lock: board + ' .board-rail-lock' });
+    expect(at.note!.top).toBeGreaterThanOrEqual(at.name!.bottom);
+    level(at.lock!, at.note!, 'the trailing lock belongs to the posting restriction');
   });
 
   test('has tags to press, and finds the others over the page', async ({ page }) => {
@@ -627,6 +775,97 @@ test.describe('New topic', () => {
     await expect(rich.locator('strong')).toHaveText('Wool, always.');
   });
 
+  test('recovery identifies matching text and settings without merging two independent saves', async ({ page }) => {
+    const board = await beginTopic(page, 'Saved to your account');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:perry:/threads')!).device_saved_at);
+    expect(saved).toBeGreaterThan(0);
+    const { draft } = await (await page.request.get('/api/drafts/~2Fthreads')).json();
+    expect(JSON.stringify(draft.metadata)).not.toContain('device_saved_at');
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('Both copies have the same text and topic settings.');
+    const shared = ask.locator('.compose-draft-shared');
+    await expect(shared).toContainText('Which socks? in #Field notes');
+    await expect(shared).toContainText('Wool, always.');
+    for (const phrase of ['Which socks?', '#Field notes', 'Wool, always.']) {
+      expect((await ask.innerText()).split(phrase), phrase).toHaveLength(2);
+    }
+    for (const source of ['Device', 'Account']) {
+      const copy = ask.locator('.compose-draft-choice').filter({ hasText: source + ' draft' });
+      await expect(copy.locator('time')).toBeVisible();
+      await expect(copy.getByRole('link')).toHaveAccessibleDescription(new RegExp('Which socks.*Field notes.*Wool, always.*' + source + ' draft.*Saved'));
+    }
+    await expect(ask.locator('time')).toHaveCount(2);
+    await expect(ask.locator('time').first()).toHaveAttribute('datetime', new Date(saved).toISOString());
+    await expect(ask.locator('time').last()).toHaveAttribute('datetime', new Date(draft.updated_at.replace(' ', 'T') + 'Z').toISOString());
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveAttribute('href', /resume=local/);
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toHaveAttribute('href', '/compose?draft=' + draft.id);
+    await expect(ask.getByRole('button', { name: 'Discard both drafts and start here' })).toBeEnabled();
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+    await page.setViewportSize({ width: 861, height: 800 });
+    await enlarge(page);
+    for (const row of await ask.locator('.compose-draft-choice').all()) {
+      const resume = row.getByRole('link');
+      await expect(resume).toBeInViewport({ ratio: 1 });
+      const origin = await row.locator('strong').boundingBox();
+      expect(origin!.x + origin!.width, 'the save details fit beside Resume').toBeLessThanOrEqual((await resume.boundingBox())!.x);
+    }
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await ask.getByRole('button', { name: 'Discard both drafts and start here' }).press('Enter');
+    const undo = ask.getByRole('button', { name: 'Undo', exact: true });
+    await expect(undo).toBeFocused();
+    await undo.press('Enter');
+    await expect(ask).toContainText('Previous draft restored.');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+  });
+
+  test('recovery shows the differing passage as text and never invents a save time for an older device copy', async ({ page }) => {
+    const prefix = 'We leave from the station. '.repeat(9);
+    const board = await beginTopic(page, 'Saved to your account', 'phone-rows', 'Saturday', prefix + 'Catch the early train.');
+    await expectTopicCopies(page, board, 'Saturday', prefix + 'Catch the early train.');
+    await page.goto('/c/feedback');
+    const device = prefix + 'Take the <img src=x> bus.';
+    await page.evaluate(body => {
+      const key = 'rb-draft-state:perry:/threads', state = JSON.parse(localStorage.getItem(key)!);
+      delete state.device_saved_at;
+      localStorage.setItem('rb-draft:perry:/threads', body);
+      localStorage.setItem(key, JSON.stringify({ ...state, body }));
+    }, device);
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('Take the <img src=x> bus.');
+    await expect(ask).toContainText('Catch the early train.');
+    await expect(ask.locator('img')).toHaveCount(0);
+    await expect(ask).not.toContainText(prefix);
+    await expect(ask.locator('time')).toHaveCount(1);
+    await expect(ask).not.toContainText('Both copies have the same');
+    await expect(ask.locator('.compose-draft-shared')).toHaveCount(0);
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+    expect(await page.evaluate(() => localStorage.getItem('rb-draft:perry:/threads'))).toBe(device);
+    const { draft } = await (await page.request.get('/api/drafts/~2Fthreads')).json();
+    expect(draft.body).toBe(prefix + 'Catch the early train.');
+  });
+
+  test('recovery distinguishes matching words with different tags or identities', async ({ page }) => {
+    const board = await beginTopic(page, 'Saved to your account');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+    await page.goto('/c/feedback');
+    await page.evaluate(() => {
+      const key = 'rb-draft-state:perry:/threads', state = JSON.parse(localStorage.getItem(key)!);
+      state.fields.tag_ids = ['345'];
+      state.fields.is_anonymous = true;
+      localStorage.setItem(key, JSON.stringify(state));
+    });
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask.getByRole('link', { name: /Resume/ })).toHaveCount(2);
+    await expect(ask).not.toContainText('Both copies have the same');
+    await expect(ask).toContainText('1 tag');
+    await expect(ask).toContainText('Anonymous');
+    await expect(ask).not.toContainText('345');
+  });
+
   async function resumeDivergentTopic(page: Page, choice: 'account' | 'device', offline = false) {
     const board = await beginTopic(page, 'Saved to your account');
     await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
@@ -643,6 +882,8 @@ test.describe('New topic', () => {
     }, local);
     await page.goto('/compose?board=feedback&origin=board');
     const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText(local);
+    await expect(ask).toContainText(saved.body);
     const writes: string[] = [];
     page.on('request', request => {
       if (request.method() === 'POST' && request.url().includes('/api/drafts/')) { writes.push(request.url()); }
@@ -736,7 +977,7 @@ test.describe('New topic', () => {
         await expect(ask).toContainText('#Field notes');
         await expect(page.locator(`${TOPIC.form} .composer-send`), 'nothing can be sent before the answer').toBeHidden();
         await expect(title, 'and nothing of it is in the form').toHaveValue('');
-        await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+        await ask.getByRole('button', { name: saved === 'both' ? 'Discard both drafts and start here' : 'Discard previous draft and start here' }).click();
         await expect(ask).toContainText('Previous draft discarded.');
         await expect(page.locator('.writing-fixed-board'), 'the topic is for the board that was open').toHaveText('Feedback');
         await expect(title).toHaveValue('');
@@ -993,12 +1234,39 @@ test.describe('New topic', () => {
       releaseEditor();
       releaseAccount();
     }
-    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toBeVisible();
+    const resume = ask.getByRole('link', { name: 'Resume account draft' });
+    await expect(resume).toBeVisible();
+    await expect(resume).toHaveCSS('background-color', BLUE);
+    await expect(ask.getByRole('button', { name: 'Discard both drafts and start here' })).toHaveCSS('background-color', NONE);
+    const destination = page.locator('[data-compose-board-picker="feedback"] .board-rail-note');
+    await expect(destination).toHaveText('Posting paused');
+    await expect(page.locator('.compose-board-select-wrap .icon-lock')).toBeVisible();
+    const locks = await drawn(page, {
+      status: '.writing-page-heading .compose-paused .icon-lock path',
+      selector: '.compose-board-select-wrap .icon-lock path',
+    });
+    expect(locks.selector!.height, 'the lock artwork fills the same space as the one beside Writing paused')
+      .toBeCloseTo(locks.status!.height, 0);
     await expect(sidebar).toBeDisabled();
+    await expect(page.locator('.writing-page-heading')).toContainText('Writing paused');
+    await expect(page.locator('.compose-topic-form .composer-send-cue')).toBeHidden();
+    await sidebar.hover();
+    await expect(sidebar).toHaveCSS('cursor', 'not-allowed');
+    await expect(sidebar.locator('.board-rail-lock')).toBeVisible();
+    await page.emulateMedia({ forcedColors: 'active' });
+    if (await page.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+      await expect(resume).toHaveCSS('border-top-width', '2px');
+      await expect(ask.getByRole('link', { name: 'Go back' })).toHaveCSS('border-top-width', '1px');
+    }
+    await page.emulateMedia({ forcedColors: 'none' });
     await expect(title).toHaveValue('Feedback plans');
     await expectTopicCopies(page, general, 'General plans', 'Keep this paragraph.');
-    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+    await ask.getByRole('button', { name: 'Discard both drafts and start here' }).click();
     await expect(page.locator('#compose-topic-form [data-writing-status]')).toContainText('Saved to your account');
+    await expect(destination).toHaveText('posting here');
+    await expect(page.locator('.compose-board-select-wrap .icon-lock')).toBeHidden();
+    await expect(sidebar.locator('.board-rail-lock')).toBeHidden();
+    await expect(page.getByText('Writing paused')).toBeHidden();
     await sidebar.click();
     await editor(page, TOPIC).click();
     await page.keyboard.insertText('A new paragraph.');
@@ -1019,8 +1287,12 @@ test.describe('New topic', () => {
       await page.goto('/c/general');
       await pressNew(page);
       const ask = page.getByRole('region', { name: 'Topic draft recovery' });
-      await expect(ask).toContainText('Device draft for #Camp plans');
-      if (account) { await expect(ask).toContainText('Account draft for #Camp plans'); }
+      if (account) {
+        await expect(ask.locator('.compose-draft-shared')).toContainText('Which socks? in #Camp plans');
+        for (const source of ['device', 'account']) {
+          await expect(ask.getByRole('link', { name: 'Resume ' + source + ' draft' })).toHaveAccessibleDescription(/Which socks.*Camp plans.*Wool, always/);
+        }
+      } else { await expect(ask).toContainText('Device draft for #Camp plans'); }
       await expect(ask.getByRole('link', { name: 'Resume device draft' })).toBeVisible();
       await expect(page.locator('.compose-title-input')).toHaveValue('');
       await expect(editor(page, TOPIC)).toHaveText('');
@@ -1087,7 +1359,10 @@ test.describe('New topic', () => {
     await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
     await expect(page.locator('.compose-title-input')).toHaveValue('General plans');
     await expect(editor(page, TOPIC)).toHaveText('');
-    await conflict.getByRole('link', { name: 'Resume account draft' }).click();
+    const resume = conflict.getByRole('link', { name: 'Resume account draft' });
+    await expect(resume).toHaveCSS('background-color', BLUE);
+    await expect(conflict.getByRole('button', { name: 'Overwrite account copy' })).toHaveCSS('background-color', NONE);
+    await resume.click();
     await expectResumedTopic(page, board);
   });
 
@@ -1245,6 +1520,15 @@ test.describe('New topic', () => {
       expect(small).toEqual([]);
       const sizes = await page.locator(TOPIC.holder).locator('select, input:not([type=hidden], [type=checkbox]), .ProseMirror').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => parseFloat(getComputedStyle(el).fontSize)));
       expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+      for (const name of ['Format', 'Insert']) {
+        await page.locator(TOPIC.form).getByRole('button', { name, exact: true }).tap();
+        const menu = page.locator(TOPIC.form).getByRole('group', { name, exact: true });
+        await expect(menu).toBeVisible();
+        const heights = await menu.getByRole('button').evaluateAll(choices => choices.map(choice => choice.getBoundingClientRect().height));
+        expect(heights.length).toBeGreaterThan(1);
+        expect(Math.min(...heights), name).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Escape');
+      }
     });
   });
 });
@@ -1310,6 +1594,26 @@ test.describe('a full-screen reply', () => {
     await page.keyboard.press('Enter');
     await body.getByRole('button', { name: 'View full discussion' }).click();
     await expect(page.locator('#reply')).toHaveAttribute('data-writing-layout', 'inline');
+  });
+
+  test('an enlarged reply keeps its original topic available without a narrow permanent column', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await REPLY.open(page);
+    const excerpt = page.locator('.writing-reference-body'), toggle = page.locator('.writing-reference > summary');
+    await expect(excerpt).toBeInViewport();
+    await enlarge(page);
+    await expect(excerpt).toBeHidden();
+    const before = await parts(page, REPLY);
+    expect(before.words.width).toBeGreaterThanOrEqual(740);
+    await toggle.press('Enter');
+    await expect(excerpt).toBeVisible();
+    expect((await excerpt.boundingBox())!.width).toBeGreaterThanOrEqual(600);
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(excerpt).toBeHidden();
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+    await expect(excerpt).toBeInViewport();
+    expect((await parts(page, REPLY)).words.width).toBeCloseTo(before.words.width, 0);
   });
 
   test('keeps the words, the place in them and the topic\'s place while it opens and closes', async ({ page }) => {
@@ -1414,6 +1718,7 @@ async function plainDraftRecovery(page: Page) {
   await pressNew(page);
   const notice = page.getByRole('region', { name: 'Existing topic draft on another board' });
   await expect(notice).toContainText('Which socks?');
+  await expect(page.getByText('Writing paused')).toBeVisible();
   await expect(notice.getByRole('link', { name: 'Resume draft in #Field notes' })).toHaveAttribute('href', /^\/compose\?draft=\d+$/);
   await expect(notice.getByRole('link', { name: 'Go back' })).toHaveAttribute('href', '/c/general');
   await expect(page.locator('.compose-title-input')).toBeDisabled();
@@ -1428,6 +1733,43 @@ test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
 
   test('New topic is a plain form in the same column', async ({ page }) => { await plainForm(page); });
+  test('native Create topic stays usable for validation and fills when the required words are present', async ({ page }) => {
+    await page.goto('/compose?board=phone-rows');
+    const title = page.locator('.compose-title-input'), body = page.locator(`${TOPIC.form} textarea.composer-input`);
+    const send = page.locator(`${TOPIC.form} .composer-send`);
+    await expect(send).toBeEnabled();
+    await expect(send).toHaveCSS('color', BLUE);
+    await body.fill('We could meet at the station.');
+    await expect(send).not.toHaveCSS('background-color', BLUE);
+    await send.click();
+    await expect(title).toBeFocused();
+    await title.fill('Where shall we meet?');
+    await expect(title).toHaveCSS('font-weight', '700');
+    expect(parseFloat(await style(title, 'font-size'))).toBeGreaterThan(parseFloat(await style(body, 'font-size')));
+    await page.mouse.move(0, 0);
+    await expect(send).toHaveCSS('background-color', BLUE);
+  });
+  test('the Update board button leaves room to read the board at twice the text size', async ({ page }) => {
+    await page.setViewportSize({ width: 861, height: 800 });
+    await page.goto('/compose?board=phone-rows');
+    await enlarge(page);
+    await expect(page.locator('.forum-bar')).toHaveCSS('height', '101px');
+    const title = page.locator('.compose-title-input');
+    await title.fill('Where should we meet for the next walk?');
+    expect(await title.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(parseFloat(await style(title, 'font-size'))).toBeGreaterThanOrEqual(34);
+    const selector = page.locator('select.compose-board-select');
+    const room = await selector.evaluate((select: HTMLSelectElement) => {
+      const style = getComputedStyle(select);
+      const pen = document.createElement('canvas').getContext('2d')!;
+      pen.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      return select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        - pen.measureText(select.selectedOptions[0].text.trim()).width;
+    });
+    expect(room, 'the full board name fits before the chevron').toBeGreaterThanOrEqual(0);
+    await expect(page.getByRole('button', { name: 'Update board' })).toBeInViewport();
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
   test('New on a populated board asks about another board’s account draft', async ({ page }) => { await plainDraftRecovery(page); });
 });
 

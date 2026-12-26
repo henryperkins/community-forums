@@ -10,7 +10,7 @@ $sort = (string) ($directory_sort ?? 'category');
 $peek = (int) ($directory_peek ?? 3);
 $topics = is_array($board['topics'] ?? null) ? $board['topics'] : [];
 $now = time();
-$count = static fn (int $n, string $noun): string => $n . ' ' . $noun . ($n === 1 ? '' : 's');
+$count = static fn (int $n, string $noun): string => number_format($n) . ' ' . $noun . ($n === 1 ? '' : 's');
 $signalAt = (string) match ($sort) {
     'active' => $board['latest_activity_at'] ?? '',
     'newest' => $board['newest_thread_at'] ?? '',
@@ -19,9 +19,9 @@ $signalAt = (string) match ($sort) {
 $signal = match ($sort) {
     'active' => relative_datetime($signalAt, $now),
     'newest' => $signalAt === '' ? '' : 'opened ' . relative_datetime($signalAt, $now),
-    'unanswered' => (int) ($board['unanswered_count'] ?? 0) > 0 ? (int) $board['unanswered_count'] . ' unanswered' : '',
+    'unanswered' => (int) ($board['unanswered_count'] ?? 0) > 0 ? number_format((int) $board['unanswered_count']) . ' unanswered' : '',
     'top' => $count((int) ($board['top_commend_count'] ?? 0), 'commend'),
-    'solved' => (int) ($board['settled_count'] ?? 0) > 0 ? (int) $board['settled_count'] . ' settled' : '',
+    'solved' => (int) ($board['settled_count'] ?? 0) > 0 ? number_format((int) $board['settled_count']) . ' settled' : '',
     default => '',
 };
 $emptyLabel = match ($sort) {
@@ -34,7 +34,16 @@ $emptyLabel = match ($sort) {
     <div class="forum-directory__board-row" data-brow>
         <a href="/c/<?= $e((string) $board['slug']) ?>">
             <span class="forum-directory__board-head"><span class="forum-directory__board-name"><?= $e((string) $board['name']) ?></span>
-            <?php if (!empty($board['description'])): ?><span class="forum-directory__board-description"><?= $e((string) $board['description']) ?></span><?php endif; ?></span>
+                <?php if (($board['visibility'] ?? '') === 'private'): ?>
+                    <span class="forum-directory__access wide-word"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Private</span>
+                <?php endif; ?>
+                <?php if (!empty($board['is_archived'])): ?>
+                    <span class="forum-directory__access wide-word"><?= $this->partial('partials/icon', ['name' => 'archived']) ?>Archived</span>
+                <?php elseif (in_array($board['post_min_role'] ?? '', ['admin', 'moderator'], true)): ?>
+                    <span class="forum-directory__access wide-word"><?= $this->partial('partials/icon', ['name' => 'shield']) ?><?= $board['post_min_role'] === 'admin' ? 'Only admins can post' : 'Only staff can post' ?></span>
+                <?php endif; ?>
+                <?php if (!empty($board['description'])): ?><span class="forum-directory__board-description"><?= $e((string) $board['description']) ?></span><?php endif; ?>
+            </span>
             <span class="forum-directory__board-facts">
                 <?php if ($signal !== ''): ?><span class="forum-directory__board-signal<?= $signalAt !== '' && $topics !== [] ? ' sr-only' : '' ?>"><?= $e(label_text($signal)) ?></span><?php endif; ?>
                 <?php if ($signalAt !== ''): ?><span class="phone-label" aria-hidden="true"><?= $e(short_datetime($signalAt, $now)) ?></span><?php endif; ?>

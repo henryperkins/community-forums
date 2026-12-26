@@ -57,7 +57,7 @@ $unreadPill = static function (int $unread) use ($e): string {
     if ($unread <= 0) {
         return '';
     }
-    $label = $unread . ' unread topic' . ($unread === 1 ? '' : 's');
+    $label = number_format($unread) . ' unread topic' . ($unread === 1 ? '' : 's');
     return '<span class="board-rail-unread" data-board-unread-count="' . $unread . '" title="' . $e($label) . '" aria-label="' . $e($label) . '">'
         . ($unread > 99 ? '99+' : $unread) . '</span>';
 };
@@ -91,19 +91,39 @@ $unreadPill = static function (int $unread) use ($e): string {
     <?php endif; ?>
     <?php if (!empty($features['tags'])): ?>
         <div class="board-rail-directory board-rail-subjects">
-            <a class="board-rail-item<?= $directoryPane === 'tags' ? ' is-active' : '' ?>" data-menu-link="tags" href="/tags"<?= $directoryPane === 'tags' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag', 'class' => 'label-mark']) ?><span class="board-rail-name">All tags</span></a>
+            <a class="board-rail-item<?= $directoryPane === 'tags' ? ' is-active' : '' ?>" data-menu-link="tags" href="/tags"<?= $directoryPane === 'tags' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag', 'class' => 'label-mark']) ?><span class="board-rail-name">Browse all tags</span></a>
         </div>
     <?php endif; ?>
-    <?php $organization = !$composeMode && is_callable($organization_nav ?? null) ? $organization_nav() : []; ?>
+    <?php
+    $organization = !$composeMode && is_callable($organization_nav ?? null) ? $organization_nav() : [];
+    // A board may have several shortcuts. Its category owns the current-page
+    // marker, or its first readable shortcut if the board isn't listed.
+    $listed = [];
+    if (!empty($organization['board_folders'])) {
+        foreach ($nav ?? [] as $section) {
+            foreach ($section['boards'] as $board) {
+                $listed[(int) $board['id']] = true;
+            }
+        }
+    }
+    ?>
     <?php foreach (($organization['board_folders'] ?? []) as $folder): ?>
-        <span class="board-rail-cat"><?= $e($folder['name']) ?></span>
-        <?php foreach ($folder['boards'] as $shortcut): ?>
-            <?php $shortcut['unread_count'] = (int) ($board_unread_counts[(int) $shortcut['id']] ?? 0); ?>
-            <?= $this->partial('partials/board_rail_item', [
-                'board' => $shortcut, 'unread_pill' => $unreadPill,
-                'active_thread_board_id' => $active_thread_board_id ?? 0,
-            ]) ?>
-        <?php endforeach; ?>
+        <?php if (empty($folder['boards'])) { continue; } ?>
+        <details class="board-rail-directory board-rail-folder" open>
+            <summary class="board-rail-cat"><span><span class="sr-only">Board folder </span><?= $e($folder['name']) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
+            <?php foreach ($folder['boards'] as $shortcut): ?>
+                <?php
+                $shortcutId = (int) $shortcut['id'];
+                $shortcut['unread_count'] = (int) ($board_unread_counts[$shortcutId] ?? 0);
+                ?>
+                <?= $this->partial('partials/board_rail_item', [
+                    'board' => $shortcut, 'unread_pill' => $unreadPill,
+                    'active_thread_board_id' => $active_thread_board_id ?? 0,
+                    'duplicate' => isset($listed[$shortcutId]),
+                ]) ?>
+                <?php $listed[$shortcutId] = true; ?>
+            <?php endforeach; ?>
+        </details>
     <?php endforeach; ?>
     <?php if (!empty($shortcuts['feeds'])): ?>
         <span class="board-rail-cat">Saved feeds</span>
@@ -129,6 +149,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                                 <?= $this->partial('partials/board_mark', ['visibility' => (string) $board['visibility']]) ?>
                                 <span class="board-rail-name"><?= $e($board['name']) ?></span>
                                 <?= $unreadPill($unread) ?>
+                                <?= $this->partial('partials/icon', ['name' => 'lock', 'class' => 'board-rail-lock']) ?>
                                 <?php if ($picked): ?><span class="board-rail-note">posting here</span><?php endif; ?>
                             </button>
                             <?php if (!empty($compose_return)): ?><input type="hidden" name="return" value="<?= $e($compose_return) ?>"><?php endif; ?>
@@ -142,6 +163,8 @@ $unreadPill = static function (int $unread) use ($e): string {
                             <?= $this->partial('partials/board_mark', ['visibility' => (string) $board['visibility']]) ?>
                             <span class="board-rail-name"><?= $e($board['name']) ?></span>
                             <?= $unreadPill($unread) ?>
+                            <span class="board-rail-note" aria-hidden="true">No new topics</span>
+                            <span class="sr-only"><?= $e($composeBoard['post_block_reason'] ?? 'You cannot open a topic here.') ?></span>
                             <?= $this->partial('partials/icon', ['name' => 'lock', 'class' => 'board-rail-lock']) ?>
                         </span>
                     <?php endif; ?>
