@@ -44,9 +44,9 @@ typography:
     lineHeight: 1.3
   list-title:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1rem"
-    fontWeight: 500
-    lineHeight: 1.35
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.27
   body:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "1rem"

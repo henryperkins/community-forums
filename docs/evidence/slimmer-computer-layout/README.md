@@ -4,6 +4,10 @@
 
 Every picture is a real page. In the pairs the left side is `main` (`22bc490f`) and the right side is this branch, on the same database, signed in as the same administrator. The window is 1280 × 800, at device scale 2. The people and topics are samples.
 
+The [desktop refinement pass](desktop-refinement.md) compares the changes that followed the review with PR #131 at `381304db`. Its screenshots and measurements use their own matched sample.
+
+The [finishing pass](desktop-finish.md) compares the next local revision against that first pass, including reading widths at larger text sizes, first-screen counts, writing and recovery.
+
 ## Pages, before and after
 
 | Page | What to look at |

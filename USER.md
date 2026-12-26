@@ -256,6 +256,15 @@ edits the selection. The daily digest excludes anonymous posts and limits
 each tagged source to posts eligible when the digest was scheduled.
 See [ADR 0064](docs/adr/0064-tag-saved-feeds-and-digests.md).
 
+Settings and Messages give the side list's space to the page at 861–1199px.
+Larger text can do the same in wider windows, including in the Inbox. Open
+the list with the first button in the header or Ctrl+B (⌘B on a Mac). Escape
+closes the drawer. Without scripts, use the header link and the close link
+in the list. Your usual sidebar choice stays in effect when space permits.
+If only one pane fits, use the back link above the topic or conversation to
+return to the list. **All settings** opens the sections when they no longer
+fit beside the fields (ADR 0078).
+
 **Primary and Secondary tags (ADR 0065).** Enabled public Primary tags come
 first in the side list for guests and members, and in a phone's side menu,
 which is the same list. It has no Discussions and Boards, because the header
@@ -265,31 +274,33 @@ Primary tag renders once in Primary tags rather than repeating under Followed
 tags. The tag catalogue (`/tags` and `/?pane=tags`) groups ordered Primary tags
 ahead of alphabetical Secondary tags on browse (keeping a simple list when all
 tags are Secondary) and retains exact/prefix match priority on search.
-Discussion rows, board rows and topic headers order Primary subjects ahead of
-alphabetical Secondary subjects using an accessible eight-tone palette.
+Discussion rows, board rows and topic headers order Primary tags ahead of
+alphabetical Secondary tags using an accessible eight-tone palette.
 
-At 860 px and narrower, **Browse by subject** follows the introduction a guest
+At 860 px and narrower, **Browse all tags** follows the introduction a guest
 meets on Boards, and a member's boards. It opens the catalogue at the first
-curated Primary tag. Press Enter on that link to open the subject. On every
-list in Discussions, **Subjects** beside the order lists every Primary subject
-and **All tags**. Choosing a subject opens its page. Filtering still combines
-tags. Open a matching topic and use the link above its title, which names the
-subject, to return to its row. These links work with the side menu closed and
+curated Primary tag. Press Enter on that link to open the tag. On every
+list in Discussions, **Tags** beside the order lists the Primary tags
+and **Browse all tags**. Choosing a tag opens its page. In Discussions and
+Search, **Filter by tag** narrows the results. **Any tag** removes that
+restriction. Discussions also lets you combine tags and **Apply filter**.
+Open a matching topic and use the link above its title, which names the
+tag, to return to its row. These links work with the side menu closed and
 with JavaScript disabled.
 
 **Discussions and catching up (Release A, ADR 0069).** The top bar offers
 **Discussions** ahead of **Boards**, for guests and members. Discussions is
-current on Discussions, the tag catalogue and subject pages; Boards on the
-Boards pane, board pages and topics opened from a board. **Followed tags** in
-the rail open the subject page (`/tags/{slug}`), with its description and
+current on Discussions, the tag catalogue and tag pages. Boards is current
+on the Boards pane, board pages and topics opened from a board. **Followed tags** in
+the rail open the tag page (`/tags/{slug}`), with its description and
 **Unfollow tag**. On a phone the four sections keep full labels at a readable
 size in a row of their own, which stays at the top while a page scrolls; where
 enlarged text leaves no room for four, they pair up. Members start a topic from
-**New** in the top bar at every width. On a board, a topic or a subject page it
+**New** in the top bar at every width. On a board, a topic or a tag page it
 brings that board or tag along.
 
 With `engagement` on, a signed-in member sees **All** and **Unread** on the line
-above the list, in Discussions and on every subject page. **Unread** lists topics with posts the
+above the list, in Discussions and on every tag page. **Unread** lists topics with posts the
 member has not read, by the same rule as board pages: unlike the Inbox, it
 includes muted boards and snoozed topics. The lens keeps the tags and sort,
 and pagination, sort links and **Back to Discussions** or **Back to tag**
@@ -542,6 +553,7 @@ What's visible respects the profile's privacy setting (§4.7): **guests** may se
 | **Sources** | Generated **monogram** (the mockup default) · **uploaded image** · **Gravatar** (optional, by email hash) · **OAuth provider import** (on signup). |
 | **Fallback chain** | upload → OAuth import → Gravatar → monogram (always a sensible default, never broken). |
 | **Upload** | Crop-to-square UI; allowed types png/jpg/webp; max file size + dimensions; auto-resize and generate thumbnail sizes; stored via the media/CDN integration (ADMIN.md §8.7). |
+| **Initials** | The same public username gives the same color across the forum. The six light and dark pairs carry no rank or staff meaning. Anonymous posts share one masked identity and never use the member's picture. |
 | **Moderation** | Avatars are public content — reportable; a mod can remove one (reverts to monogram). NSFW/abuse handled like any content (ADMIN.md §3). |
 | **Animated** | Not in v1 (performance + abuse); reconsider P2. |
 

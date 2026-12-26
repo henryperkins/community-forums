@@ -44,9 +44,9 @@ typography:
     lineHeight: 1.3
   list-title:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1rem"
-    fontWeight: 500
-    lineHeight: 1.35
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.27
   body:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "1rem"
@@ -216,8 +216,8 @@ first, then the dark one.
   It is also the information color.
   Primary and secondary buttons fill with `#1e40af` (dark `#bfdbfe`) on hover.
 - **Selected wash** (`#e8efff` with `#1e3a8a` text; dark `#243c60` with
-  `#dbeafe`): the selected rail row, the choice in use in a menu, and member
-  monograms.
+  `#dbeafe`): the selected rail row, the choice in use in a menu and the
+  fallback for monograms on older browsers.
 - **Focus blue** (`#0b57d0`; dark `#bfdbfe`): the keyboard focus outline and
   nothing else, always with a `#ffffff` (dark `#111827`) surround.
 
@@ -295,8 +295,10 @@ loading the old web fonts.
   page's name at 1.375rem, and a tag's name at 1.1875rem.
 - **Heading** (700, 1.0625rem, 1.3): the parts of a page, such as a group of
   settings or **Recent activity**. Operator pages use 1.5rem and 1.25rem.
-- **List title** (500, 1rem, 1.35): a topic's title in a row, at weight 700
-  while it has something new. It turns blue and underlined on hover.
+- **List titles** on Discussions and board pages use 1.0625rem on a 1.35rem
+  line at computer widths. The Inbox keeps 1rem. Use weight 600 for read
+  titles on a computer, 500 on a phone and 700 for unread titles. Hover
+  turns a title blue and underlines it.
 - **Body** (400, 1rem, 1.6): interface text and help.
 - **Prose** (400, 1.0625rem, 1.55): posts, and the words you write at 1.5. A
   message is 1rem on 1.5. Lines hold at most 65ch, about 80 characters.
@@ -372,24 +374,32 @@ From 861px:
 
 - **Header:** one 56px line, for visitors too: the side list's switch, the
   forum's mark and name, the sections, search, **New**, the bell and the member's
-  picture. **New** is its only filled control. Search is a 36px field from
-  1024px and a mark below. When enlarged text no longer fits, the sections take
-  a second line.
+  picture. Outline **New** while writing so the submit action stands out.
+  Otherwise **New** is the only filled action. Search is a 36px field when
+  the header has 62rem inside its padding and an icon below that. The bell
+  keeps its count beside it, with the same 2rem reserved as Inbox and Messages.
+  When enlarged text no longer fits, the sections take a second line.
 - **Side list:** 232px, wider with larger text, on the page's own ground. It
-  lists Primary tags, followed tags, **All tags**, folders, saved feeds, boards,
-  **Connections** and who is online.
-- **Widths:** a list is at most 1000px wide; a topic, a conversation and a page
-  to write on are at most 780px. Beside the side list a wide window gets margins,
-  not longer lines. Prose keeps its 65ch inside that column; code and tables may
-  fill it.
-- **Topic rows** put the replies and the time in columns at the end, as wide as
-  their contents need.
-- **Inbox:** from 1280px the list is 408px wide and the open topic fills the rest
-  of the frame. Below that the topic takes the list's place.
-- **Messages:** from 901px the conversations and the open one stand side by side;
-  from 1400px, with the side list closed, the details as well.
-- **Settings:** the list of sections is the page's first column. Fields stand two
-  to a line, with their labels over them.
+  lists Primary tags, followed tags, **Browse all tags**, folders, saved feeds, boards,
+  **Connections** and who is online. Use the drawer below 52rem of workspace
+  or when the header stacks. Allow 74rem for Settings and Messages and 88rem
+  for a wide Inbox before keeping the global list beside them. Settings and
+  Messages also use the drawer through 1199px.
+- **Widths.** Lists normally use up to 1000px. At enlarged sizes let Discussions
+  and boards use up to 40rem when that is wider. Keep topics, conversations
+  and writing pages within 780px, with 65ch for prose. Code and tables can
+  fill the column.
+- **Topic rows** put replies and time in columns at the end. A short vertical
+  line separates tags from the byline. A dot separates author and board.
+- **Inbox.** From 1280px and 59rem of workspace, use a split view when
+  enabled. At normal size the list grows from 408px to 450px. At narrower
+  widths the topic replaces the list.
+- **Messages.** Show the list beside the conversation from 901px when
+  more than 55rem remain. Details open over the conversation if less
+  than 74rem remain or the window is too narrow to place them beside it.
+- **Settings.** Keep the sections beside the fields until the workspace
+  falls below 39rem. Then offer **All settings** beside the heading.
+  Keep the labels above the fields.
 - **Lists of people and of tags** stand in two columns.
 
 ### Phones and small tablets
@@ -421,13 +431,25 @@ does on the first line, then where it goes and who is writing, the title, the
 tags, the tools and the words. The page is as tall as what is visible above the
 keyboard, and only the words scroll. On a computer the column is 780px, the tools
 stand above the words and **Preview** opens below them, and both break their lines
-where the post will; a full-screen reply shows its topic beside the column from
-1152px. On a phone the tools stand along the foot, and **Preview** takes the
-words' place.
+where the post will. A full-screen reply can show its topic beside the column
+from 1152px with at least 64rem available. On a phone the tools stand along
+the foot, and **Preview** takes the words' place.
+
+On a computer the New topic title stays bold while editing. It uses 1.25rem
+at normal size. In a column narrower than 30rem, the size follows the writing
+width with a floor of 1.0625rem. Plain and enhanced forms share this rule.
+Keep the plain submit button active so the browser can identify missing fields.
+Use an outline or a blue icon until the required text is present. A disabled
+action uses a muted label. A soft toolbar marks the start of the writing area. Focus highlights the title or the edges of the
+editor. When a previous draft needs a decision, show **Writing paused** and
+hide the send shortcut. **Resume** is the primary action, **Go back** is
+secondary and destructive actions use quiet danger text. Compare the origin,
+destination, saved time and differing text where permitted. Disable the board
+list as well as the form, with a separate reason for boards that prohibit posting.
 
 ### Named Rules
 
-**The Three-Pane Rule.** Boards, Inbox and Messages keep their routes and their three panes. At 860px and below the side list becomes a drawer; it is never removed.
+**The Three-Pane Rule.** Keep the board list, local list and reading pane available on their existing routes. Give the board list a temporary drawer before asking a member to read in a narrow column. Measure the bounded space at the current text size. When the remaining panes cannot fit, show one with a way back to the list. Keep the member's saved sidebar choice.
 
 **The Short-Viewport Rule.** On viewports 480px tall or less, nothing sticks: the header and the reply box scroll with the page. Only the Inbox's selection bar and its messages stay, at the top, because they answer what the member just did.
 
@@ -567,9 +589,9 @@ of the line it stands on. The side list starts with the Primary tags; the
 catalogue lists the two kinds under their own headings. Heading, mark and order
 distinguish them even when their colors look alike.
 
-A row names up to two of a topic's subjects, and then how many more there are; a
-phone's names the first Primary one. A list of one subject leaves that subject
-out of its rows. In New topic the tags you can choose are pills with a border,
+A row names up to two tags and shows how many more the topic has. A phone
+shows the first Primary tag. A list filtered to a single tag omits that tag
+from its rows. In New topic the tags you can choose are pills with a border,
 and a chosen one takes its tone's fill.
 
 The eight tones are **neutral, blue, indigo, violet, teal, emerald, amber and
@@ -580,10 +602,10 @@ selected rail row under an active package theme, and a pill's text 4.5:1 against
 its fill, including on hover. In forced colors, use system colors for the square
 and pill borders and keep the keyboard focus outline visible.
 
-Allow long subject names to wrap within their links at Large text. By touch,
+Allow long tag names to wrap within their links at Large text. By touch,
 keep rail links, catalogue links, a topic's own tags and the choices of the
-**Subjects** menu at least 44 by 44 CSS pixels; a row's subject takes the 24px
-row link floor. Primary subject headings carry the square in both the guest page
+**Tags** menu at least 44 by 44 CSS pixels. Tag links in a row have a 24px
+minimum. Primary tag headings carry the square in both the guest page
 and the member's. Edit the light palette in `tokens.css` and the shared
 explicit-dark and system-dark palette in `tag-tones-dark.css`.
 [Light palette](../resources/forum/tokens.css) · [Dark palette](../resources/forum/tag-tones-dark.css) · [Phone examples](../docs/evidence/release-4-discovery/README.md)
@@ -591,13 +613,13 @@ explicit-dark and system-dark palette in `tag-tones-dark.css`.
 ### Discussion rows
 
 Discussions, tag pages, boards and the Inbox draw the same row: the title; then
-the state, the subjects, and who opened the topic in which board. On a computer
+the state, the tags, and who opened the topic in which board. On a computer
 the replies and the time stand in columns at the end of the title's line, in the
 Inbox at the end of the last line. On a phone the time ends the title's line and
 the replies end the row.
 
 The title's link covers the row, so all of it opens the topic. Everything else
-that can be used lies over that link: the board and subject links at 24px or more
+that can be used lies over that link: the board and tag links at 24px or more
 (ADRs 0072, 0077), the read mark, the star and ⋯. With a mouse a time, a count
 and a mark lie over it too, for their tooltips, and hand a click on to it. The
 title of an unread topic opens its first new reply, so a row has no **Unread →**.
@@ -605,8 +627,8 @@ title of an unread topic opens its first new reply, so a row has no **Unread →
 For a signed-in member with read tracking on, an unread row has an 8px dot
 (`--accent-2`) in the page's margin and its title at weight 700, so read and
 unread titles share one left edge. Read titles, and every title for guests, are
-at 500. The dot is never the only cue: it has a name, the weight and the **All |
-Unread** choice carry the state too, and in forced colors the dot is a border. On
+600 on a computer and 500 on a phone. The dot has an accessible name. The
+**All | Unread** choice also indicates state. In forced colors the dot has a border. On
 a board the dot is a button that marks the topic read, and pointing at a read
 topic shows the ring that marks it unread.
 
@@ -647,25 +669,29 @@ or holds focus. Flash messages use the success surface and text; toasts float.
 
 - **Top bar:** one 56px line on the raised surface from 861px, with a soft
   hairline under it; a phone's two rows are under Phones and small tablets. The
-  community name is 1.125rem bold with slightly tightened tracking (-.015em).
+  community name is 1.0625rem bold, 1rem in tight quarters, with -.015em tracking.
   Section links are .9375rem at weight 500; the current one turns action blue at
-  600 with a 2px line under it. Search is a 36px field on sunken slate without a
-  border.
+  700 with a 2px line under it. Search is a 36px field on sunken slate with a
+  hairline border.
 - **Side list:** 232px on the page's own ground, with a soft hairline at its end
   edge. A row is 34px, 44px by touch, with 4px 10px padding and 6px corners, in
-  body ink at .9375rem. The selected row takes the selected wash and weight 600.
-  Group names are .875rem semibold in quiet ink, in sentence case. Primary tags
+  body ink at .9375rem. The selected row uses the selected wash and weight 700.
+  A 3px line marks the selected row. The focus ring sits inside each link.
+  Folders open and close independently. A shortcut shares its board's count.
+  Mark the category entry as current when both links appear.
+  Group names are 1rem bold in strong ink, in sentence case. Primary tags
   come first, with their squares. The last row says how many are online, with
   their faces.
 - **A page's line:** 56px, 48px on a phone, with a soft hairline under it. The
   page's name, then plain choices, of which the one in use has a pill of sunken
   slate, then the tools at the end: quiet words with a mark, and menus with a
   chevron.
-- **Drawer:** at 860px and below, the side list opens as a drawer that owns keyboard
-  focus while the page is covered and restores visible focus on dismissal or
-  resize. Native fragment links keep navigation working without JavaScript. It
-  leaves out what the header over it holds: Primary tags, followed tags, **All
-  tags**, folders, saved feeds, boards, **Connections** and who is online.
+- **Drawer** follows the Three-Pane Rule above. It keeps keyboard focus inside
+  while it covers the page and returns focus on dismissal or resize. On a
+  computer, Ctrl+B (⌘B on Mac) opens it without changing the saved sidebar
+  preference. While scripts load, a fragment link opens the same board list.
+  Without scripts, use a full-width list with a return link where space is
+  constrained. The regular sidebar switch remains available on wide pages.
 - **Operator areas:** horizontal area links above 860px; a native disclosure
   headed by the current area at 860px and below. Both use the same ordered,
   role- and flag-gated destinations.
@@ -735,9 +761,10 @@ Icons are conventional Fluent System Icons (ADR 0060), Regular by
 default and Filled for a selected state: one five-point star for starring and
 commends, filled once set; a settings mark for Topic tools; a sparkle only for
 generated Living Brief content; the Comment family for discussion and Chat for
-conversations; and muted, task-relevant empty-state marks. Icons draw at 16px,
-or 20px for members who choose larger icons, with artwork made for that size;
-row marks, reactions and empty-state marks keep their own sizes. Icons are
+conversations, and muted, task-relevant empty-state marks. The member's
+preference sets the base artwork at 16px or 20px. On a computer, grow
+essential icons with enlarged text by up to 12px. Give navigation marks
+2px more, centered on the first line of a wrapped label. Icons are
 filled artwork in the text color; do not stroke them, and do not draw one by
 hand: templates use the icon partial (`templates/partials/icon.php`), the
 composer its generated copy of the set. A control's glyph comes from the set:
@@ -786,8 +813,11 @@ preview draws the marks members see.
 
 ### Monograms
 
-Circular initials on the selected wash, in its dark blue text at weight 600,
-sized to their context. On a computer: 24px in the side list and under a topic's
+Show uploaded pictures first. Otherwise use circular initials at weight 600
+on the member's consistent periwinkle, teal, sage, amber, rose or slate pair
+from `--avatar-*` and `--on-avatar-*`. Only identity sets the color. Anonymous
+authors share the same masked seed, without a picture, rank or reputation.
+On a computer use 24px in the side list and under a topic's
 title, 28px on the resting reply line, 32px in the header, 40px beside posts, 32
 to 40px in lists of people and in Messages, and 72px on a profile. At 860px and
 narrower: 28px in the header, 36px beside posts, 32 to 36px in lists of people
