@@ -120,6 +120,8 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 - What was just done to a topic, such as "Thread locked.", stands clear of the header instead of touching it.
 - Without scripts, a tag's description on New topic is no longer smaller than 14px.
 - On a tablet held upright, Drafts says where a draft goes under its words. It had slipped up beside them.
+- The home page's Notices are the same list as Notifications: **All** and **Unread** on the first line, **Mark all read** and **Clear all** in the **⋯** menu.
+- **Edit wiki** opens with its formatting row put away, as the message box does. **Aa** brings it back, and it stays from then on.
 
 And at every width:
 

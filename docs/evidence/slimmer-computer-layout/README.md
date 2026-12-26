@@ -206,6 +206,8 @@ The joined branch passed all of this layout's own checks and the whole PHP suite
 
 Before the join, the checks had also passed in Selawik's widths and at phone width in Roboto's, and 62 older files had run, 57 at each size: the ones for drafts, uploads, New topic, Messages, the Inbox, the header, tags, topics and lists. A few of their checks need data that no other file has changed, and pass on their own. In both rounds only what fails on `main` is left.
 
+Every control was listed once more on the joined branch and compared as [above](#every-control-has-a-place): the 145 everyday and 96 less common pages at 1280 and 861px, the 39 opened menus, panels and boxes at 1280px, and the same 241 pages at 390px against `main`. Nothing is lost beyond the decision's list. On a phone, two places have controls one tap further away than on `main`, and [Also changed on phones](../../adr/0078-slimmer-computer-layout.md#also-changed-on-phones) names them now: the home page's Notices and **Edit wiki**.
+
 One check is steadier. `create-menu-regressions` 80 pressed **New** before a conversation on a phone had settled, and the late scroll closed the menu. On a busy computer that failed in about half of its runs, with `main`'s code too. The helper now waits until the page stays where it is.
 
 ## Seen on `main` too, and left for their own changes
