@@ -201,12 +201,14 @@
     --dur-base: 160ms;
     --dur-slow: 200ms;
     --maxw: 1440px;
-    /* Wider with larger text, up to about a quarter of the window. */
-    --sidebar-w: clamp(232px, 14.5rem, 26vw);
+    /* Side columns share the shell with the reader. They stop growing when
+       the shell does, even on a very wide display with enlarged text. */
+    --shell-w: min(100vw, var(--maxw));
+    --sidebar-w: clamp(232px, 14.5rem, var(--shell-w) * .26);
     /* The Inbox's list beside its reading pane. Larger text widens it too. */
-    --list-w: clamp(408px, 25.5rem, 36vw);
+    --list-w: clamp(408px, 25.5rem, var(--shell-w) * .36);
     /* The list of conversations beside the one that is open, and its line. */
-    --dm-list-w: clamp(272px, 21rem, 26.25vw);
+    --dm-list-w: clamp(272px, 21rem, var(--shell-w) * .2625);
     --pane-w: 320px;
     --pane-min: 260px;
     --topbar-h: 56px;
@@ -1515,8 +1517,8 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 4; }
     .forum-bar[data-bar-stacked] > .forum-bar-surfaces { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; min-inline-size: 0; margin: 0; }
 }
-/* A finger's targets, on a tablet or a laptop's touch screen. */
-@media (width > 860px) and (pointer: coarse) {
+/* A touch screen still needs these targets when the primary pointer is a mouse. */
+@media (width > 860px) and (any-pointer: coarse) {
     .forum-bar > .forum-bar-panel-form { margin-inline-start: -2px; }
     .forum-bar-railtoggle, .forum-bar [data-bell] { --bell-w: 44px; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px; }
     .forum-bar-search, .forum-bar .create-trigger, .forum-bar-signin { min-block-size: 44px; }
@@ -1649,7 +1651,7 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .board-rail-item { font-size: .9375rem; line-height: 1.3; }
     .board-rail-empty { font-size: .9375rem; }
 }
-@media (width > 860px) and (pointer: coarse) {
+@media (width > 860px) and (any-pointer: coarse) {
     .board-rail, .brand-preview-rail { --rail-row: 44px; --rail-row-pad: 8px; }
 }
 @media (max-width: 860px) {
@@ -1911,7 +1913,7 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .inbox-toolbar .forum-bar-railtoggle:hover { background: none; color: var(--text-strong); }
     .inbox-toolbar .forum-bar-railtoggle.is-on:not(:hover) { background: none; color: var(--accent); }
 }
-@media (width >= 1280px) and (pointer: coarse) {
+@media (width >= 1280px) and (any-pointer: coarse) {
     .inbox-toolbar { --tool-w: 44px; }
     .inbox-order-full { display: none; }
     .inbox-order-short { display: inline; }
@@ -2533,7 +2535,7 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     html:not(.has-js) .main .thread-row-inbox > .thread-row-menu[open] { position: relative; flex: 0 0 100%; inline-size: auto; margin: 0; }
     html:not(.has-js) .main .thread-row-inbox > .thread-row-menu[open] > summary { position: absolute; inset-inline-end: -5px; inset-block-end: calc(100% + (1.5rem - var(--row-tool-h)) / 2); }
 }
-@media (width > 860px) and (pointer: coarse) {
+@media (width > 860px) and (any-pointer: coarse) {
     .main .thread-row-inbox { --row-tool: 44px; --row-tool-h: 44px; }
 }
 @media (width >= 1280px) {
@@ -2651,7 +2653,9 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     }
 }
 @media (width > 860px) {
-    body[data-route="inbox"] .main { display: grid; grid-template: auto auto minmax(8rem, 1fr) / minmax(0, 1fr); }
+    /* A wrapped toolbar and any feedback need their full height. In a short
+       window the page can scroll to the list instead of overlapping it. */
+    body[data-route="inbox"] .main { display: grid; grid-template: max-content max-content minmax(8rem, 1fr) / minmax(0, 1fr); }
     body[data-route="inbox"] .main > .forum-subheader { grid-area: 1 / 1; margin: 0; }
     body[data-route="inbox"] .main > .flash { grid-area: 2 / 1; margin: 0 var(--row-end) var(--space-2) var(--gutter); }
     .main > .inbox-shell { grid-area: 3 / 1; grid-template-rows: minmax(0, 1fr); min-block-size: 0; }
@@ -2672,6 +2676,12 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .inbox-preview-kicker > a { min-inline-size: 0; overflow-wrap: anywhere; }
     .inbox-preview-kicker > time { flex: none; }
     .inbox-preview-open { position: absolute; inset-block-start: 0; inset-inline-end: 0; margin: 0; font-size: var(--text-floor); }
+    /* With enlarged type the board, time and link no longer fit on one line.
+       Let the link rejoin the attribution and use the full line for the board. */
+    @container inbox-reading (width < 24rem) {
+        .inbox-preview-kicker { flex-wrap: wrap; padding-inline-end: 0; }
+        .inbox-preview-open { position: static; }
+    }
     .inbox-preview-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
     .inbox-preview-attribution { align-items: flex-start; gap: 0 var(--space-2); margin: 10px 0 0; padding: 14px 0 0; border: 0; border-block-start: 1px solid var(--border-soft); line-height: 1.5rem; }
     .inbox-preview-posts > li { gap: 14px; padding: 14px 0 16px; border-block-start: 1px solid var(--border-soft); }
@@ -3839,8 +3849,6 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .dm-row.active .monogram { background: var(--surface-page); }
     .dm-preview { display: block; text-overflow: ellipsis; white-space: nowrap; }
     .dm-list-empty { padding: var(--space-3) 20px 0 24px; }
-    /* Above a phone the list's header mark is the one way to start a message. */
-    .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
 
     .dm-thread-head { align-items: center; min-block-size: var(--page-line); padding: 4px var(--gutter-end) 4px var(--gutter); }
     .dm-thread-head-compose { padding-inline: var(--gutter); }
@@ -3899,19 +3907,26 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
        is pointed at or reached by key. */
     .dm-group:not(.mine) .dm-line { align-self: flex-start; gap: 6px; max-inline-size: 100%; padding-inline-end: 0; }
     .dm-group:not(.mine) .dm-line + .dm-line { margin-block-start: 6px; }
-    .dm-line-menu { position: static; flex: none; margin-block: -4px; }
-    .dm-dotbtn { inline-size: 32px; block-size: 32px; border: 0; background: none; }
+    .dm-line-menu { --dm-action-size: 32px; position: static; flex: none; margin-block: -4px; }
+    .dm-dotbtn { display: flex; inline-size: var(--dm-action-size); block-size: var(--dm-action-size); border: 0; background: none; }
     .dm-dotbtn > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
-    .dm-report-form { inline-size: 300px; inset-block-start: calc(100% + 4px); inset-inline: max(0px, 100% - 300px) auto; }
+    /* The message sets the horizontal bounds. The button starts 4px above
+       its first line, so one button height down leaves a 4px gap. */
+    .dm-report-form { inline-size: 300px; inset-block-start: var(--dm-action-size); inset-inline: max(0px, 100% - 300px) auto; }
 }
 /* Where one line can't hold both, what is saved comes before how to send it. */
 @container dm-meta (width < 30rem) {
     .composer-meta-row:has(.composer-meta-draft:not([hidden], :empty)) > .composer-send-cue { display: none; }
 }
-@media (861px <= width <= 900px) {
+@media (860px < width <= 900px) {
     .main:has(> .dm-shell.reading) > .forum-subheader { display: none; }
+    /* Only the list is visible. Its header already offers New message,
+       but the first-post requirement and its link still belong here. */
+    .dm-list-empty-first .dm-empty-actions > a[href="/messages/new"] { display: none; }
 }
 @media (width > 900px) {
+    /* The conversation pane now carries the first-post guidance. */
+    .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
     body[data-route="messages"] .main > .forum-subheader { justify-self: start; inline-size: var(--dm-list-w); }
     .dm-threadpane { --dm-back-w: 0px; grid-area: 1 / 2 / -1 / 3; border-inline-start: 1px solid var(--border-soft); }
     .dm-inforail { grid-area: 1 / 3 / -1 / 4; }
@@ -4005,6 +4020,10 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .feed-thread { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
 .feed-list a:hover { color: var(--accent); }
 .feed-thread::after { content: ""; position: absolute; inset: 0; }
+/* These grid items sit above the row's stretched link so the exact time can
+   be read on hover. With scripts the same click still opens the post. */
+:is(.feed-item, .profile-activity-row, .profile-row) time[title] { z-index: 1; }
+.has-js :is(.feed-item, .profile-activity-row, .profile-row) time[title] { cursor: pointer; }
 .feed-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 1px; color: var(--text-body); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
 .feed-board { font-size: var(--text-floor); line-height: 1.5; overflow-wrap: anywhere; }
 @media (width > 860px) {

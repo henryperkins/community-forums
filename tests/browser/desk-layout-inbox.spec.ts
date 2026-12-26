@@ -438,6 +438,47 @@ test.describe('a message in the Inbox', () => {
 });
 
 test.describe('the Inbox fits', () => {
+  test('a wrapped toolbar keeps Select and Inbox actions above the first topic at double text size', async ({ page }) => {
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 320 });
+      await page.goto('/inbox?scope=needs_answer&order=commended');
+      await enlarge(page);
+      const select = page.locator(TOOLS.select);
+      await expect(page.locator('[data-inbox-row]').first()).toBeVisible();
+      await expect.poll(async () => {
+        const { list, toolbar } = await drawn(page, { list: '.inbox-list', toolbar: '.inbox-toolbar' });
+        return list!.top - toolbar!.bottom;
+      }, { message: `${width}px: the list clears the whole toolbar` }).toBeGreaterThanOrEqual(-1);
+      // Click the labels where they are drawn. The first topic used to take these clicks.
+      await select.click();
+      await expect(page.locator('[data-inbox-select-mode]')).toBeChecked();
+      await expect(page.locator('[data-inbox-select]').first()).toBeVisible();
+      await page.locator(TOOLS.more).click();
+      await expect(page.getByRole('button', { name: 'Mark this page read' })).toBeVisible();
+      await expect(page.locator('[data-inbox-preview]')).toHaveCount(0);
+    }
+  });
+
+  test('the reading pane stays usable beyond the shell width with both lists and doubled text', async ({ page }) => {
+    for (const width of [1280, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 1080 });
+      await page.goto(ALL);
+      await enlarge(page);
+      await expect(page.locator('.board-rail')).toBeVisible();
+      await page.locator('[data-inbox-row]').filter({ hasText: DIGEST }).locator('.thread-title').click();
+      await expect(page.locator('.inbox-preview')).toBeVisible();
+      const { reading, words, open } = await drawn(page, {
+        reading: '.inbox-reading', words: '.inbox-preview-lede', open: '.inbox-preview-open',
+      });
+      expect(reading!.width, `${width}px: space beside the list`).toBeGreaterThan(450);
+      expect(words!.width, `${width}px: space to read the post`).toBeGreaterThan(300);
+      expect(open!.right).toBeLessThanOrEqual(reading!.right);
+      expect(await page.locator('.inbox-reading').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await splitWords(page, '.inbox-preview-kicker')).toEqual([]);
+      expect(await printedOver(page, '.inbox-preview-header')).toEqual([]);
+    }
+  });
+
   test('one screen, where the list and the topic scroll by themselves', async ({ page }) => {
     for (const [width, height] of [[861, 700], [1024, 768], [1279, 720], [1280, 720], [1440, 900], [1920, 720]] as const) {
       await page.setViewportSize({ width, height });
@@ -480,6 +521,29 @@ test.describe('the Inbox fits', () => {
     await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
     expect(await page.locator('.inbox-select-mode').evaluate((el) => getComputedStyle(el, '::before').backgroundColor), 'Select while it is on').not.toBe('rgba(0, 0, 0, 0)');
   });
+});
+
+test('the Inbox keeps touch targets with a mouse as the primary pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(ALL);
+  // Playwright's hasTouch changes the primary pointer too. Simulate a second
+  // pointer by matching only the any-pointer: coarse queries on this desktop.
+  await page.evaluate(() => {
+    const matchTouch = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes('any-pointer')) {
+          rule.media.mediaText = rule.conditionText.replace(/any-pointer:\s*coarse/g, 'pointer: fine');
+        }
+        if (rule instanceof CSSGroupingRule) { matchTouch(rule.cssRules); }
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) { matchTouch(sheet.cssRules); }
+  });
+  const row = page.locator('[data-inbox-row]').filter({ hasText: WINTER });
+  for (const control of [page.locator(TOOLS.more), page.locator(TOOLS.pane), row.locator(ROW.star), row.locator(ROW.menu)]) {
+    const free = await answers(control);
+    expect(Math.min(free.width, free.height)).toBeGreaterThanOrEqual(43);
+  }
 });
 
 test.describe('by touch on a wide screen', () => {

@@ -84,10 +84,13 @@ final class AppDiscussionLensTest extends TestCase
             trim($all->evaluate("string($filter/a[@aria-current='page'])")), $all->evaluate("string($filter/a[@aria-current='page']/@href)"),
         ]);
         self::assertSame('/tags/alpha?sort=newest&unread=1', $all->evaluate("string($filter/a[normalize-space(.)='Unread']/@href)"));
+        $removeTag = 'string(//div[@data-menu-panel]/a[normalize-space(.)="Remove Alpha filter"]/@href)';
+        self::assertSame('/discussions?sort=newest', $all->evaluate($removeTag), 'removing a tag starts on page one');
         $lens = $this->dom($this->get('/tags/alpha', ['sort' => 'newest', 'unread' => '1']));
         self::assertSame('Unread', trim($lens->evaluate("string($filter/a[@aria-current='page'])")));
         self::assertSame('/tags/alpha?sort=solved&unread=1', $lens->evaluate('string(//a[.="Solved"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=newest&unread=1', $lens->evaluate('string(//a[@data-related-tag="beta"]/@href)'));
+        self::assertSame('/discussions?sort=newest&unread=1', $lens->evaluate($removeTag));
         self::assertSame('/discussions?sort=newest&unread=1', $this->dom($this->get('/discussions', ['tag' => 'alpha', 'sort' => 'newest', 'unread' => '1']))->evaluate('string(//a[@aria-label="Remove Alpha filter"]/@href)'));
         self::assertSame('/tags/alpha?sort=newest&unread=1&page=2', $lens->evaluate('string(//a[@rel="next"]/@href)'));
         self::assertSame(1, $lens->query('//form[@action="/discussions"]//input[@name="unread" and @value="1"]')->length);

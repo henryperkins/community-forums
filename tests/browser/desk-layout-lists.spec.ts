@@ -354,6 +354,30 @@ test.describe('a board', () => {
   });
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`board and tag links ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('the legacy new-topic target reveals the board’s New topic link', async ({ page }) => {
+      await signInAs(page, 'perry@retro.test');
+      await page.goto('/c/phone-rows#new-topic');
+      const link = page.locator('#new-topic');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', '/compose?board=phone-rows&return=%2Fc%2Fphone-rows');
+    });
+
+    test('tag removal returns to Discussions with the same order and Unread filter', async ({ page }) => {
+      await signInAs(page, 'perry@retro.test');
+      await page.goto('/tags/phone-ideas?sort=newest&unread=1');
+      await page.locator('details.discussion-control > summary').filter({ hasText: 'Subjects' }).click();
+      await page.getByRole('link', { name: 'Remove Ideas filter', exact: true }).click();
+      await expect(page).toHaveURL(/\/discussions\?sort=newest&unread=1$/);
+      await expect(page.locator('.discussion-lens [aria-current="page"]')).toHaveText('Unread');
+      await expect(page.locator('.discussion-chip')).toHaveCount(0);
+    });
+  });
+}
+
 test.describe('a tag', () => {
   test('has its name and Follow on one line, then what it is about, its tools and its topics', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');

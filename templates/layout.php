@@ -119,7 +119,10 @@ if (($current_user ?? null) !== null) {
         'board' => $composeBoard,
         'return' => $returnUrl,
     ], '', '&', PHP_QUERY_RFC3986));
-    $createControl = $this->partial('partials/create_control', ['topic_href' => $topicHref]);
+    $createControl = $this->partial('partials/create_control', [
+        'topic_href' => $topicHref,
+        'board_target' => str_starts_with($chromePath, '/c/') && !empty($can_post),
+    ]);
 }
 ?>
 <?= $this->partial('partials/topbar', [

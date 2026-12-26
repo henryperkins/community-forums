@@ -592,6 +592,24 @@ test.describe('for everyone', () => {
     }
   });
 
+  test('keeps the conversation readable between both rails at twice the text size on wide screens', async ({ page }) => {
+    for (const width of [1920, 2560]) {
+      await page.setViewportSize({ width, height: 1080 });
+      await page.goto(at.group);
+      await enlarge(page);
+      await expect(page.locator('.board-rail')).toBeInViewport();
+      const details = page.locator('[data-rail-toggle]');
+      // A previous visit can restore the open details column.
+      if (await details.getAttribute('aria-expanded') !== 'true') { await details.click(); }
+      await expect(page.locator('#dm-rail')).toBeInViewport();
+      const where = `${width}px`, { list, pane, rail } = await drawn(page, { list: '.dm-listpane', pane: '.dm-threadpane', rail: '#dm-rail' });
+      expect([pane!.left, pane!.right], where).toEqual([list!.right, rail!.left]);
+      expect(pane!.width, where).toBeGreaterThanOrEqual(360);
+      expect(await page.locator('.dm-scroll').evaluate((el) => el.scrollWidth - el.clientWidth), where).toBeLessThanOrEqual(0);
+      await expect(page.locator('.dm-composer .composer-send'), where).toBeInViewport();
+    }
+  });
+
   test('is reached by key in the order it is drawn, every menu included', async ({ page }) => {
     await page.goto(at.talk);
     await page.locator(TOOLS.all).focus();
@@ -626,19 +644,42 @@ test.describe('for everyone', () => {
     await expect(page.locator('.dm-composer .composer-box')).toBeInViewport();
   });
 
-  test('gives a first-run member one New message action in the list above a phone', async ({ page }) => {
+  const firstVisit = async (page: Page) => {
     await page.context().clearCookies();
     await signInAs(page, 'nimrodel@retro.test');
-    for (const width of [390, 860, 861, 900, 901, 1280]) {
+    for (const width of [390, 860, 861, 880, 900, 901, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/messages');
-      const where = `${width}px`, actions = page.locator('.dm-list-empty-first .dm-empty-actions');
+      const where = `${width}px`, visiblePane = page.locator(width <= 900 ? '.dm-list-empty-first' : '.dm-threadpane');
       await expect(page.locator('.dm-list-empty-first'), where).toBeVisible();
-      if (width > 860) { await expect(actions, where).toBeHidden(); }
-      else { await expect(actions, where).toBeVisible(); }
+      await expect(page.locator('.dm-shell .dm-empty-note:visible'), where).toHaveCount(1);
+      await expect(visiblePane.locator('.dm-empty-note'), where).toContainText('make your first post');
+      const post = page.getByRole('link', { name: 'Write your first post' });
+      await expect(post, where).toHaveCount(1);
+      await expect(post, where).toHaveAttribute('href', '/compose');
+      await expect(post, where).toBeInViewport();
       await expect(page.locator('.dm-listpane-head a[href="/messages/new"]:visible, .dm-list-empty-first a[href="/messages/new"]:visible'), `${where}: one way to start`).toHaveCount(1);
     }
-  });
+  };
+  test('keeps the first-post requirement and one New message action in the list', async ({ page }) => { await firstVisit(page); });
+
+  const longMessageActions = async (page: Page) => {
+    await page.goto(at.talk);
+    const line = page.locator('.dm-group:not(.mine) .dm-line').first(), mark = line.locator('.dm-dotbtn');
+    await line.locator('.dm-body p').first().evaluate((p) => { p.textContent = 'A long message sent to Perry. '.repeat(120); });
+    const pane = (await page.locator('.dm-scroll').boundingBox())!;
+    expect((await line.boundingBox())!.height).toBeGreaterThan(pane.height);
+    await mark.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await mark.click();
+    const choices = line.locator('.dm-report-form');
+    await expect(choices).toBeVisible();
+    const button = (await mark.boundingBox())!, card = (await choices.boundingBox())!;
+    expect(card.y - (button.y + button.height), 'directly under the button').toBeCloseTo(4, 0);
+    expect(button.y).toBeGreaterThanOrEqual(pane.y);
+    expect(card.y + card.height).toBeLessThanOrEqual(pane.y + pane.height);
+    expect(await outOfReach(choices)).toEqual([]);
+  };
+  test('opens Report beside the button on a message taller than the pane', async ({ page }) => { await longMessageActions(page); });
 
   /** What stands above the page takes its height from the page, so what sends a message is never under the window's edge. */
   const endsWithTheWindow = async (page: Page) => {
@@ -687,6 +728,9 @@ test.describe('for everyone', () => {
 
   test.describe('without scripts', () => {
     test.use({ javaScriptEnabled: false });
+
+    test('keeps the first-post requirement and one New message action in the list', async ({ page }) => { await firstVisit(page); });
+    test('opens Report beside the button on a message taller than the pane', async ({ page }) => { await longMessageActions(page); });
 
     test('has everything in the same places', async ({ page }) => {
       await page.goto(at.long);

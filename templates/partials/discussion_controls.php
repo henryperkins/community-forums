@@ -37,6 +37,11 @@ if ($search_href !== null) {
     $leads[$search_href] = 'Search within ' . (count($active_tags) > 2 ? 'these ' . count($active_tags) . ' tags' : implode(', ', array_column($active_tags, 'name')));
 }
 if ($save_feed_href !== null) { $leads[$save_feed_href] = 'Save as feed'; }
+// A tag's heading replaces its filter chip. Keep the way back to the same
+// order and read filter on Discussions, including when this tag has no rows.
+if ($path !== '/discussions' && count($active_tags) === 1) {
+    $leads[$discussionUrl([])] = 'Remove ' . $active_tags[0]['name'] . ' filter';
+}
 $addRelated = static fn (string $slug): string => $discussionUrl([...$activeSlugs, $slug]);
 ?>
 <div class="discussion-controls">

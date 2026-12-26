@@ -576,13 +576,18 @@ final class PostController extends Controller
             $composeReturn = '/c/' . (string) $selected['slug'];
         }
 
-        // Fixed-board entry checks whether an account draft already belongs to
-        // a different board (C03). Never prefill A's draft into B, and never
-        // claim to have inspected device-only local storage.
+        // New is the only entry on a populated board. Its native form needs the
+        // same revision-checked recovery as an explicit fixed-board link, even
+        // when the editor never loads. Keep the picker for a draft that needs
+        // a destination, and for a device copy that has already changed boards.
         $crossBoardDraft = null;
-        if ($fixedBoard
+        if (($fixedBoard || $namedBoard)
             && $this->container->get(FeatureFlags::class)->enabled('server_drafts')) {
             $crossBoardDraft = $this->findCrossBoardServerDraft($user, $boards, (int) $selected['id']);
+            if ($namedBoard && $crossBoardDraft !== null
+                && (!$crossBoardDraft['eligible'] || $crossBoardDraft['board_id'] === 0)) {
+                $crossBoardDraft = null;
+            }
         }
 
         // Carry the native form identity through field correction and board switches.
@@ -599,7 +604,7 @@ final class PostController extends Controller
             'compose_submission_key' => $claimed ? null : $key,
             'compose_submission_key_claimed' => $claimed,
             'boards' => $boards,
-            'compose_boards' => $fixedBoard ? null : $boards,
+            'compose_boards' => $fixedBoard || $crossBoardDraft !== null ? null : $boards,
             'compose_return' => $composeReturn,
             'fixed_board' => $fixedBoard,
             'named_board' => $namedBoard,

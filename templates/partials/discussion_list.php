@@ -9,7 +9,7 @@ $unreadQuery = $onlyUnread ? ['unread' => '1'] : [];
 $activeSlugs = array_column($active_tags, 'slug');
 $tagCounts = $tag_counts ?? [];
 ?>
-<?php /* The tags that narrow Discussions, each with its way out. A tag's own page is the filter, so it prints none. */ ?>
+<?php /* A tag's own page puts its removal link in Subjects instead of repeating the heading here. */ ?>
 <?php if ($active_tags !== [] && $path === '/discussions'): ?>
 <div class="discussion-chips" role="group" aria-label="Active filters">
     <?php foreach ($active_tags as $activeTag): ?>

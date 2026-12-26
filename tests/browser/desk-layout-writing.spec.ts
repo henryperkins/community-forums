@@ -109,6 +109,25 @@ async function forget(page: Page) {
   await page.evaluate(() => { Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key)); });
 }
 
+/** Another browser saves while the writer is open, without populating its device storage. */
+async function saveAccountTopic(page: Page) {
+  const board = await page.locator('[data-compose-board-select] option[data-board-slug="phone-rows"]').getAttribute('value');
+  expect(board).toMatch(/^[1-9]\d*$/);
+  const title = 'Which socks?';
+  const saved = await page.request.post('/api/drafts/~2Fthreads', { form: {
+    _token: await page.locator('[name=_token]').first().inputValue(),
+    draft_id: '0', revision: '0', title, body: 'Wool, always.',
+    metadata: JSON.stringify({ state: { version: 1, fields: { board_id: board, title, tag_ids: [] } } }),
+  } });
+  expect(saved.ok()).toBe(true);
+}
+
+/** New topic from the header of the page that is open. */
+async function pressNew(page: Page) {
+  await page.locator('.forum-bar [data-create-trigger]').click();
+  await page.locator('.forum-bar .create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).click();
+}
+
 /** Lines of text, with the key that starts a new one. */
 async function write(page: Page, writer: Writer, lines: number) {
   await editor(page, writer).click();
@@ -503,11 +522,6 @@ test.describe('New topic', () => {
     await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
   });
 
-  /** New topic from the header of the page that is open. */
-  async function pressNew(page: Page) {
-    await page.locator('.forum-bar [data-create-trigger]').click();
-    await page.locator('.forum-bar .create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).click();
-  }
   /** An unfinished topic for Field notes. */
   async function beginTopic(page: Page, saved: string) {
     await TOPIC.open(page);
@@ -562,9 +576,7 @@ test.describe('New topic', () => {
   });
 
   test('words typed before the account has answered stay, with the topic for another board beside them', async ({ page }) => {
-    await beginTopic(page, 'Saved to your account');
     await page.goto('/c/feedback');
-    await forgetDevice(page);
     let answer = () => {};
     const typed = new Promise<void>((resolve) => { answer = resolve; });
     await page.route('**/api/drafts/~2Fthreads', async (route) => {
@@ -573,6 +585,7 @@ test.describe('New topic', () => {
     });
     await pressNew(page);
     await ready(page, TOPIC);
+    await saveAccountTopic(page);
     await page.locator('.compose-title-input').fill('A bench by the lake');
     answer();
     const both = page.locator('.composer-draft-sync.is-conflict');
@@ -589,6 +602,75 @@ test.describe('New topic', () => {
     await page.reload();
     await ready(page, TOPIC);
     await expect(page.locator('.compose-title-input'), 'so a reload has nothing to ask').toHaveValue('Which socks?');
+  });
+
+  async function holdComposerScript(page: Page) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/composer[-.\w]*\.js/, async route => { await held; await route.continue(); });
+    return release;
+  }
+
+  for (const copy of ['account', 'device', 'device without sync'] as const) {
+    test(`a title typed before the composer script loads survives recovery of another board's ${copy} draft`, async ({ page }) => {
+      if (copy === 'device without sync') { setFeature('server_drafts', false); }
+      try { await earlyRecovery(page); }
+      finally { if (copy === 'device without sync') { setFeature('server_drafts', null); } }
+    });
+
+    async function earlyRecovery(page: Page) {
+      // For the device case drop only the account copy before requesting the
+      // next page. The device copy is still there when the script runs.
+      if (copy === 'device') {
+        await beginTopic(page, 'Saved to your account');
+        const token = await page.locator('[name=_token]').first().inputValue();
+        expect((await page.request.post('/api/drafts/~2Fthreads/discard', { form: { _token: token } })).ok()).toBe(true);
+      }
+      if (copy === 'device without sync') { await beginTopic(page, 'Saved on this device'); }
+      const release = await holdComposerScript(page);
+      const dialogs: string[] = [];
+      page.on('dialog', async dialog => { dialogs.push(dialog.type()); await dialog.dismiss(); });
+      const title = page.locator('.compose-title-input');
+      try {
+        await page.goto('/compose?board=feedback', { waitUntil: 'commit' });
+        await title.click();
+        await title.fill('A bench by the lake');
+        if (copy === 'account') { await saveAccountTopic(page); }
+      } finally { release(); }
+      await ready(page, TOPIC);
+      if (copy === 'account') {
+        const both = page.locator('.composer-draft-sync.is-conflict');
+        await expect(both.getByRole('region', { name: 'In this browser' })).toContainText('A bench by the lake');
+        await expect(both.getByRole('region', { name: 'On the server' })).toContainText('Which socks?');
+      } else {
+        const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+        await expect(ask).toContainText('Which socks?');
+        await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+        await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText(copy === 'device' ? 'Saved to your account' : 'Saved on this device');
+        await page.reload();
+        await ready(page, TOPIC);
+      }
+      await expect(title).toHaveValue('A bench by the lake');
+      await expect(editor(page, TOPIC)).toHaveText('');
+      await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+      await title.focus();
+      await expect(title).toBeFocused();
+      expect(dialogs).toEqual([]);
+    }
+  }
+
+  test('a board chosen before the composer script loads survives an account conflict', async ({ page }) => {
+    const release = await holdComposerScript(page);
+    try {
+      await page.goto('/compose?board=feedback', { waitUntil: 'commit' });
+      await page.locator('[data-compose-board-select]').selectOption({ label: 'General' });
+      await saveAccountTopic(page);
+    } finally { release(); }
+    await ready(page, TOPIC);
+    const both = page.locator('.composer-draft-sync.is-conflict');
+    await expect(both.getByRole('region', { name: 'In this browser' })).toContainText('General');
+    await expect(both.getByRole('region', { name: 'On the server' })).toContainText('Field notes');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
   });
 
   test('sets the two versions of a draft beside each other on a ground of their own', async ({ page }) => {
@@ -779,10 +861,33 @@ async function plainForm(page: Page) {
   }
 }
 
+async function plainDraftRecovery(page: Page) {
+  await page.goto('/compose?board=phone-rows');
+  await saveAccountTopic(page);
+  await page.goto('/c/general');
+  await pressNew(page);
+  const notice = page.getByRole('region', { name: 'Existing topic draft on another board' });
+  await expect(notice).toContainText('Which socks?');
+  await expect(notice.getByRole('link', { name: 'Resume draft in #Field notes' })).toHaveAttribute('href', /^\/compose\?draft=\d+$/);
+  await expect(notice.getByRole('link', { name: 'Go back' })).toHaveAttribute('href', '/c/general');
+  await expect(page.locator('.compose-title-input')).toBeDisabled();
+  await expect(page.locator(`${TOPIC.form} .composer-send`)).toBeDisabled();
+  await notice.getByRole('button', { name: /Discard/ }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator('.writing-fixed-board')).toHaveText('General');
+  await expect(page.locator('.compose-title-input')).toBeEditable();
+}
+
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
 
   test('New topic is a plain form in the same column', async ({ page }) => { await plainForm(page); });
+  test('New on a populated board asks about another board’s account draft', async ({ page }) => { await plainDraftRecovery(page); });
+});
+
+test('New on a populated board asks about another board’s account draft with the editor off', async ({ page }) => {
+  setFeature('rich_composer', false);
+  try { await plainDraftRecovery(page); } finally { setFeature('rich_composer', null); }
 });
 
 test('New topic is a plain form at once when the forum\'s editor is switched off', async ({ page }) => {

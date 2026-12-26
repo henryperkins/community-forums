@@ -160,6 +160,20 @@ One fresh review read the whole change against its plan before it was finished. 
 
 Everything that a page got wrong has a check that failed before its fix. One is left: with the Tab key, React, Quote and **Accept answer** come after a post's text although they are drawn above it, as on `main`.
 
+### PR #131 follow-up
+
+These checks cover local changes to `518bd237` with asset manifest `ccdf4183a7f1bd38`. The pictures and earlier measurements above describe the original branch.
+
+- **Writing.** Hold the composer script until the title has been entered or the board changed. A draft arriving from another board leaves the native edits available for comparison. After discarding an older device copy, reload without typing again and check the new title with account sync on and off. From a populated board, check the recovery choices without scripts and with the editor switched off. Old `#new-topic` links reveal the header link.
+- **Inbox and Messages.** Double the text size with both side columns open at 1920 and 2560px. Check reading width, overflow and controls. At 861 × 320 and 1280 × 320, press **Select** and the Inbox menu where they are drawn. Check first-post guidance on both sides of the 860 and 900px boundaries. Open **Report** on a message longer than the reading pane with and without scripts.
+- **Lists.** Remove a tag through **Subjects** and check the destination keeps both the order and Unread. On recent activity, profile topics and posts, and both Following views, hover over the time and check the exact UTC label. Check that a click reaches the intended topic or post, using the title link when scripts are off.
+
+On Windows with PHP 8.3.38 and Playwright 1.61.1, Chromium 149.0.7827.55 and WebKit 26.5 each passed 28 targeted desktop checks and eight phone checks. One desktop check simulates a secondary touchscreen by matching the stylesheet's `any-pointer: coarse` conditions while keeping a mouse primary. A separate check uses Playwright's touch emulation. Chromium also passed 20 draft recovery and tag selection checks from `composer-phase3-drafts.spec.ts` and `composer-taxonomy-release-b.spec.ts`.
+
+The remaining 117 Chromium cases passed across `desk-layout-inbox`, `desk-layout-lists`, `desk-layout-messages`, `desk-layout-others` and `desk-layout-writing`. That brings this follow-up to 145 Chromium desktop layout cases and 209 browser cases in total. The Forum CSS, icons, catalogue and generated asset checks passed, along with all 35 asset and Worker tests. The three replacement files match the SHA-256 values in `config/assets.json`.
+
+On Linux with PHP 8.2.36, MariaDB 10.11.19 and PHPUnit 11.5.56, `composer test -- --display-skipped` passed 4,221 of 4,222 tests with 77,924 assertions. The one skipped migration 0077 rehearsal passed separately with 26 assertions on its required empty `retroboards_thread_intelligence_clean` database. The final run used a temporary `APP_KEY` and a 768 MB CLI memory limit after the initial container runs exposed a missing key and an insufficient memory limit.
+
 ## Seen on `main` too, and left for their own changes
 
 - `.env.example` sets `UPLOADS_PATH=` to nothing, so a new installation writes uploads under `/2026/12` at the root of the disk (`src/Core/Env.php`, `config/config.php`).

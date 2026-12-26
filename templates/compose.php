@@ -15,9 +15,9 @@ $composeBackHref = $compose_return !== '' ? $compose_return : ($composeFixedBoar
 $composeCurrentUrl = '/compose?' . http_build_query(
     array_filter([
         'board' => $composeSelectedSlug,
-        'origin' => $composeFixedBoard ? 'board' : '',
+        'origin' => $composeFixedBoard || $composeCrossBoard !== null ? 'board' : '',
         'return' => $compose_return,
-    ], static fn (string $v): bool => $v !== ''),
+    ], static fn (string $v): bool => $v !== '') + ($compose_tag_query ?? []),
     '',
     '&',
     PHP_QUERY_RFC3986,

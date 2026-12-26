@@ -1928,14 +1928,14 @@
             titles[event.key === 'j' ? Math.min(titles.length - 1, index + 1) : Math.max(0, index - 1)].focus();
         });
     }
-    // What says the rest of itself in a topic row when it is pointed at (a time,
-    // a count, a mark) lies over the row's link for that. A click on it is the
-    // link's. The Inbox's list has already answered a plain one.
+    // Times, counts and marks sit above the row link so their tooltips work.
+    // Forward clicks to the topic or post, preserving the post fragment.
+    // The Inbox's list has already answered a plain click.
     document.addEventListener('click', function (event) {
         if (event.defaultPrevented || !event.target.closest) { return; }
-        var fact = event.target.closest('.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time');
-        var row = fact && !fact.closest('a, button') && fact.closest('.discussion-row, .thread-row, [data-directory-topic]');
-        var link = row && row.querySelector('.discussion-title, .thread-title, :scope > a');
+        var fact = event.target.closest('.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time, :is(.feed-item, .profile-activity-row, .profile-row) time[title]');
+        var row = fact && !fact.closest('a, button') && fact.closest('.discussion-row, .thread-row, [data-directory-topic], .feed-item, .profile-activity-row, .profile-row');
+        var link = row && row.querySelector('.discussion-title, .thread-title, .profile-row-title, :scope > a');
         if (!link) { return; }
         // Synthetic clicks lose the modifiers in WebKit, so a modified click
         // replaces this tab instead of opening one of its own.
@@ -4143,4 +4143,3 @@
         update();
     });
 })();
-

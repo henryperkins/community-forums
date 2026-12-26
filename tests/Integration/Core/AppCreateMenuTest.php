@@ -52,6 +52,7 @@ final class AppCreateMenuTest extends TestCase
             self::assertCount(1, $topicLinks, $path);
             self::assertCount(1, $messageLinks, $path);
             self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
+            self::assertSame($path === '/c/create-room' ? 'new-topic' : '', $topicLinks->item(0)->getAttribute('id'), $path);
             self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
             self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
         }
@@ -139,6 +140,7 @@ final class AppCreateMenuTest extends TestCase
             $link = $dom->query('//a[@data-create-trigger]');
             self::assertCount(1, $link, $path);
             self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            self::assertSame($path === '/c/topic-only' ? 'new-topic' : '', $link->item(0)->getAttribute('id'), $path);
         }
         self::assertGreaterThan(0, $board['id']);
     }

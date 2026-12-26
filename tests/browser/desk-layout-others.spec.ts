@@ -328,6 +328,32 @@ test.describe('search', () => {
   });
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`profile and feed times ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('exposes the exact time above the row link and keeps the post destination', async ({ page }) => {
+      await signInAs(page, READER);
+      for (const [route, selector, title] of [
+        ['/u/wren', '.profile-activity-row', '.profile-activity-title'],
+        ['/u/wren?tab=threads', '.profile-row', '.profile-row-title'],
+        ['/u/wren?tab=posts', '.profile-row', '.profile-row-title'],
+        ['/feed', '.feed-item', '.feed-thread'],
+        ['/feed?view=latest', '.feed-item', '.feed-thread'],
+      ] as const) {
+        await page.goto(route);
+        const row = page.locator(selector).first(), link = row.locator(title), time = row.locator('time');
+        const destination = new URL((await link.getAttribute('href'))!, page.url()).href;
+        // A title alone does not expose a tooltip if the row covers the time.
+        await time.hover();
+        await expect(row.locator('time:hover'), route).toHaveAttribute('title', / UTC$/);
+        await (javaScriptEnabled ? time : link).click();
+        await expect(page, route).toHaveURL(destination);
+      }
+    });
+  });
+}
+
 test.describe('following', () => {
   const PARTS = { row: '', face: '.monogram', who: '.feed-who', time: '.post-time', title: '.feed-thread', words: '.feed-excerpt', board: '.feed-board' };
   const view = (which: number) => `.feed-toolbar .plain-choices > a:nth-child(${which})`;

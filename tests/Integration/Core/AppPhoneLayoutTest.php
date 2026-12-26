@@ -718,13 +718,13 @@ final class AppPhoneLayoutTest extends TestCase
         $member = $this->dom($this->get('/tags/gates'));
         self::assertSame(['Back to Tags', 'Gates', 'Follow tag'], array_map(self::words(...), iterator_to_array($member->query($heading . '/*'), false)));
 
-        // The page is the filter: there is none to take off, and its rows leave the tag out.
+        // Subjects holds the removal link. Neither a chip nor the rows repeat the heading.
         self::assertSame(0, $member->query('//a[@class="discussion-chip"]')->length);
         $row = $this->one($member, '//li[@data-discussion-id="' . $topic['thread_id'] . '"]');
         self::assertSame(['/tags/hinges', '/tags/locks'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($member->query('.//a[@data-tag-kind]', $row), false)));
 
         $panel = $this->one($member, './div[' . self::class('discussion-filter-panel') . ']', $this->one($member, $menu));
-        foreach (['Search within Gates' => '/search?tag=gates', 'Save as feed' => '/settings/boards?tag=gates#saved-feeds-create'] as $words => $href) {
+        foreach (['Search within Gates' => '/search?tag=gates', 'Save as feed' => '/settings/boards?tag=gates#saved-feeds-create', 'Remove Gates filter' => '/discussions'] as $words => $href) {
             self::assertSame($words, self::words($this->one($member, '//main//a[@href="' . $href . '"]')));
             $this->one($member, './a[@href="' . $href . '"]', $panel);
         }

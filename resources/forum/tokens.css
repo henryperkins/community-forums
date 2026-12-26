@@ -200,12 +200,14 @@
     --dur-base: 160ms;
     --dur-slow: 200ms;
     --maxw: 1440px;
-    /* Wider with larger text, up to about a quarter of the window. */
-    --sidebar-w: clamp(232px, 14.5rem, 26vw);
+    /* Side columns share the shell with the reader. They stop growing when
+       the shell does, even on a very wide display with enlarged text. */
+    --shell-w: min(100vw, var(--maxw));
+    --sidebar-w: clamp(232px, 14.5rem, var(--shell-w) * .26);
     /* The Inbox's list beside its reading pane. Larger text widens it too. */
-    --list-w: clamp(408px, 25.5rem, 36vw);
+    --list-w: clamp(408px, 25.5rem, var(--shell-w) * .36);
     /* The list of conversations beside the one that is open, and its line. */
-    --dm-list-w: clamp(272px, 21rem, 26.25vw);
+    --dm-list-w: clamp(272px, 21rem, var(--shell-w) * .2625);
     --pane-w: 320px;
     --pane-min: 260px;
     --topbar-h: 56px;

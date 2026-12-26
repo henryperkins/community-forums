@@ -2015,7 +2015,11 @@
                 && !initial.body && !initial.fields.title && !initial.fields.is_anonymous;
             var rejected = !!form.closest('[data-compose-rejected]');
             if (!localAtOpen && draftForOtherBoard(form, remote)) {
-                if (editedSinceOpen || form._rbEditedBeforeEnhance || Object.keys(touchedFields).length) { renderConflict(server); }
+                // A second device can save after the HTML was rendered. The
+                // native fields were live even before our listeners existed.
+                // Never navigate away from a dirty form or make it inert.
+                if (editedSinceOpen || form._rbEditedBeforeEnhance || Object.keys(touchedFields).length
+                    || draftHasContent(initial) && !prefilledOnly || !form._rbDraftController.canLeave()) { renderConflict(server); }
                 else { askOnOwnForm(form); }
                 return;
             }
@@ -2156,7 +2160,8 @@
             resetAfterCollision: function () {
                 localAtOpen = readLocalDraft(localKey);
                 initial = current(); nativeSource = ''; touchedFields = {};
-                acceptServer(null); conflictServer = null; paused = false; queued = false; editedSinceOpen = false;
+                acceptServer(null); conflictServer = null; paused = false; queued = false;
+                editedSinceOpen = !localAtOpen && !!form._rbReviewDeviceBoard && draftHasContent(initial);
                 if (timer) { clearTimeout(timer); timer = null; }
                 loadAccount();
             },
@@ -2312,7 +2317,9 @@
         location.replace(url.href);
     }
     function fixedDraftGate(form, key, resolved, retryLookup) {
-        var board = form.dataset.composeFixedBoard;
+        // If the native writer was already used, ask about the device copy
+        // here. Navigating to a separate fixed-board page would lose the edits.
+        var board = form.dataset.composeFixedBoard || form._rbReviewDeviceBoard;
         var surface = form.closest('[data-compose]');
         var slot = surface && surface.querySelector('[data-compose-cross-board-slot]');
         if (!board || !slot) { return null; }
@@ -2320,6 +2327,11 @@
         var fieldset = form.closest('[data-compose-draft-gate]');
         var labels = Object.create(null);
         try { Object.assign(labels, JSON.parse(form.dataset.composeEligibleBoards || '{}')); } catch (e) {}
+        if (form._rbReviewDeviceBoard) {
+            Array.from(form.elements.board_id.options).forEach(function (option) {
+                if (!option.disabled) { labels[option.value] = option.textContent; }
+            });
+        }
         var lookedUp = new Set();
         function lookupBoard(id) {
             if (labels[id] || lookedUp.has(id) || !/^[1-9]\d{0,18}$/.test(id)) { return; }
@@ -2335,7 +2347,7 @@
         }
         var server = null, accountKnown = !serverDraftsEnabled(), busy = false;
         var localRecords = null, local = null, undo = null, undoTimer = null, note = '';
-        function foreign(state) { return draftHasContent(state) && state.fields.board_id !== board; }
+        function foreign(state) { return draftHasContent(state) && state.fields.board_id !== (form.dataset.composeNamedBoard || board); }
         function remoteForeign() { return server && foreign(serverDraftState(server)); }
         function blocked() { return !!(local || remoteForeign() || !accountKnown && native || busy); }
         function textNode(tag, value) { var node = document.createElement(tag); node.textContent = value; return node; }
@@ -2498,10 +2510,17 @@
         var key = draftKeyFor(who, context);
         var openingRecords = storedDraft(key), saved = decodeLocalDraft(openingRecords);
         var collision = fixedDraftGate(form, key, function () {
-            var available = readLocalDraft(key);
+            var records = storedDraft(key), available = decodeLocalDraft(records);
             if (available && available.fields.board_id === form.dataset.composeFixedBoard && !draftHasContent(currentState())) {
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, available);
                 form._rbDraftDidRestore();
+            }
+            // The previous draft owned this slot while the decision was open.
+            // Treat words already typed as the first edit of the new draft,
+            // just as if they had been typed immediately after the discard.
+            if (form._rbReviewDeviceBoard && !available && draftHasContent(currentState())) {
+                collision.edit();
+                writeFormDraft(form, key, currentState(), null, records, true);
             }
             if (serverDrafts) { serverDrafts.resetAfterCollision(); }
             updateDiscard();
@@ -5811,13 +5830,35 @@
         var ta = form.querySelector('.composer-input');
         if (!ta || form._rbLeaving) { return; }
         if (!ta.hasAttribute('data-rb-enhanced') && !form._rbPendingDraftFields) {
-            if (form.dataset.composeNamedBoard && draftsEnabled() && !form.hasAttribute('data-no-draft')
-                && ta.value === ta.defaultValue && form.elements.title.value === form.elements.title.defaultValue
-                && draftForOtherBoard(form, readLocalDraft(draftKeyFor(draftUser(), draftContext(form))))) {
-                askOnOwnForm(form);
-                return;
-            }
             form._rbEarlyDraftEdits = {};
+            if (form.dataset.composeNamedBoard && draftsEnabled() && !form.hasAttribute('data-no-draft')) {
+                // The plain form appears after one second even on a slow
+                // connection. Compare against the server values, not a snapshot
+                // taken when this script eventually arrived.
+                if (ta.value !== ta.defaultValue) { form._rbEditedBeforeEnhance = true; }
+                if (form.elements.title.value !== form.elements.title.defaultValue) { form._rbEarlyDraftEdits.title = true; }
+                var selected = form.elements.board_id.selectedOptions[0];
+                if (selected && !selected.defaultSelected) { form._rbEarlyDraftEdits.board_id = true; }
+                form.querySelectorAll('[name="is_anonymous"], [name="tag_ids[]"]').forEach(function (box) {
+                    if (box.checked !== box.defaultChecked) { form._rbEarlyDraftEdits[draftName(box)] = true; }
+                });
+                var local = readLocalDraft(draftKeyFor(draftUser(), draftContext(form)));
+                var nativeGate = form.closest('[data-compose-draft-gate]');
+                if (draftForOtherBoard(form, local) || nativeGate && !local) {
+                    if (!form._rbEditedBeforeEnhance && !Object.keys(form._rbEarlyDraftEdits).length) {
+                        askOnOwnForm(form);
+                        return;
+                    }
+                    form._rbReviewDeviceBoard = form.dataset.composeNamedBoard;
+                }
+                if (nativeGate) {
+                    // A local board change can precede its account autosave.
+                    // Let ordinary reconciliation compare the two versions.
+                    nativeGate.disabled = false;
+                    form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]').hidden = true;
+                    delete form.dataset.crossBoardBlocked;
+                }
+            }
             form._rbInitialDraft = draftSnapshot(form, ta.value);
             if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { setDraftAssurance(form, 'checking'); }
             // Native input is already live while the optional editor downloads.

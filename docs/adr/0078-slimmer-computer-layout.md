@@ -47,11 +47,11 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 | --- | --- |
 | Discussions | The name with **All** and **Unread**, then the order (with the row size) and **Subjects**. A topic is two lines: its title with the replies and the time in columns at the end, then its state, tags, author and board |
 | A board | The name with **Follow** and **Board details**; under it what the board is for, how many topics and unread, and **Mark all read**. Pointing at a topic shows the ring that marks it read or unread |
-| A tag | The same line, then the tools of Discussions |
+| A tag | The same line, then the tools of Discussions. **Subjects** lets a reader remove the tag and return to Discussions with the same order and Unread choice |
 | A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. What a curator can do with a published Living Brief is one line under it. The reply box rests on one 44px line. Opened, it scrolls only when a reply is longer than its room |
-| Inbox | From 1280px the list is 408px wide and the topic opens beside it; below that it takes the list's place. The view, its order, **Select**, the page's menu and the reading pane's switch share one line. A row gives the title, why the topic is there and its state, then who and where with the replies, the star and ⋯ |
+| Inbox | From 1280px the list starts at 408px wide and the topic opens beside it. Below that the topic takes the list's place. The view, its order, **Select**, the page's menu and the reading pane's switch share a line that wraps above the list when needed. A row gives the title, why the topic is there and its state, then who and where with the replies, the star and ⋯ |
 | Boards | The order and how many topics to show are two menus. A board is one line with its description and counts, and each of its topics is one line. What Boards is for comes before the list for a visitor and after it for a member |
-| Messages | From 901px the conversations, the conversation and its details stand side by side on one ground. A conversation starts with one line saying who it is with. The message box is one line until you use it. Pointing at a message shows its ⋯ |
+| Messages | From 901px the list, conversation and details stand side by side. When only the list is shown, it carries the first-post requirement and the link to write that post. A conversation starts with one line saying who it is with. The message box is one line until you use it. Report opens just below the ⋯ button, even on a long message |
 | Notifications, Following, Top contributors, Tags, Members online, Connections | The line, then plain rows. Tags and people stand in two columns, and a tag is its colored square and its name |
 | Search | The field, how many results and up to three menus on the line. The page scrolls like any other |
 | A profile | Who they are on the page's own ground, what you can do beside the name, the numbers on one line, five tabs in words, then activity with **Most active in** beside it |
@@ -124,7 +124,8 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 And at every width:
 
 - A theme package can lay a picture behind the page. It no longer runs under topic lists or the words you are typing: those stand on the page's own color, which `BrandPalette` now pairs with the text there.
-- **New** on a board asks about an unfinished topic for another board, and New topic no longer waits a second for an editor that is switched off.
+- **New** on a board asks about an unfinished topic for another board. The server offers recovery for account drafts even without scripts. A late draft check keeps edits made during loading on the page. Old links to `#new-topic` reach the header's topic link.
+- With larger text the side list, Inbox list and conversation list grow in proportion to the available layout width, up to the 1440px shell limit. The header, side list and Inbox keep touch targets when a mouse and touchscreen are both available.
 - A result on Search is printed in the order it is drawn, so the Tab key takes its title first in every browser.
 - **Escape** with a menu open in the header closes that menu, not the correction behind it, and it closes the **New message** window from its message box.
 - An unread dot, a pin, a reply count and a time keep their tooltips although the whole row is one link.
