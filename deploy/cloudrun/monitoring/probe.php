@@ -123,7 +123,7 @@ function monitoringMain(): int
         if (!is_string($token) || $token === '') {
             throw new RuntimeException('missing_identity');
         }
-        $project = 'rising-woods-449718-v6';
+        $project = 'gen-lang-client-0728802797';
         $scheduler = 'retroboards-scheduler@' . $project . '.iam.gserviceaccount.com';
         $now = time();
         $snapshot['jobs'] = [];
@@ -155,7 +155,7 @@ function monitoringMain(): int
         }
 
         $stage = 'backups';
-        $data = monitoringJsonGet('https://sqladmin.googleapis.com/sql/v1beta4/projects/' . $project . '/instances/imladris-boards/backupRuns?maxResults=100', $token);
+        $data = monitoringJsonGet('https://sqladmin.googleapis.com/sql/v1beta4/projects/' . $project . '/instances/retroboards-db/backupRuns?maxResults=100', $token);
         $latest = null;
         foreach ($data['items'] ?? [] as $backup) {
             if (($backup['type'] ?? '') === 'AUTOMATED' && ($backup['status'] ?? '') === 'SUCCESSFUL' && !empty($backup['endTime'])) {

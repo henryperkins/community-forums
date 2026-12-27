@@ -53,7 +53,7 @@
   "vars": {
     // The Cloud Run service every dynamic request is forwarded to. Only
     // callers with an ID token for this URL get in (worker/origin.mjs).
-    "ORIGIN_URL": "https://retroboards-616731728350.us-east4.run.app",
+    "ORIGIN_URL": "https://retroboards-694206832770.us-east4.run.app",
 
     "APP_URL": "https://forum.candidary.online"
   }

@@ -10,16 +10,19 @@
 #     --config=deploy/cloudrun/cloudbuild.yaml \
 #     --substitutions=_SHA="$(git rev-parse HEAD)"
 #
+# In a new project the service and jobs do not exist yet, so the first build
+# stops after the push and configure.sh deploys that image (runbook §1a).
+#
 # Only the image changes here. Service and job settings (env, secrets, Cloud SQL,
 # the /data bucket, scaling) live on the resources themselves; see the runbook.
 
 substitutions:
   _SHA: ""
   _REGION: us-east4
-  _IMAGE: us-east4-docker.pkg.dev/rising-woods-449718-v6/retroboards/app
+  _IMAGE: us-east4-docker.pkg.dev/gen-lang-client-0728802797/retroboards/app
   _SERVICE: retroboards
 
-serviceAccount: projects/rising-woods-449718-v6/serviceAccounts/retroboards-deploy@rising-woods-449718-v6.iam.gserviceaccount.com
+serviceAccount: projects/gen-lang-client-0728802797/serviceAccounts/retroboards-deploy@gen-lang-client-0728802797.iam.gserviceaccount.com
 
 options:
   logging: CLOUD_LOGGING_ONLY

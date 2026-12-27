@@ -18,7 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-PROJECT = "rising-woods-449718-v6"
+PROJECT = "gen-lang-client-0728802797"
 REGION = "us-east4"
 JOB = "retroboards-monitor"
 SA = f"{JOB}@{PROJECT}.iam.gserviceaccount.com"
@@ -132,7 +132,7 @@ def ensure_collector(api):
         gcloud("iam", "service-accounts", "create", JOB, "--display-name=RetroBoards read-only monitoring")
     for role in ["roles/cloudsql.client", "roles/cloudsql.viewer"]:
         gcloud("projects", "add-iam-policy-binding", PROJECT, f"--member=serviceAccount:{SA}", f"--role={role}")
-    gcloud("secrets", "add-iam-policy-binding", "imladris-boards-app-password", f"--member=serviceAccount:{SA}", "--role=roles/secretmanager.secretAccessor")
+    gcloud("secrets", "add-iam-policy-binding", "retroboards-db-app-password", f"--member=serviceAccount:{SA}", "--role=roles/secretmanager.secretAccessor")
     gcloud("iam", "service-accounts", "add-iam-policy-binding", SA,
            f"--member=serviceAccount:retroboards-deploy@{PROJECT}.iam.gserviceaccount.com", "--role=roles/iam.serviceAccountUser")
     for job in ["retroboards-cron-5m", "retroboards-cron-6h", "retroboards-cron-0310", "retroboards-cron-0700"]:
@@ -150,7 +150,7 @@ def ensure_collector(api):
                 env.append({"name": key, "value": value.strip().strip('"')})
     if {item["name"] for item in env} != allowed:
         raise SetupError("Missing bounded database environment")
-    env.append({"name": "DB_PASSWORD", "valueSource": {"secretKeyRef": {"secret": "imladris-boards-app-password", "version": "latest"}}})
+    env.append({"name": "DB_PASSWORD", "valueSource": {"secretKeyRef": {"secret": "retroboards-db-app-password", "version": "latest"}}})
     probe = (HERE / "probe.php").read_text()
     if not probe.startswith("<?php\n"):
         raise SetupError("Unexpected probe format")
@@ -161,7 +161,7 @@ def ensure_collector(api):
             "containers": [{"image": image, "command": ["php"], "args": ["-r", probe.removeprefix("<?php\n")], "env": env,
                             "resources": {"limits": {"cpu": "1", "memory": "512Mi"}},
                             "volumeMounts": [{"name": "cloudsql", "mountPath": "/cloudsql"}]}],
-            "volumes": [{"name": "cloudsql", "cloudSqlInstance": {"instances": [f"{PROJECT}:{REGION}:imladris-boards"]}}],
+            "volumes": [{"name": "cloudsql", "cloudSqlInstance": {"instances": [f"{PROJECT}:{REGION}:retroboards-db"]}}],
             # Private-IP-only instance: the same Direct VPC egress as ../configure.sh.
             "vpcAccess": {"networkInterfaces": [{"network": "default", "subnetwork": "default"}], "egress": "PRIVATE_RANGES_ONLY"},
         }},
@@ -251,7 +251,7 @@ def verify(api):
     scheduler = json.loads(gcloud("scheduler", "jobs", "describe", JOB, f"--location={REGION}", "--format=json"))
     collector_ok = (template.get("serviceAccount") == SA and container.get("command") == ["php"]
                     and container.get("args") == ["-r", probe]
-                    and secret_refs == {"DB_PASSWORD": "imladris-boards-app-password"}
+                    and secret_refs == {"DB_PASSWORD": "retroboards-db-app-password"}
                     and {x["name"] for x in environment} == {"DB_SOCKET", "DB_DATABASE", "DB_USERNAME", "DB_EMULATE_PREPARES", "DB_PASSWORD"}
                     and template.get("maxRetries", 0) == 0 and template.get("timeout") == "180s"
                     and scheduler.get("state") == "ENABLED" and scheduler.get("schedule") == "*/15 * * * *"
@@ -277,7 +277,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "plan":
-            result = {"uptime_check": uptime_config(), "policies": list(policy_configs("REPLACED_ON_APPLY", "PROTECTED_OWNER_CHANNEL")), "collector": {"job": JOB, "schedule": "*/15 * * * *", "identity": SA, "database_read_only": True, "secret_names": ["imladris-boards-app-password"], "grace_seconds": 1800, "automated_backup_stale_seconds": 129600}}
+            result = {"uptime_check": uptime_config(), "policies": list(policy_configs("REPLACED_ON_APPLY", "PROTECTED_OWNER_CHANNEL")), "collector": {"job": JOB, "schedule": "*/15 * * * *", "identity": SA, "database_read_only": True, "secret_names": ["retroboards-db-app-password"], "grace_seconds": 1800, "automated_backup_stale_seconds": 129600}}
         else:
             api = Api()
             result = apply(api, args) if args.action == "apply" else verify(api)

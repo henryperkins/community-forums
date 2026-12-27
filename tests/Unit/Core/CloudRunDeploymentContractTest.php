@@ -37,7 +37,7 @@ final class CloudRunDeploymentContractTest extends TestCase
         self::assertSame('/data/packages', $env['PACKAGES_STORAGE_PATH']);
         // The built-in Cloud SQL connector, by socket; it does its own TLS.
         self::assertStringContainsString('--set-cloudsql-instances="$SQL_INSTANCE"', $configure);
-        self::assertSame('/cloudsql/rising-woods-449718-v6:us-east4:imladris-boards', $env['DB_SOCKET']);
+        self::assertSame('/cloudsql/gen-lang-client-0728802797:us-east4:retroboards-db', $env['DB_SOCKET']);
         self::assertArrayNotHasKey('DB_HOST', $env);
         self::assertArrayNotHasKey('DB_SSL', $env);
         self::assertSame('https://forum.candidary.online', $env['APP_URL']);
@@ -51,7 +51,7 @@ final class CloudRunDeploymentContractTest extends TestCase
         // Each secret env var names the Secret Manager secret behind it.
         foreach ([
             'APP_KEY' => 'retroboards-app-key',
-            'DB_PASSWORD' => 'imladris-boards-app-password',
+            'DB_PASSWORD' => 'retroboards-db-app-password',
             'MAIL_CLOUDFLARE_API_TOKEN' => 'retroboards-cloudflare-email-token',
         ] as $var => $secret) {
             self::assertArrayNotHasKey($var, $env);
@@ -155,6 +155,57 @@ final class CloudRunDeploymentContractTest extends TestCase
         self::assertStringContainsString('metadata.labels.app=retroboards AND metadata.labels.role=cron', $pipeline);
         // The service deploys (and migrates) before any job runs new code.
         self::assertLessThan(strpos($pipeline, 'id: update-jobs'), strpos($pipeline, 'id: deploy-service'));
+    }
+
+    public function test_bootstrap_creates_a_private_backed_up_database_in_the_project_configure_uses(): void
+    {
+        $bootstrap = $this->read('deploy/cloudrun/bootstrap.sh');
+        $configure = $this->read('deploy/cloudrun/configure.sh');
+        $pipeline = $this->read('deploy/cloudrun/cloudbuild.yaml');
+
+        // One project, region, database and bucket across both scripts,
+        // env.yaml and the deploy pipeline.
+        self::assertSame(1, preg_match('/^PROJECT=(\S+)$/m', $configure, $project));
+        $project = $project[1];
+        self::assertStringContainsString("\nPROJECT={$project}\n", $bootstrap);
+        self::assertStringContainsString("\nREGION=us-east4\n", $bootstrap);
+        self::assertStringContainsString("\nREGION=us-east4\n", $configure);
+        self::assertStringContainsString("\nSQL_NAME=retroboards-db\n", $bootstrap);
+        self::assertStringContainsString('SQL_INSTANCE="$PROJECT:$REGION:retroboards-db"', $configure);
+        self::assertSame('/cloudsql/' . $project . ':us-east4:retroboards-db', $this->env()['DB_SOCKET']);
+        self::assertStringContainsString('DATA_BUCKET="$PROJECT-retroboards-data"', $bootstrap);
+        self::assertStringContainsString('DATA_BUCKET="$PROJECT-retroboards-data"', $configure);
+        self::assertStringContainsString('us-east4-docker.pkg.dev/' . $project . '/retroboards/app', $pipeline);
+        self::assertStringContainsString('serviceAccounts/retroboards-deploy@' . $project . '.iam.gserviceaccount.com', $pipeline);
+
+        // A private address only, reached over configure.sh's VPC egress;
+        // daily backups with point-in-time recovery; no accidental deletion.
+        foreach ([
+            '--network=default --no-assign-ip',
+            '--ssl-mode=ENCRYPTED_ONLY',
+            '--backup-start-time=',
+            '--retained-backups-count=7',
+            '--enable-bin-log',
+            '--deletion-protection',
+        ] as $flag) {
+            self::assertStringContainsString($flag, $bootstrap);
+        }
+        self::assertStringContainsString('--vpc-egress=private-ranges-only', $configure);
+        self::assertStringContainsString('--uniform-bucket-level-access --public-access-prevention', $bootstrap);
+
+        // Secrets travel through pipes, never command lines, and an existing
+        // secret (an imported app key) is never replaced.
+        self::assertStringContainsString('| g secrets create "$1" --replication-policy=automatic --data-file=-', $bootstrap);
+        self::assertStringContainsString('if ! exists secrets describe "$1"; then', $bootstrap);
+        self::assertStringContainsString('--data-binary @-', $bootstrap);
+        self::assertStringNotContainsString('--password', $bootstrap);
+        self::assertStringNotContainsString('--root-password', $bootstrap);
+        // Every secret configure.sh always wires exists after bootstrap; the
+        // email token is added separately (runbook §7).
+        foreach (['retroboards-app-key', 'retroboards-db-app-password'] as $secret) {
+            self::assertStringContainsString('new_secret ' . $secret . ' ', $bootstrap);
+            self::assertStringContainsString(' ' . $secret . '"', $configure);
+        }
     }
 
     public function test_console_batch_runs_every_command_in_order_and_reports_any_failure(): void

@@ -54,7 +54,7 @@ final class CloudflareDeploymentContractTest extends TestCase
         self::assertStringContainsString('upstream.headers.set("X-Forwarded-For", clientIp)', $origin);
         self::assertStringContainsString('upstream.headers.delete("X-Forwarded-For")', $origin);
         self::assertStringContainsString('"X-Serverless-Authorization"', $origin);
-        self::assertStringContainsString('"ORIGIN_URL": "https://retroboards-616731728350.us-east4.run.app"', $config);
+        self::assertStringContainsString('"ORIGIN_URL": "https://retroboards-694206832770.us-east4.run.app"', $config);
         // Cron work moved to Cloud Scheduler. Only an explicit empty list removes
         // deployed schedules; a missing key would leave them firing.
         self::assertStringContainsString('"triggers": { "crons": [] }', $config);

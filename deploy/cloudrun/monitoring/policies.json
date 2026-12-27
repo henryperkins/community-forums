@@ -286,7 +286,7 @@
       {
         "displayName": "automated database backup failed or stale",
         "conditionMatchedLog": {
-          "filter": "(resource.type=\"cloudsql_database\" AND resource.labels.database_id=\"rising-woods-449718-v6:imladris-boards\" AND protoPayload.methodName=\"cloudsql.instances.automatedBackup\" AND protoPayload.metadata.windowStatus=(\"STATUS_FAILED\" OR \"STATUS_SKIPPED\")) OR (resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"retroboards-monitor\" AND jsonPayload.event=\"retroboards_monitor\" AND jsonPayload.status=\"ok\" AND jsonPayload.automated_backup_stale=true)"
+          "filter": "(resource.type=\"cloudsql_database\" AND resource.labels.database_id=\"gen-lang-client-0728802797:retroboards-db\" AND protoPayload.methodName=\"cloudsql.instances.automatedBackup\" AND protoPayload.metadata.windowStatus=(\"STATUS_FAILED\" OR \"STATUS_SKIPPED\")) OR (resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"retroboards-monitor\" AND jsonPayload.event=\"retroboards_monitor\" AND jsonPayload.status=\"ok\" AND jsonPayload.automated_backup_stale=true)"
         }
       }
     ],

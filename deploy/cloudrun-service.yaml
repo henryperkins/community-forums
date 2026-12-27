@@ -1,4 +1,7 @@
 # Historical RetroBoards Cloud Run snapshot from 2026-10-11, revision retroboards-00011-rhf.
+# It describes the previous project, rising-woods-449718-v6, which the origin left in
+# December 2026 (docs/runbooks/deployment-cloud-run.md §12). Never apply it to the
+# current project: deploy/cloudrun/configure.sh owns the live service there.
 # The automatic main deployment uses deploy/cloudrun/cloudbuild.yaml instead.
 # Validate from the repository root (does not deploy):
 # gcloud run services replace deploy/cloudrun-service.yaml --region=us-east4 --project=rising-woods-449718-v6 --dry-run

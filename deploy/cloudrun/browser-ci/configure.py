@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from urllib.parse import urlsplit
 
-PROJECT = 'rising-woods-449718-v6'
+PROJECT = 'gen-lang-client-0728802797'
 REGION = 'us-east4'
 REPO = 'henryperkins/community-forums'
 SA = f'retroboards-browser-ci@{PROJECT}.iam.gserviceaccount.com'

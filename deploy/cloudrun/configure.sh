@@ -8,14 +8,20 @@ set -euo pipefail
 #
 # Deploys change only the image (cloudbuild.yaml). This script keeps the image
 # the service already runs, so it never rolls code back; pass IMAGE=... only on
-# the first run, before the service exists.
+# the first run, before the service exists. In a new project, bootstrap.sh
+# creates what this script assumes: the database, bucket, accounts and secrets.
 #
 # Runbook: docs/runbooks/deployment-cloud-run.md
 
-PROJECT=rising-woods-449718-v6
+# Git Bash on Windows rewrites arguments that look like POSIX paths, which
+# would turn the container's mount path /data into a Windows path. File
+# arguments (env.yaml, the job env copy) still need that rewriting.
+export MSYS2_ARG_CONV_EXCL="${MSYS2_ARG_CONV_EXCL:+$MSYS2_ARG_CONV_EXCL;}--add-volume-mount="
+
+PROJECT=gen-lang-client-0728802797
 REGION=us-east4
 SERVICE=retroboards
-SQL_INSTANCE="$PROJECT:$REGION:imladris-boards"
+SQL_INSTANCE="$PROJECT:$REGION:retroboards-db"
 DATA_BUCKET="$PROJECT-retroboards-data"
 RUNTIME_SA="retroboards-app@$PROJECT.iam.gserviceaccount.com"
 EDGE_SA="retroboards-edge@$PROJECT.iam.gserviceaccount.com"
@@ -31,9 +37,9 @@ CRON_JOBS=(
     "retroboards-cron-0700|0 7 * * *|worker:digest"
 )
 
-# The instance has only a private IP (the project enforces
-# constraints/sql.restrictPublicIp), so the service and every job reach it over
-# Direct VPC egress on the default network. Only private ranges use the VPC.
+# The instance has only a private IP (bootstrap.sh), so the service and every
+# job reach it over Direct VPC egress on the default network. Only private
+# ranges use the VPC.
 VPC_EGRESS=(--network=default --subnet=default --vpc-egress=private-ranges-only)
 
 # /data is the uploads bucket, owned by www-data (uid/gid 33) in the container.
@@ -44,7 +50,7 @@ DATA_VOLUME="name=data,type=cloud-storage,bucket=$DATA_BUCKET,mount-options=uid=
 # secret scanner: these are secret names, never values.
 SECRET_REFS=(
     "APP_KEY retroboards-app-key"
-    "DB_PASSWORD imladris-boards-app-password"
+    "DB_PASSWORD retroboards-db-app-password"
 )
 # Until this secret exists the mailer reports itself unconfigured and the
 # outbox holds every message; nothing is dropped. Only a definite NOT_FOUND
@@ -53,6 +59,7 @@ SECRET_REFS=(
 # would silently unwire a working token on the service and every job.
 if email_state=$(gcloud secrets versions describe latest --secret=retroboards-cloudflare-email-token \
     --project="$PROJECT" --format='value(state)' 2>&1); then
+    email_state="${email_state//$'\r'/}"
     if [ "$email_state" != "ENABLED" ]; then
         echo "configure.sh: retroboards-cloudflare-email-token's latest version is $email_state; enable one first" >&2
         exit 1
@@ -70,8 +77,9 @@ done
 
 IMAGE="${IMAGE:-$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" \
     --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || true)}"
+IMAGE="${IMAGE//$'\r'/}"
 if [ -z "$IMAGE" ]; then
-    echo "configure.sh: no $SERVICE service yet; run once with IMAGE=<image> (runbook §4)" >&2
+    echo "configure.sh: no $SERVICE service yet; run once with IMAGE=<image> (runbook §1a)" >&2
     exit 1
 fi
 
