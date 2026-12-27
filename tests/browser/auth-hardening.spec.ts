@@ -82,12 +82,14 @@ test.describe('login and logout, hardened', () => {
     await page.goto('/inbox');
     await expect(page.locator('[data-inbox-row]').first()).toBeVisible();
 
-    // The skip link is focusable at both widths; the rail only on desktop.
+    // The skip link is focusable at both widths; the rail only where it stands
+    // beside the Inbox, which takes 88rem.
     await page.locator('a.skip-link').focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/inbox#main$/);
 
     if (info.project.name === 'desktop') {
+      await page.setViewportSize({ width: 1440, height: 800 });
       await page.locator('a.board-rail-item[href="/c/general"]').focus();
       await Promise.all([page.waitForURL(/\/c\/general$/), page.keyboard.press('Enter')]);
       await page.goto('/inbox');

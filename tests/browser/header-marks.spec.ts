@@ -304,7 +304,7 @@ const PILLS: [keyof Contract['topics'], string[]][] = [
   ['retention', ['icon-solved']],
 ];
 
-test('every header pill leads with its mark, 1em of the pill and in its ink', async ({ page }, info) => {
+test('every header pill leads with its mark, in its ink', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   for (const [role, icons] of PILLS) {
@@ -318,7 +318,8 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     for (const p of pills) {
       expect(p.tag, `"${p.text}" leads with its mark`).toBe('svg');
       expect(p.hidden, `"${p.text}": the mark is decorative`).toBe('true');
-      expect(Math.abs(p.width - p.font), `"${p.text}": the mark is 1em (${p.width} against ${p.font})`).toBeLessThanOrEqual(0.5);
+      // 1em of the pill on a phone, the size of the icon setting on a computer (ADR 0078).
+      expect(Math.abs(p.width - (isPhone(info) ? p.font : 16)), `"${p.text}": the size of the mark (${p.width} beside ${p.font}px words)`).toBeLessThanOrEqual(0.5);
       expect(p.markInk, `"${p.text}": the mark is in the pill's ink`).toBe(p.ink);
     }
     await noSidewaysScroll(page, `the ${role} topic at ${px} px`);
@@ -335,8 +336,8 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   const count = page.locator('.thread-byline > .row-count');
   await expect(count).toHaveCount(1);
   const lead = await leadOf(count);
-  // The mark is drawn at the size of the line's 14px figures, as on a topic's row.
-  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', 14, 'true']);
+  // The mark is as large as on a topic's row: the line's 14px on a phone, 16px on a computer.
+  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', isPhone(info) ? 14 : 16, 'true']);
   await expect(count.locator('.row-count-n')).toHaveText('42');
   // The noun is clipped from sight but read with the number.
   const noun = await box(count.locator('.row-count-noun'));
@@ -345,7 +346,7 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   await expect(page.locator('.thread-byline')).not.toContainText('42 replies 42');
 });
 
-test('a byline keeps 1234 beside its mark and wraps whole words at enlarged text on a 320 px phone', async ({ page }, info) => {
+test('a byline keeps 1,234 beside its mark and wraps whole words at enlarged text on a 320 px phone', async ({ page }, info) => {
   test.skip(!isPhone(info), 'A 320 px phone.');
   await ready(page);
   await page.setViewportSize({ width: 320, height: 760 });
@@ -370,7 +371,7 @@ test('a byline keeps 1234 beside its mark and wraps whole words at enlarged text
         numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
       };
     });
-    expect(m.text).toBe('1234');
+    expect(m.text).toBe('1,234');
     if (root === 32) expect(m.height, 'enlarged text wraps').toBeGreaterThan(m.lineHeight * 1.5);
     expect(m.numberLines, 'the count stays whole').toBe(1);
     expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
@@ -843,8 +844,8 @@ test('Topic tools\' Status history keeps its chevron at the row\'s end', async (
   expect(Math.abs(end.contentRight - end.chevronRight), `Topic tools' chevron ends its row (${end.chevronRight}, ${end.contentRight})`).toBeLessThanOrEqual(1.5);
 });
 
-test('under Larger icons the marks beside words grow to 20 px; pill and count marks keep their sizes', async ({ page }, info) => {
-  test.skip(isPhone(info), 'Measured once; the phone draws the same marks.');
+test('under Larger icons every mark in the header of a topic or a board grows to 20 px', async ({ page }, info) => {
+  test.skip(isPhone(info), 'On a phone the marks in pills and beside counts keep the size of the words.');
   await ready(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await setAppearance(page, 'icon_size', 'large');
@@ -857,9 +858,9 @@ test('under Larger icons the marks beside words grow to 20 px; pill and count ma
 
   await page.goto(`/t/${contract.topics.retention}`);
   const pills = await pillsOf(page);
-  expect(Math.abs(pills[0].width - pills[0].font), 'the Solved pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
+  expect(pills[0].width, 'the Solved pill\'s mark').toBe(20);
   await page.goto(contract.tally.path);
-  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 14 px').toBe(14);
+  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark').toBe(20);
   // The head's Watch control draws its bell at the icon size; its panel's rows lead with theirs.
   expect((await leadOf(watchControl(page))).width, 'the Watch control\'s bell').toBe(20);
   const panel = await openWatch(page);

@@ -311,6 +311,8 @@ async function expectVisibleFocus(control: Locator): Promise<void> {
 }
 
 test('desktop pane shortcuts keep focus visible and preserve focus outside the pane', async ({ page }, info) => {
+  // Wide enough for the boards, the topics and the topic being read (ADR 0078).
+  await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, 'bob');
   await visit(page, '/inbox?scope=mine');
   const rail = page.getByRole('button', { name: 'Board rail', exact: true });

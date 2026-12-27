@@ -242,20 +242,28 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/messages\/\d+/);
 
-      // The standalone compose page also carries a list on wide screens.
-      // It shares .reading with a conversation but has no message stream.
+      // The compose form stands alone until more than 55rem remain beside the
+      // boards. It shares .reading with a conversation but has no message stream.
       await page.setViewportSize({ width: 1024, height: 360 });
       await page.goto('/messages/new');
       await setText(page, '200%');
+      await expect(first).toBeHidden();
+      const to = page.locator('.dm-compose .dm-to-input:visible, .dm-compose [name="to"]:visible').first();
+      await to.focus();
+      await to.scrollIntoViewIfNeeded();
+      await expectExposed(to);
+      if (javaScriptEnabled) await page.screenshot({ path: shot('messages-new-1024-200-percent') });
+      // With room for both, the list beside the form is as short as the window.
+      await page.setViewportSize({ width: 1440, height: 360 });
+      await setText(page, '150%');
       await expect(first).toBeVisible();
       await first.focus();
       await first.scrollIntoViewIfNeeded();
       await expectExposed(first);
       if (javaScriptEnabled) {
         await first.evaluate(el => el.scrollIntoView({ block: 'center' }));
-        await page.screenshot({ path: shot('messages-new-1024-200-percent') });
+        await page.screenshot({ path: shot('messages-new-1440-150-percent') });
       }
-      const to = page.locator('.dm-compose .dm-to-input:visible, .dm-compose [name="to"]:visible').first();
       await to.focus();
       await to.scrollIntoViewIfNeeded();
       await expectExposed(to);
@@ -302,7 +310,7 @@ test('a long board name leaves New topic in reach on a phone, and nothing is pin
 // ---- 5. The signed-in desktop bar under enlarged text ---------------------------
 
 test('the stacked header leaves a readable Inbox preview on short screens', async ({ page }, info) => {
-  test.skip(isPhone(info), 'The desktop project covers both sides of the split-pane breakpoint.');
+  test.skip(isPhone(info), 'This case sets its own short viewports.');
   await signIn(page, 'admin@retro.test');
   await page.setViewportSize({ width: 1024, height: 360 });
   await page.goto('/inbox');
@@ -319,8 +327,8 @@ test('the stacked header leaves a readable Inbox preview on short screens', asyn
   await expectExposed(title);
   for (const [width, height] of [[1024, 360], [896, 414], [1280, 450], [1024, 360]]) {
     await page.setViewportSize({ width, height });
-    if (width < 1280) await expect(back).toBeVisible();
-    else await expect(back).toBeHidden();
+    // Two panes need 59rem, which doubled text doesn't leave in any window.
+    await expect(back).toBeVisible();
     for (const block of [title, paragraph]) {
       await block.evaluate(el => el.scrollIntoView({ block: 'center' }));
       await expectExposed(block);

@@ -101,11 +101,14 @@ test('document-scrolling rails stay below the header and fill the remaining view
     expect(rail.y + rail.height).toBeLessThanOrEqual(801);
     await capture(page, info, `settings-scrolled-${register}`);
     // Fixed-height routes have a different scroll owner, but the same visible offset.
-    for (const route of ['/', '/inbox', '/search', '/compose']) {
+    // Beside the Inbox and its reading pane the rail needs a wide window (ADR 0078).
+    for (const [route, width] of [['/', 1280], ['/inbox', 1440], ['/search', 1280], ['/compose', 1280]] as const) {
+      await page.setViewportSize({ width, height: 800 });
       await page.goto(route);
       const header = (await page.locator('.forum-bar').boundingBox())!;
-      expect((await page.locator('[data-sidebar]').boundingBox())!.y).toBeCloseTo(header.y + header.height, 0);
+      expect((await page.locator('[data-sidebar]').boundingBox())!.y, route).toBeCloseTo(header.y + header.height, 0);
     }
+    await page.setViewportSize({ width: 1280, height: 800 });
   }
 });
 
@@ -114,17 +117,20 @@ test('every member route, the inbox included, shares one centred shell frame', a
   await login(page);
   // The inbox once lifted the cap for itself, so above 1280px the rail jumped to
   // the window edge on the way in and back under the lockup on the way out.
+  // Beside its list and the open topic the rail needs 88rem. In a smaller window it
+  // waits behind the header's button there, and the two have the whole frame (ADR 0078).
   const routes = ['/', '/c/chrome-place', fixture.topic, '/inbox', '/messages', '/notifications', '/search', '/compose', '/settings/account'];
   const frame = () => page.evaluate(() => {
     const box = (selector: string) => {
       const rect = document.querySelector(selector)!.getBoundingClientRect();
       return [Math.round(rect.x), Math.round(rect.width)];
     };
-    // A page without a heading prints no context row (ADR 0077), and New topic hides its own.
-    const row = document.querySelector<HTMLElement>('.forum-subheader');
+    // A page's name and tools stand over its own column: the queue in the inbox, the conversations in Messages.
+    const tools = document.querySelector<HTMLElement>('.forum-subheader');
+    const [row, page] = [tools, document.querySelector('#main')!].map(el => el?.getBoundingClientRect());
     return {
-      shell: box('.app-shell'), rail: box('[data-sidebar]'), main: box('#main'),
-      subheader: row?.offsetWidth ? box('.forum-subheader') : null, header: box('.forum-bar [data-panel-form="rail"]')[0],
+      shell: box('.app-shell'), rail: box('[data-sidebar]'), main: box('#main'), header: box('.forum-bar [data-panel-form="rail"]')[0],
+      toolsInside: !row?.width || (row.left >= page!.left - 0.5 && row.right <= page!.right + 0.5),
     };
   });
   for (const width of [1280, 1440, 1920]) {
@@ -134,7 +140,8 @@ test('every member route, the inbox included, shares one centred shell frame', a
       expect((await page.goto(route))!.status()).toBe(200);
       const measured = await frame();
       reference ??= measured;
-      expect(measured, `${route} at ${width}px`).toEqual({ ...reference, subheader: measured.subheader && reference.subheader });
+      const drawer = route === '/inbox' && width === 1280;
+      expect(measured, `${route} at ${width}px`).toEqual(drawer ? { ...reference, rail: [0, 0], main: reference.shell, header: 0 } : reference);
     }
     expect(reference!.shell[1]).toBeLessThanOrEqual(1440);
     // The header starts where the rail does, with the switch over the rail's marks (ADR 0078).
@@ -171,12 +178,17 @@ test('the inbox reading pane keeps every formatting command reachable inside the
     await page.locator(`[data-inbox-row] a[data-inbox-preview-url][href="${fixture.topic}"]`).click();
     await expect(page.locator('[data-inbox-reading-content]')).toContainText('Chrome regression body.');
     // The pane's reply box rests on one line, as the topic dock does, until
-    // someone answers; its formatting row belongs to the open box.
+    // someone answers. Format lists the commands, and can keep them as a row.
     const reply = page.locator('[data-inbox-reading] .reply-composer');
-    await expect(reply.locator('.composer-toolbar')).toBeHidden();
+    const row = reply.locator('.composer-toolbar');
+    await expect(row).toBeHidden();
     await reply.locator('.composer-input:visible, .ProseMirror:visible').first().click();
     await expect(reply).toHaveClass(/\bis-expanded\b/);
-    await reply.locator('.composer-toolbar').scrollIntoViewIfNeeded();
+    if (!await row.isVisible()) {
+      await reply.getByRole('button', { name: 'Format', exact: true }).click();
+      await reply.getByRole('button', { name: 'Show formatting row', exact: true }).click();
+    }
+    await row.scrollIntoViewIfNeeded();
   };
   const formattingRow = () => page.evaluate(() => {
     const pane = document.querySelector('[data-inbox-reading]')!.getBoundingClientRect();
@@ -189,7 +201,7 @@ test('the inbox reading pane keeps every formatting command reachable inside the
     return { pane: pane.width, names: shown.map(button => button.name), clipped: shown.filter(button => !button.inside).map(button => button.name) };
   });
 
-  const wholeRow = ['Bold', 'Italic', 'Strike', 'Inline code', 'Quote', 'Heading', 'Bullet list', 'Numbered list', 'Code block', 'Spoiler', 'Link'];
+  const wholeRow = ['Bold', 'Italic', 'Strike', 'Inline code', 'Quote', 'Heading', 'Bullet list', 'Numbered list', 'Code block', 'Spoiler', 'Link', 'Task list'];
 
   // With the board rail open the queue is the --list-w column (408px) and the
   // pane takes the rest of --maxw, about 600px: room for the whole row. Below
@@ -230,7 +242,7 @@ test('plain error headers expose only real pane targets and preserve member pref
   await expect(page.locator('[data-panel-form="rail"]')).toHaveCount(1);
 });
 
-test('Discussions owns tag pages, Boards owns canonical topics, and folder rows share active and unread state', async ({ page }, info) => {
+test('Discussions owns tag pages, Boards owns canonical topics, and one row of the rail holds the current board', async ({ page }, info) => {
   await login(page);
   for (const route of ['/tags', '/tags/chrome-tag']) {
     expect((await page.goto(route))!.status()).toBe(200);
@@ -251,11 +263,14 @@ test('Discussions owns tag pages, Boards owns canonical topics, and folder rows 
     const rows = page.locator('[data-sidebar] a[href="/c/chrome-place"]');
     await expect(rows).toHaveCount(2);
     for (const row of await rows.all()) {
-      await expect(row).toHaveClass(/is-active/);
-      await expect(row).toHaveAttribute('aria-current', 'page');
       await expect(row).not.toHaveCSS('cursor', 'default');
       await expect(row).toHaveAttribute('data-board-slug', 'chrome-place');
     }
+    // The folder's is a shortcut. The category's says where the reader is (ADR 0078).
+    await expect(rows.first()).not.toHaveClass(/is-active/);
+    await expect(rows.first()).not.toHaveAttribute('aria-current', /.+/);
+    await expect(rows.last()).toHaveClass(/is-active/);
+    await expect(rows.last()).toHaveAttribute('aria-current', 'page');
   }
   await capture(page, info, 'topic-parent-state');
 });
@@ -356,7 +371,8 @@ test('native admin area navigation and board shortcuts work without JavaScript',
     await page.goto('/c/chrome-place');
     const rows = page.locator('[data-sidebar] a[href="/c/chrome-place"]');
     await expect(rows).toHaveCount(2);
-    for (const row of await rows.all()) await expect(row).toHaveAttribute('aria-current', 'page');
+    await expect(rows.first()).not.toHaveAttribute('aria-current', /.+/);
+    await expect(rows.last()).toHaveAttribute('aria-current', 'page');
     await rows.first().click();
     await expect(page).toHaveURL(/\/c\/chrome-place$/);
     await noOverflow(page);

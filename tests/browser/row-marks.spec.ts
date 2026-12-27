@@ -230,11 +230,12 @@ test('an Inbox note never squeezes the author off the count\'s line', async ({ p
   }
 });
 
-test('a Discussions row says who, in where, so the board is not read as the author', async ({ page }) => {
+test('a Discussions row parts who from where, so the board is not read as the author', async ({ page }, info) => {
   await ready(page);
   await page.goto('/discussions');
-  // The board and the author share one muted line; the word between them tells
-  // them apart, and the board needs no sign of its own (ADRs 0077, 0078).
+  // The board and the author share one muted line. A word between them tells them
+  // apart on a phone, a dot on a computer, and the board needs no sign of its own (ADRs 0077, 0078).
+  const between = info.project.name === 'mobile' ? /^" in\s" \/ ""$/ : /^"\s+\u00b7\s+" \/ ""$/;
   const rows = page.locator('.discussion-row').filter({ has: page.locator('.discussion-board') });
   expect(await rows.count(), 'the dataset lists rows with their board').toBeGreaterThan(0);
   for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
@@ -242,7 +243,7 @@ test('a Discussions row says who, in where, so the board is not read as the auth
     const board = row.locator('.discussion-board');
     const author = row.locator('.discussion-author');
     await expect(board.locator('.hash'), `row ${i}: the board is its name`).toBeHidden();
-    expect(await author.evaluate((el) => getComputedStyle(el, '::after').content), `row ${i}: "in" is drawn and not read out`).toMatch(/^" in\s" \/ ""$/);
+    expect(await author.evaluate((el) => getComputedStyle(el, '::after').content), `row ${i}: what parts them is drawn and not read out`).toMatch(between);
     const [who, where] = [await box(author), await box(board)];
     expect(where.y > who.y + 2 || where.x >= who.x + who.width - 0.5, `row ${i}: the board follows the author`).toBe(true);
   }
@@ -481,19 +482,18 @@ test('targets in a phone row keep their floors and do not overlap', async ({ pag
   expect(overlaps(select, menu)).toBe(false);
 });
 
-test('row marks keep their own size; the side list follows the icon setting', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'Measured once; the phone draws the same marks.');
+test('the marks of the header, of rows and of the side list follow the icon setting', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'On a phone a row\'s marks keep the size of the words.');
   await ready(page);
+  // Wide enough that the side list stands beside the Inbox and its pane (ADR 0078).
+  await page.setViewportSize({ width: 1440, height: 900 });
   const measure = async () => {
     await page.goto('/inbox');
     const width = (locator: Locator) => locator.evaluate((svg) => svg.getBoundingClientRect().width);
-    const pill = page.locator('[data-inbox-row] .thread-row-chips .chip .icon').first();
     return {
       count: await width(page.locator('[data-inbox-row] .row-count .icon').first()),
       mark: await width(page.locator('[data-inbox-row] .thread-mark .icon').first()),
-      pill: await width(pill),
-      pillFont: await pill.evaluate((svg) => parseFloat(getComputedStyle(svg.closest('.chip')!).fontSize)),
-      // The header's own marks are 20px at either setting (ADR 0078).
+      pill: await width(page.locator('[data-inbox-row] .thread-row-chips .chip .icon').first()),
       bell: await width(page.locator('.forum-bar [data-bell] .icon')),
       side: await width(page.locator('.board-rail [data-menu-link="tags"] .icon')),
     };
@@ -502,13 +502,8 @@ test('row marks keep their own size; the side list follows the icon setting', as
   await setAppearance(page, 'icon_size', 'large');
   await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
   const large = await measure();
-  for (const sizes of [standard, large]) {
-    expect(sizes.count).toBe(14);
-    expect(sizes.mark).toBe(14);
-    expect(sizes.pill).toBe(sizes.pillFont);
-  }
-  expect([standard.bell, large.bell]).toEqual([20, 20]);
-  expect(large.side).toBeGreaterThan(standard.side);
+  expect(standard).toEqual({ count: 16, mark: 16, pill: 16, bell: 20, side: 18 });
+  expect(large).toEqual({ count: 20, mark: 20, pill: 20, bell: 22, side: 22 });
   await setAppearance(page, 'icon_size', 'standard');
 });
 

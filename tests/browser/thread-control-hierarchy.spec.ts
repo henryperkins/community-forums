@@ -733,7 +733,7 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     });
   }
 
-  test('with a mouse ⋯ rests as a muted glyph, and the quick tools come on hover and on focus', async ({ page }, info) => {
+  test('with a mouse ⋯ rests as a plain glyph, and the quick tools come on hover and on focus', async ({ page }, info) => {
     test.skip(info.project.name === 'mobile', 'touch finds the same in the menu');
     await signIn(page);
     await page.goto(topics.question);
@@ -748,13 +748,13 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await expect(more).toBeVisible();
     expect(await more.evaluate((el) => { const style = getComputedStyle(el); return [style.borderTopWidth, style.backgroundColor, style.boxShadow]; }))
       .toEqual(['0px', 'rgba(0, 0, 0, 0)', 'none']);
-    const [glyph, muted] = await more.evaluate((el) => {
-      const hex = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim().replace('#', '');
+    const [glyph, words] = await more.evaluate((el) => {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--text-body').trim().replace('#', '');
       const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
       const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
       return [getComputedStyle(el).color, `rgb(${r}, ${g}, ${b})`];
     });
-    expect(glyph, '⋯ is drawn in the muted text colour').toBe(muted);
+    expect(glyph, '⋯ is drawn in the colour of the text').toBe(words);
     await shot(page, info, 'u12-rest');
 
     await post.hover();
@@ -864,7 +864,7 @@ async function textContrast(element: Locator): Promise<number> {
 // topic and the Commend reaction, and a phone has no tooltip.
 test.describe('U11 · an author\'s number says it is reputation', () => {
   for (const root of ['', '32px'] as const) {
-    test(`the number and the word stand after the author's name${root ? ' at 200% text' : ''}`, async ({ page }, info) => {
+    test(`the number and the word stand ${root ? "under the author's name at 200% text" : "after the author's name"}`, async ({ page }, info) => {
       test.skip(info.project.name === 'mobile', 'a phone says it in a line under the name');
       await signIn(page);
       await page.goto(topics.question);
@@ -875,13 +875,24 @@ test.describe('U11 · an author\'s number says it is reputation', () => {
       const name = (await post.locator('.post-author').boundingBox())!;
       const time = (await post.locator('.post-time').boundingBox())!;
       const box = (await standing.boundingBox())!;
-      expect(box.x, 'after the name').toBeGreaterThanOrEqual(name.x + name.width);
-      expect(Math.abs(box.y + box.height / 2 - name.y - name.height / 2), 'on its line').toBeLessThanOrEqual(3);
-      expect(box.x + box.width, 'before the time').toBeLessThanOrEqual(time.x);
+      if (root) {
+        // Enlarged, they have a line of their own, so the name and the tools keep theirs (ADR 0078).
+        expect(box.y, 'under the name').toBeGreaterThanOrEqual(name.y + name.height - 1);
+        expect(Math.abs(box.x - name.x), 'from the same edge').toBeLessThanOrEqual(1.5);
+      } else {
+        expect(box.x, 'after the name').toBeGreaterThanOrEqual(name.x + name.width);
+        expect(Math.abs(box.y + box.height / 2 - name.y - name.height / 2), 'on its line').toBeLessThanOrEqual(3);
+        expect(box.x + box.width, 'before the time').toBeLessThanOrEqual(time.x);
+      }
       expect(await brokenWords(standing)).toEqual([]);
       expect(await textContrast(standing)).toBeGreaterThanOrEqual(4.5);
-      // Nothing in the post runs past it but 2px of the menu's own target, around its mark.
-      expect(await post.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(2);
+      // Nothing in the post runs past it but the rim of the menu's own target, around its mark.
+      const past = await post.evaluate((el) => {
+        const menu = el.querySelector('[data-post-menu] > summary')!.getBoundingClientRect();
+        return { any: el.scrollWidth - el.clientWidth, rim: menu.right - el.getBoundingClientRect().right };
+      });
+      expect(past.rim, "the rim stays in the page's own margin").toBeLessThanOrEqual(root ? 6 : 2);
+      expect(past.any).toBeLessThanOrEqual(Math.max(0, Math.round(past.rim)));
       await standing.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.mouse.move(1, 1);
       await shot(page, info, `u11-reputation${root ? '-large-text' : ''}`);

@@ -8,9 +8,11 @@ import path from 'node:path';
  *
  * Appearance → Icon size draws standard icons at 16px or larger icons at 20px
  * wherever an icon takes the shared --icon-size: menus, toolbars, rails and
- * buttons. Marks sized for rows, chips, reactions and empty states keep their
- * own sizes, and the settings rail draws the current section with Fluent's
- * Filled artwork. Runs against the design's own dataset
+ * buttons. On a computer a row's marks follow the setting too, and the marks
+ * that lead a list or stand for a control are 2px larger than it (--icon-ui and
+ * --icon-emphasis in resources/forum/layout.css). Marks sized for reactions and
+ * empty states keep their own sizes, and the settings rail draws the current
+ * section with Fluent's Filled artwork. Runs against the design's own dataset
  * (tests/browser/forum-inbox-fixture.php).
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
@@ -105,11 +107,12 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
   expect(painted.stroke).toBe('none');
 
   // The page carries a desktop rail and a phone disclosure; measure the one shown.
+  // The rail's marks are 2px larger than the member's setting.
   const railIcon = (p: Page) => p.locator('.settings-rail-link[data-settings-key="appearance"]:visible .icon').first();
   const rail = railIcon(page);
   const railVisible = await rail.isVisible();
   if (railVisible) {
-    expect(await iconBox(rail)).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
+    expect(await iconBox(rail)).toMatchObject({ width: 18, viewBox: '0 0 16 16' });
   }
   // The settings lie straight on the page (ADRs 0077, 0078).
   const settings = page.locator('#main');
@@ -121,7 +124,7 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
   expect(await iconBox(largePreview)).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
   if (railVisible) {
     const active = await iconBox(rail);
-    expect(active).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
+    expect(active).toMatchObject({ width: 22, viewBox: '0 0 20 20' });
     // The current section is drawn Filled; the same link elsewhere is Regular.
     await page.goto('/settings/privacy');
     const inactive = await iconBox(railIcon(page));
@@ -136,7 +139,7 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
   await page.emulateMedia({ colorScheme: 'light' });
 });
 
-test('larger icons grow menus, toolbars and buttons but not row marks', async ({ page }, info) => {
+test('larger icons grow menus, toolbars, buttons and the marks on a row', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Measured at the desktop layout; the phone layout is captured above and below.');
   await signIn(page);
 
@@ -144,12 +147,8 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
     await page.goto('/inbox');
     const bell = await iconBox(page.locator('.forum-bar [data-bell] .icon'));
     const star = await iconBox(page.locator('[data-inbox-row] .star-toggle .icon').first());
-    // A pill's mark is drawn at the pill's own type size (ADR 0072), so it is
-    // compared with the pill's font size rather than a fixed accent size.
-    const chips = page.locator('.thread-row-inbox .thread-row-chips .icon');
-    const chip = (await chips.count()) > 0
-      ? { ...(await iconBox(chips.first())), font: await chips.first().evaluate((svg) => parseFloat(getComputedStyle(svg.closest('.chip')!).fontSize)) }
-      : null;
+    // A row's marks are as large as the setting on a computer, whatever the size of their words.
+    const chip = await iconBox(page.locator('.thread-row-inbox .thread-row-chips .icon').first());
     await page.locator('details.identity-menu > summary').click();
     const menu = await iconBox(page.locator('.identity-menu-panel a[href="/drafts"] .icon, .identity-menu-panel a[href^="/u/"] .icon').first());
     await page.locator('details.identity-menu > summary').click();
@@ -161,22 +160,22 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   await setIconSize(page, 'large');
   const large = await measure();
   expect(large.menu).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
-  expect(large.toolbar).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
-  expect(large.bell.width).toBe(20);
+  // A post's tools and the bell are 2px larger than the setting.
+  expect(large.toolbar).toMatchObject({ width: 22, viewBox: '0 0 20 20' });
+  expect(large.bell.width).toBe(22);
   // An Inbox row's star is a button at the row's end, so it follows the setting too (ADR 0078).
   expect(large.star.width).toBe(20);
-  if (large.chip) expect(large.chip.width).toBe(large.chip.font);
+  expect(large.chip.width).toBe(20);
   await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-larger') });
 
   await setIconSize(page, 'standard');
   const standard = await measure();
   expect(standard.menu).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
-  expect(standard.toolbar).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
-  // The bell alone is its control, so it keeps 20px at either size (ADR 0078).
+  expect(standard.toolbar).toMatchObject({ width: 18, viewBox: '0 0 16 16' });
+  // The bell alone is its control, so it is never smaller than 20px (ADR 0078).
   expect(standard.bell.width).toBe(20);
   expect(standard.star.width).toBe(16);
-  if (standard.chip) expect(standard.chip.width).toBe(standard.chip.font);
-  if (large.chip && standard.chip) expect(large.chip.width).toBe(standard.chip.width);
+  expect(standard.chip.width).toBe(16);
   await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-standard') });
 });
 

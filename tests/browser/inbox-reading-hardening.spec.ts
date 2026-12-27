@@ -173,8 +173,8 @@ test('the queue is the list rail and the topic being read takes the rest of the 
         monogram: Array.from(row.querySelectorAll(':scope > .monogram, :scope > .avatar-wrap')).filter((el) => el.getClientRects().length > 0).length,
       };
     });
-    // The topic list is 408px (--list-w, ADR 0078).
-    expect(seen.list).toBe(408);
+    // The topic list is 408px, and 450px where the window has the room (ADR 0078).
+    expect(seen.list).toBe(width === 1280 ? 408 : 450);
     expect(seen.reading).toBeGreaterThanOrEqual(560);
     expect(seen.preview).toBeGreaterThanOrEqual(480);
     // A row gives its title the row's width, and no picture stands before it.

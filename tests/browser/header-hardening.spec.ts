@@ -296,13 +296,14 @@ test('the pane toggles name the pane and appear only where it can show', async (
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/inbox');
-  const rail = page.getByRole('button', { name: 'Board rail' });
+  // Beside a list and a topic there is no room for the boards, so their list opens over
+  // the page (ADR 0078): its button says whether it is open, the pane's whether it is shown.
+  const drawer = page.getByRole('button', { name: 'Open board rail', exact: true });
   const reading = page.getByRole('button', { name: 'Reading pane' });
-  await expect(rail).toBeVisible();
+  await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+  expect(await drawer.getAttribute('aria-pressed')).toBeNull();
   await expect(reading).toBeVisible();
-  for (const toggle of [rail, reading]) {
-    expect(await toggle.getAttribute('aria-expanded')).toBeNull();
-  }
+  expect(await reading.getAttribute('aria-expanded')).toBeNull();
   const pressed = await reading.getAttribute('aria-pressed');
   const flipped = pressed === 'true' ? 'false' : 'true';
   const saved = page.waitForResponse((r) => r.url().endsWith('/settings/member-surfaces') && r.request().method() === 'POST');
@@ -315,4 +316,11 @@ test('the pane toggles name the pane and appear only where it can show', async (
   await reading.click();
   expect((await restored).status()).toBe(303);
   await expect(reading).toHaveAttribute('aria-pressed', pressed!);
+  // A wide window has room for all three, and both buttons are switches.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const rail = page.getByRole('button', { name: 'Board rail', exact: true });
+  for (const toggle of [rail, reading]) {
+    await expect(toggle).toHaveAttribute('aria-pressed', /^(true|false)$/);
+    expect(await toggle.getAttribute('aria-expanded')).toBeNull();
+  }
 });

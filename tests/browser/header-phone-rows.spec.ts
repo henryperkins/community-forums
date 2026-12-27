@@ -157,14 +157,17 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
     .filter((el) => getComputedStyle(el).display !== 'none')
     .map((el) => Array.from(el.classList).find((name) => /^(forum-bar-|nav-toggle)/.test(name))));
   if (info.project.name === 'desktop') {
-    // Above the drawer breakpoint the side list's switch comes first and the routes sit beside the lockup, as drawn.
-    await page.goto('/inbox');
+    // Where the board list stands beside the page its switch comes first, and the routes sit beside the lockup, as drawn.
+    await page.goto('/discussions');
     expect(await order()).toEqual(['forum-bar-panel-form', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
     // Crossing the breakpoint moves them with the layout, and back.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(order).toEqual(['nav-toggle', 'forum-bar-lockup', 'forum-bar-searchwrap', 'forum-bar-right', 'forum-bar-surfaces']);
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect.poll(order).toEqual(['forum-bar-panel-form', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
+    // The Inbox keeps that list in the drawer until 88rem remain, so the drawer's button takes the switch's place.
+    await page.goto('/inbox');
+    await expect.poll(order).toEqual(['nav-toggle', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
     return;
   }
   await page.goto('/inbox');
