@@ -3059,7 +3059,9 @@
             if (!navName || !headerName) { return; }
             var shown = headerName.getClientRects().length > 0;
             var markAlone = !shown && !!headerMark && headerMark.getClientRects().length > 0;
-            navName.hidden = !markAlone && headerName.scrollWidth <= headerName.clientWidth;
+            // A line that is cut runs past the box. A third line lies under it.
+            var cut = headerName.scrollWidth > headerName.clientWidth || headerName.scrollHeight > headerName.clientHeight * 1.25;
+            navName.hidden = !markAlone && !cut;
         };
         var nativeNavOpen = window.location.hash === '#' + sidebar.id;
         var navFallbackFocused = document.activeElement && document.activeElement.matches('[data-nav-fallback], [data-nav-close]');

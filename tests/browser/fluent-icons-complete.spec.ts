@@ -12,7 +12,9 @@ import path from 'node:path';
  * fields, chevrons, the structure arrows, the private-board lock, the pane
  * toggles, the admin bell and the admin console's flash marks) draw the set's
  * artwork. Marks with a size of their own keep it; icon buttons and rows follow
- * the member's icon size; nothing draws a stroked or hand-made icon. Data:
+ * the member's icon size, and on a computer the marks that lead a list or stand
+ * for a control are 2px larger than it (--icon-emphasis in
+ * resources/forum/layout.css); nothing draws a stroked or hand-made icon. Data:
  * tests/browser/fluent-icons-fixture.php.
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
@@ -135,8 +137,10 @@ test('notification rows draw each type its Fluent icon at the member\'s icon siz
     }));
     expect(drawn.map((icon) => icon.name).sort()).toEqual(NOTIFICATION_ICONS);
     const px = size === 'large' ? 20 : 16;
+    // On a computer the mark leads its row: 2px larger than the setting and at least 20px.
+    const width = info.project.name === 'desktop' ? Math.max(20, px + 2) : px;
     for (const icon of drawn) {
-      expect(icon, icon.name).toMatchObject({ width: px, viewBox: `0 0 ${px} ${px}`, stroke: 'none' });
+      expect(icon, icon.name).toMatchObject({ width, viewBox: `0 0 ${px} ${px}`, stroke: 'none' });
       expect(icon.fill, icon.name).not.toBe('none');
     }
     expect(await strayIcons(page)).toEqual([]);
@@ -183,8 +187,9 @@ test('the composer draws Fluent formatting icons at the member\'s icon size', as
       expect(icon.viewBox, icon.action).toBe(`0 0 ${art} ${art}`);
       expect(icon.stroke, icon.action).toBe('none');
       expect(icon.fill, icon.action).not.toBe('none');
-      // Narrow layouts show only the essential actions.
-      if (icon.shown) expect(icon.width, icon.action).toBe(px);
+      // Narrow layouts show only the essential actions. On a computer the row's
+      // marks are 2px larger than the setting.
+      if (icon.shown) expect(icon.width, icon.action).toBe(info.project.name === 'desktop' ? px + 2 : px);
     }
     const insert = form.getByRole('button', { name: 'Insert', exact: true });
     await insert.click();
@@ -238,7 +243,7 @@ test('the verification page draws Fluent emblems at 48px', async ({ page }, info
   await page.locator('.auth-card').screenshot({ path: shot(info.project.name, 'verify-ok') });
 });
 
-test('marks keep their own sizes while buttons follow the icon size', async ({ page }, info) => {
+test('buttons and the marks that lead a list follow the icon size', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Measured at the desktop layout; the sweep below covers the phone.');
   await signIn(page, MEMBER);
   await page.goto('/c/general');
@@ -264,18 +269,24 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     await page.goto('/compose');
     await measure('lock', page.locator('.board-rail-item.is-locked .board-rail-lock').first());
     const art = `0 0 ${px} ${px}`;
+    // The header's search and the board list's lock are 2px larger than the
+    // setting; only the note about saved drafts keeps a size of its own.
     expect(marks).toEqual({
-      'way back': { width: px, viewBox: art }, search: { width: 16, viewBox: art },
-      field: { width: 16, viewBox: art },
-      drafts: { width: 12, viewBox: art }, lock: { width: 11, viewBox: art },
+      'way back': { width: px, viewBox: art }, search: { width: px + 2, viewBox: art },
+      field: { width: px, viewBox: art },
+      drafts: { width: 12, viewBox: art }, lock: { width: px + 2, viewBox: art },
     });
     await page.locator('.board-rail-item.is-locked').first().screenshot({ path: shot(info.project.name, `rail-lock-${size}`) });
 
     // The pane toggles draw Panel Regular while the pane is hidden and Panel
-    // Filled while it is shown. The sidebar's is one of the header's marks, which
-    // are 20px at either size; the reading pane's follows the icon size.
+    // Filled while it is shown. The sidebar's is one of the header's marks that
+    // stand alone, 2px larger than the setting and at least 20px; the reading
+    // pane's follows the icon size. The board list stands beside the Inbox, and
+    // has a toggle there, from 88rem (ADR 0078).
+    const alone = Math.max(20, px + 2);
+    await page.setViewportSize({ width: 1440, height: 800 });
     await page.goto('/inbox');
-    for (const [kind, width] of [['rail', 20], ['reading', px]] as const) {
+    for (const [kind, width] of [['rail', alone], ['reading', px]] as const) {
       const button = page.locator(`[data-panel-form="${kind}"] .forum-bar-railtoggle`);
       const on = await button.evaluate((el) => el.classList.contains('is-on'));
       const shown = button.locator(on ? '.forum-bar-toggle-on' : '.forum-bar-toggle-off');
@@ -289,7 +300,7 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     // With its label gone, the search glyph is the control and as large as the header's others.
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto('/inbox');
-    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(20);
+    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(alone);
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 });

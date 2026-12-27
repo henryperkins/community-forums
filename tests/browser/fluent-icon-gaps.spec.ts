@@ -36,8 +36,11 @@ const SIZES: Size[] = ['standard', 'large'];
 const SCHEMES: Scheme[] = ['light', 'dark'];
 // Standard icons draw 16px artwork and larger icons 20px (ADR 0060).
 const ARTWORK: Record<Size, number> = { standard: 16, large: 20 };
-// `.chip svg` sizes any mark inside a chip.
+// `.chip svg` sizes any mark inside a chip on a phone. On a computer a chip's
+// Dismiss is .95 of its type: 14px in the search form, 15px in the composer.
 const CHIP_MARK = 11;
+const SEARCH_CHIP_MARK = 13.3;
+const COMPOSER_CHIP_MARK = 14.25;
 
 type Fixture = {
   member: string;
@@ -249,7 +252,8 @@ test('the single New topic trigger draws Comment Add when Messages is off', asyn
       await expect(trigger.locator('svg.icon')).toHaveCount(1);
       const icon = trigger.locator('svg.icon-new-topic');
       // The marks of a phone's header stand without a frame, so they are 20px at either size (ADR 0077).
-      await expectDrawn(icon, info.project.name === 'mobile' ? 20 : ARTWORK[size], ARTWORK[size]);
+      // On a computer New's mark is 2px larger than the member's setting (--icon-emphasis).
+      await expectDrawn(icon, info.project.name === 'mobile' ? 20 : ARTWORK[size] + 2, ARTWORK[size]);
       await expectInside(icon, trigger);
       await expectInkInBothRegisters(page, icon, async (scheme) => {
         if (size === 'standard' || scheme === 'light') await capture(trigger, info, `new-topic-trigger-${size}-${scheme}`);
@@ -323,7 +327,7 @@ test('remove chips draw Dismiss, keep their names and hold no typed cross', asyn
     await expect(searchChip).toHaveAccessibleName('Remove Accessibility');
     await expect(searchChip).toHaveText('Accessibility');
     const searchIcon = searchChip.locator('svg.icon-x');
-    await expectDrawn(searchIcon, CHIP_MARK, ARTWORK[size]);
+    await expectDrawn(searchIcon, info.project.name === 'mobile' ? CHIP_MARK : SEARCH_CHIP_MARK, ARTWORK[size]);
     await expectInside(searchIcon, searchChip);
     await expectInkInBothRegisters(page, searchIcon, async (scheme) => {
       if (size === 'standard' || scheme === 'light') await capture(row, info, `search-chips-${size}-${scheme}`);
@@ -336,7 +340,7 @@ test('remove chips draw Dismiss, keep their names and hold no typed cross', asyn
     await expect(composerChip).toBeVisible();
     await expect(composerChip).toHaveText('Accessibility');
     const composerIcon = composerChip.locator('svg.icon-x');
-    await expectDrawn(composerIcon, CHIP_MARK, ARTWORK[size]);
+    await expectDrawn(composerIcon, info.project.name === 'mobile' ? CHIP_MARK : COMPOSER_CHIP_MARK, ARTWORK[size]);
     await expectInside(composerIcon, composerChip);
     await expectInkInBothRegisters(page, composerIcon, async (scheme) => {
       // On a computer the chips stand among the tags to choose from, so the list draws no box of its own.

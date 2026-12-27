@@ -219,6 +219,25 @@ This run used Linux PHP 8.5.4, MariaDB 11.8.10, PHPUnit 11.5.56 and Playwright 1
 
 The generated application assets under test are `app-8b5f1cf1cd39d40a.js`, `composer-cdf08f01d879e64d.js` and `forum-theme-style-BXh11Nbz.css`.
 
+## A longer forum name (2026-12-27)
+
+A visitor's header holds **Sign up** and **Log in**, which leave the forum's name 80px on a phone 320px wide, 120px at 360px and 150px at 390px. "WordPress AI Forums" needs more than that on one line, so it ended in "…". It now takes a second line there.
+
+[Before and after](before-after-forum-name.png): `main` at `90cb55d3` is on the left, with the same data on both sides. The rows are a visitor at 390 and 360px, a member at 360px, and the dark theme.
+
+At every width from 320 to 860px the name is whole now and the header is 93px high, as before. The name was cut, and now has two lines, at these widths:
+
+| Font | A visitor | A member |
+| --- | --- | --- |
+| Inter, as in these pictures | 320–394px | 320–383px |
+| Roboto, which Android phones use | 320–376px | 320–372px |
+
+- **Longer names and larger text.** The second line is given while the 48px row holds two, up to text about a third larger. A name that needs a third line, a single long word, and larger text than that end in "…", and the side menu gives the whole name.
+- **Browsers.** Chromium, Firefox and WebKit draw the same lines. One difference: WebKit draws no "…" where a word inside a longer name is itself wider than the room, which takes a word of about 13 letters at 320 to 344px. The side menu gives the whole name there as well.
+- **Checks.** Two new ones in `phone-layout.spec.ts` and a longer one in `phone-layout-menu.spec.ts` failed before the change.
+
+An iPhone's own font isn't available here, so its widths are not measured.
+
 ## Not verified
 
 - A physical iPhone or the installed Safari browser. The follow-up ran automated WebKit and Firefox checks.

@@ -220,12 +220,16 @@ async function viewMenu(page: Page): Promise<{ menu: Locator; combined: boolean 
   return { menu: page.locator(combined ? '.inbox-compact-menu' : '.inbox-scope-menu'), combined };
 }
 
-const ICON_SIZES = [['standard', 16], ['large', 20]] as const;
+/** The marks of the rail at each icon setting: a computer draws them 2px larger than a phone (ADR 0078). */
+const iconSizes = (info: TestInfo) => {
+  const more = isPhone(info) ? 0 : 2;
+  return [['standard', 16 + more], ['large', 20 + more]] as const;
+};
 
 test('every rail row leads with its mark at either icon size and keeps its row', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
-  for (const [setting, size] of ICON_SIZES) {
+  for (const [setting, size] of iconSizes(info)) {
     await setAppearance(page, 'icon_size', setting);
     await page.goto('/inbox');
     const rail = await openRail(page, info);
@@ -269,7 +273,7 @@ test('every rail row leads with its mark at either icon size and keeps its row',
 test('a long board name wraps beside its mark and keeps its unread count in the row', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
-  for (const [setting, size] of ICON_SIZES) {
+  for (const [setting, size] of iconSizes(info)) {
     await setAppearance(page, 'icon_size', setting);
     await page.goto('/inbox');
     const rail = await openRail(page, info);
@@ -316,11 +320,12 @@ test('the private and hidden marks reach 3:1 in both registers, on a selected ro
     for (const [word, slug] of [['Private', contract.private.slug], ['Hidden', contract.hidden.slug]] as const) {
       for (const url of ['/inbox', `/c/${slug}`]) {
         await page.goto(url);
-        // The folder lists both boards first.
-        const mark = page.locator('[data-sidebar]').getByRole('img', { name: word, exact: true }).first();
-        await expect(mark).toBeVisible();
+        // One row holds the page being read: the category's, or the folder's for a board only it lists.
         const selected = url !== '/inbox';
-        await expect(mark.locator('xpath=..')).toHaveClass(selected ? /\bis-active\b/ : /^(?!.*\bis-active\b)/);
+        const rows = page.locator('[data-sidebar]').locator(selected ? '.board-rail-item.is-active' : '.board-rail-item:not(.is-active)');
+        const mark = rows.getByRole('img', { name: word, exact: true }).first();
+        if (selected) await expect(rows).toHaveCount(1);
+        await expect(mark).toBeVisible();
         expect(await inkContrast(mark), `${scheme}: the ${word} mark${selected ? ' on its selected row' : ''}`).toBeGreaterThanOrEqual(3);
       }
     }

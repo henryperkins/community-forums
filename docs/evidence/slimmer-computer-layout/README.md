@@ -222,6 +222,25 @@ That commit decides about another board's draft once the account has answered. I
 
 On Linux the joined branch passed all 262 checks at 1280px and all 230 at phone width, the draft files (82 at each size), the upload files (39 at each size) and the whole PHP suite. Of eight older files that open **New topic** or a writing box, four of them at both sizes, only `member-surfaces` 418 fails, as on `main`. A draft that was just discarded was tried again in Firefox and in WebKit. The asset manifest is `3b7503f7a74c8437`, and the three previous release entries are unchanged.
 
+### Older checks brought up to date
+
+`c94576e6` changed what a computer's page shows on purpose, and the older checks for it stayed as they were. On 2026-12-27, with `main` at `90cb55d3`, 36 checks in 16 older files expected an earlier look: 32 at 1280px, two at phone width and two at both. They now say what the page shows. No page was changed for them.
+
+The numbers are lines in the files on `main`. "×2" is two checks on one line.
+
+| What the page shows now | Checks |
+| --- | --- |
+| The side list and the list of conversations stand beside a page only where there is room for its text, and wait behind a button elsewhere | `auth-hardening` 80, `chrome-consistency` 90 and 112, `header-hardening` 259, `header-phone-rows` 153, `header-unread-marks` 200, `icons-follow-ups` 215 ×2 and 304, `inbox-reading-hardening` 157, `member-navigation` 313 |
+| **Format** holds the formatting commands and can keep them as a row | `chrome-consistency` 165 |
+| Marks are larger on a computer, and those on a row follow the icon setting too | `fluent-icon-gaps` 238 and 314, `fluent-icons` 94 and 139, `fluent-icons-complete` 122, 151 and 241, `header-marks` 307, 331 and 846, `nav-marks` 225 and 269, `row-marks` 484 |
+| A count has a comma from 1,000. On a computer the header's counts have a quiet ground, and the bell's stands beside the bell | `header-marks` 348 (phone), `header-unread-marks` 84 ×2 and 153 |
+| One row of the side list holds the current board, also when a folder lists it again | `chrome-consistency` 233 (both) and 340 (phone), `nav-marks` 310 |
+| A dot parts author and board, a read title is semibold, a post's ⋯ has the color of the text, and an author's number stands under the name at 200% text | `row-marks` 233, `subject-discovery-release-a` 318 (both), `thread-control-hierarchy` 736 and 867 |
+
+The 16 files ran at both sizes on `main` and on this change, and all 36 pass here. All 140 older files have now run since `c94576e6`, at 1280px and at phone width. What still fails is on the lists under [Fail on `main` too](#fail-on-main-too).
+
+Four checks also need data that certain other files haven't used, on `main` and here. At phone width `icons-follow-ups` 274 fails after the three `fluent-icon` files, `inbox-accessibility-hardening` 96 and `inbox-controls-polish` 180 after `forum-inbox-remediation`, and `webhooks` 126 after `theming-remediation`. Each passes on data of its own.
+
 ## Seen on `main` too, and left for their own changes
 
 - `.env.example` sets `UPLOADS_PATH=` to nothing, so a new installation writes uploads under `/2026/12` at the root of the disk (`src/Core/Env.php`, `config/config.php`).

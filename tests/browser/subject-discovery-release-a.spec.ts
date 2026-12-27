@@ -324,8 +324,9 @@ for (const width of [320, 390, 800, 1280]) {
     const [unreadTitle, readTitle] = [(await title(data.topics.new).boundingBox())!, (await title(data.topics.read).boundingBox())!];
     expect(Math.abs(unreadTitle.x - readTitle.x)).toBeLessThanOrEqual(1);
     // A title nobody is waiting on is lighter (ADRs 0077, 0078).
+    const read = width <= 860 ? '500' : '600';
     await expect(title(data.topics.new)).toHaveCSS('font-weight', '700');
-    await expect(title(data.topics.read)).toHaveCSS('font-weight', '500');
+    await expect(title(data.topics.read)).toHaveCSS('font-weight', read);
     const dot = await row(data.topics.new).locator('.unread-dot').evaluate((el) => {
       const d = el.getBoundingClientRect();
       const words = document.createRange();
@@ -358,7 +359,7 @@ for (const width of [320, 390, 800, 1280]) {
     try {
       await guest.goto(`/tags/${data.subject}`);
       await expect(guest.locator('.discussion-row.is-unread, .discussion-row .unread-dot')).toHaveCount(0);
-      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', '500');
+      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', read);
     } finally { await guest.close(); }
     if (ENGINE === 'chromium') {
       // Playwright emulates forced colours only in Chromium.

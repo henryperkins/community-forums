@@ -81,7 +81,8 @@ async function contrast(page: Page, selector: string, property: string, pseudo: 
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`the sections count in plain figures and the bell on its corner (${theme === 'light' ? 'day' : 'twilight'})`, async ({ page }, info) => {
+  test(`the sections and the bell each show their count without moving anything (${theme === 'light' ? 'day' : 'twilight'})`, async ({ page }, info) => {
+    const phone = info.project.name === 'mobile';
     unreadInbox();
     await signInAs(page, 'chrome-reader@retro.test');
     await page.route('**/notifications/bell?format=json', r => r.fulfill({ json: { unread: 12, dm_unread: 3, items: [] } }));
@@ -91,7 +92,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.forum-bar [data-dm-unread-count]')).toHaveText('3');
     await page.waitForTimeout(450);
 
-    // The sections: figures in the accent color, with no chip and no dot (ADRs 0077, 0078).
+    // The sections: figures with no dot, bare on a phone and on a quiet ground on a computer (ADRs 0077, 0078).
     const inbox = page.locator('.forum-bar .forum-bar-count[data-inbox-unread-count]');
     await expect(inbox).toHaveText('1');
     const lead = await inbox.evaluate((el) => {
@@ -100,7 +101,8 @@ for (const theme of ['light', 'dark'] as const) {
       return { background: c.backgroundColor, font: c.fontFamily, weight: c.fontWeight, size: c.fontSize, numerals: c.fontVariantNumeric,
         dot: dot.content };
     });
-    expect(lead.background).toBe('rgba(0, 0, 0, 0)');
+    if (phone) expect(lead.background).toBe('rgba(0, 0, 0, 0)');
+    else expect(lead.background).not.toBe('rgba(0, 0, 0, 0)');
     expect(lead.font).toContain('system-ui');
     expect(lead.weight).toBe('700');
     expect(lead.size).toBe('14px');
@@ -121,15 +123,19 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await contrast(page, selector, 'color'), selector).toBeGreaterThanOrEqual(4.5);
     }
 
-    // The bell's count covers a corner of the glyph, inside the bell's own target.
+    // The bell's count is inside the bell's own target: on a corner of the glyph on a phone, beside it on a computer.
     const bell = await page.locator('.forum-bar [data-bell]').evaluate((el) => {
       const box = el.getBoundingClientRect();
       const glyph = el.querySelector('.icon')!.getBoundingClientRect();
       const chip = el.querySelector('.bell-count')!.getBoundingClientRect();
       return { box: { left: box.left, right: box.right, height: box.height }, glyph: { left: glyph.left, right: glyph.right, bottom: glyph.bottom }, chip: { left: chip.left, right: chip.right, bottom: chip.bottom } };
     });
-    expect(bell.chip.left, 'the count leaves the start of the bell in sight').toBeGreaterThanOrEqual(bell.glyph.left + 5);
-    expect(bell.chip.bottom, 'and its lower half').toBeLessThanOrEqual(bell.glyph.bottom - 8);
+    if (phone) {
+      expect(bell.chip.left, 'the count leaves the start of the bell in sight').toBeGreaterThanOrEqual(bell.glyph.left + 5);
+      expect(bell.chip.bottom, 'and its lower half').toBeLessThanOrEqual(bell.glyph.bottom - 8);
+    } else {
+      expect(bell.chip.left, 'the count covers nothing of the bell').toBeGreaterThanOrEqual(bell.glyph.right);
+    }
     expect(bell.chip.right).toBeLessThanOrEqual(bell.box.right + 1.5);
     expect(bell.box.height).toBe(page.viewportSize()!.width <= 860 ? 48 : 40);
 
@@ -155,8 +161,8 @@ test('the bell keeps its target when it has nothing to count', async ({ page }, 
   await page.goto('/');
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.forum-bar [data-notification-count]').forEach((n) => { n.hidden = true; }));
   const box = (await page.locator('.forum-bar [data-bell]').boundingBox())!;
-  // A computer's is drawn for a mouse, and full-size on a touch screen (ADR 0078).
-  expect([box.width, box.height]).toEqual(info.project.name === 'mobile' ? [44, 48] : [40, 40]);
+  // A computer's is drawn for a mouse, with room for 99+ beside the glyph (ADR 0078).
+  expect([box.width, box.height]).toEqual(info.project.name === 'mobile' ? [44, 48] : [60, 40]);
   await page.locator('[data-bell] .bell-count').evaluate(el => { el.textContent = '99+'; el.removeAttribute('hidden'); });
   expect((await page.locator('.forum-bar [data-bell]').boundingBox())!.width).toBe(box.width);
 });
@@ -199,8 +205,9 @@ test('the current surface stays distinguishable in forced colours', async ({ bro
 
 test('the pane toggles read filled when shown and outlined when hidden', async ({ browser, baseURL }, info) => {
   test.skip(info.project.name !== 'desktop', 'the persisted toggles are desktop chrome');
-  // A 3x context, so the 16px glyphs in the evidence crops are legible.
-  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3 });
+  // A 3x context, so the glyphs in the evidence crops are legible, and wide enough that the
+  // boards stand beside the Inbox and its pane (ADR 0078).
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 800 }, deviceScaleFactor: 3 });
   const page = await context.newPage();
   await signInAs(page, 'chrome-reader@retro.test');
   await page.goto('/inbox');
