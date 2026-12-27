@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, rowsOf, scrollTo, shot, signInAs, smallestText, splitWords, tapAt,
+  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, nameInHeader, renameForum, rowsOf, scrollTo, shot, signInAs, smallestText, splitWords, tapAt,
   type Fixture, type Rect,
 } from './phone-layout-helpers';
 
@@ -173,12 +173,15 @@ test('says who is online in one line that keeps up', async ({ page }) => {
 });
 
 test('names the forum only where the header has to cut its name', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 664 });
   await page.goto('/discussions');
-  const rename = (name: string) => page.evaluate((text) => { document.querySelectorAll('.forum-bar-wordmark, .nav-drawer-name').forEach((el) => { el.textContent = text; }); }, name);
   const [name, close, heading] = [`${MENU} .nav-drawer-name`, `${MENU} .nav-close`, `${MENU} .primary-tags > .board-rail-cat`];
-  for (const [forum, cut] of [['Walkers', false], ['The Long Meadow Walkers and Cyclists Forum', true], ['Walkers', false]] as const) {
-    await rename(forum);
+  for (const [forum, width, lines, cut] of [
+    ['Walkers', 320, 1, false], ['Donaudampfschifffahrtsgesellschaft', 320, 1, true], ['WordPress AI Forums', 360, 2, false],
+    ['The Long Meadow Walkers and Cyclists Forum', 320, 2, true], ['Walkers', 320, 1, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 664 });
+    await renameForum(page, forum);
+    expect((await nameInHeader(page)).lines, `${forum}: lines in the header`).toBe(lines);
     await open(page);
     const at = await drawn(page, { name, close, heading });
     expect(at.name !== undefined, forum).toBe(cut);
@@ -187,7 +190,7 @@ test('names the forum only where the header has to cut its name', async ({ page 
       expect(at.name!.right, 'beside the way out').toBeLessThanOrEqual(at.close!.left);
       expect(at.heading!.top, 'above the subjects').toBeGreaterThanOrEqual(Math.max(at.name!.bottom, at.close!.bottom) - 1);
       expect(await page.locator(name).evaluate((el) => el.scrollWidth - el.clientWidth), 'the whole name').toBeLessThanOrEqual(0);
-      await shot(page, 'side-menu-long-name');
+      if (lines === 2) { await shot(page, 'side-menu-long-name'); }
     }
     await page.keyboard.press('Escape');
     await expect(page.locator('body')).not.toHaveClass(/nav-open/);

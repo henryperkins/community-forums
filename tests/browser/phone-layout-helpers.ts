@@ -130,6 +130,23 @@ export async function header(page: Page) {
   });
 }
 
+/** Another name for the forum, wherever the header and the side menu print it. The seeded one is a single short word. */
+export const renameForum = (page: Page, name: string) => page.evaluate((text) => {
+  document.querySelectorAll('.forum-bar-wordmark, .nav-drawer-name').forEach((el) => { el.textContent = text; });
+  document.querySelector('.forum-bar-lockup')!.setAttribute('title', text);
+  document.querySelector('.forum-bar-brand')!.setAttribute('aria-label', text);
+}, name);
+
+/** How the header draws the forum's name. A cut line runs past its box, and a cut-off line lies under it. */
+export const nameInHeader = (page: Page) => page.locator('.forum-bar-wordmark').evaluate((el) => {
+  const words = document.createRange(), box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight);
+  words.selectNodeContents(el);
+  return {
+    lines: Math.round(box.height / line), top: box.top, bottom: box.bottom,
+    whole: box.width > 0 && words.getBoundingClientRect().width <= box.width + .05 && el.scrollHeight < el.clientHeight + line / 2,
+  };
+});
+
 /** The board whose topics hold every fact a row can print, and its reader's conversations. */
 export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; saved: string; talk: string; group: string; long: string };
 export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet', words: string[] = []): Fixture {

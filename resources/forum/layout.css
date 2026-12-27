@@ -91,6 +91,18 @@
     @container forum-lockup (width < 3.5rem) {
         .forum-bar-mark { display: block; }
     }
+    /* A name of several words takes a second line before it is cut, while the row
+       holds two: with text up to a third larger. A single word keeps its one line
+       and its "…", which Safari doesn't draw on a line inside a clamp. */
+    .forum-bar-lockup { container-type: size; block-size: 48px; }
+    @container forum-lockup (width >= 5rem) and (height >= 2.25rem) {
+        .forum-bar-lockup[title*=" "] .forum-bar-wordmark {
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            white-space: normal; line-height: 1.2;
+        }
+    }
+    /* A word of about 13 letters fits from here on. A longer one may be broken. */
+    @container forum-lockup (width >= 7.5rem) { .forum-bar-wordmark { overflow-wrap: anywhere; } }
     .brand-logo { margin-block: 10px; }
     @media (scripting: enabled) {
         .forum-bar:has(> .nav-toggle) .forum-bar-brand { padding-inline-start: 2px; }

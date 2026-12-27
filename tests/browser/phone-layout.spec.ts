@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
 import {
-  NAME_ROW, OUT, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, header, middle, outOfReach, overlaps, pinnedInPage, printedUnder, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
+  NAME_ROW, OUT, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, header, middle, nameInHeader, outOfReach, overlaps, pinnedInPage, printedUnder, renameForum, scrollTo, shot, sideways, signInAs, smallestText, splitWords, tapAt, writerButtons,
   type Fixture,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -275,6 +275,46 @@ test.describe('the header', () => {
       });
       expect(between, `${width}px: two sections stand as close as four`).toBeGreaterThanOrEqual(8);
       expect(between, `${width}px: two sections stand as close as four`).toBeLessThanOrEqual(24);
+    }
+  });
+
+  test('gives a name of several words a second line before it cuts it', async ({ page }) => {
+    // The live forum's name. It needs 154px in Inter, and a visitor's row has 120px for it at 360px.
+    const forum = 'WordPress AI Forums';
+    for (const reader of ['a visitor', 'perry@retro.test']) {
+      if (reader !== 'a visitor') { await signInAs(page, reader); }
+      await page.goto('/discussions');
+      await renameForum(page, forum);
+      for (const [width, size] of [[860, 'medium'], [430, 'medium'], [412, 'medium'], [390, 'medium'], [375, 'medium'], [360, 'medium'], [390, 'large']] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((text) => { document.documentElement.dataset.fontSize = text; }, size);
+        const where = `${reader} at ${width}px, ${size} text`, name = await nameInHeader(page), at = await header(page);
+        expect(name.whole, `${where}: the whole name`).toBe(true);
+        expect(name.lines, where).toBeLessThanOrEqual(width === 860 ? 1 : 2);
+        expect(await splitWords(page, '.forum-bar-lockup'), where).toEqual([]);
+        expect(name.top, `${where}: inside the first row`).toBeGreaterThanOrEqual(0);
+        expect(name.bottom, `${where}: inside the first row`).toBeLessThanOrEqual(NAME_ROW);
+        expect(at.height, `${where}: the header is as high as before`).toBe(NAME_ROW + SECTIONS_ROW);
+        for (const box of at.first) { expect(Math.min(box.width, box.height), `${where}: ${box.name}`).toBeGreaterThanOrEqual(44); }
+        expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  test('ends a name that is still too long with a mark, on the lines the row has', async ({ page }) => {
+    await page.goto('/discussions');
+    const long = 'The Long Meadow Walkers and Cyclists Forum', word = 'Donaudampfschifffahrtsgesellschaft';
+    await page.setViewportSize({ width: 360, height: 844 });
+    for (const [forum, px, lines] of [[long, 16, 2], [word, 16, 1], [long, 32, 1]] as const) {
+      await renameForum(page, forum);
+      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, px);
+      const name = await nameInHeader(page), where = `${forum} at ${px}px`;
+      expect([name.whole, name.lines], where).toEqual([false, lines]);
+      expect(name.bottom, `${where}: inside the first row`).toBeLessThanOrEqual(NAME_ROW);
+      // A line clamp ends the last line with "…". A single line does it by itself, in Safari only outside a clamp.
+      const style = await page.locator('.forum-bar-wordmark').evaluate((el) => { const { display, webkitLineClamp, textOverflow } = getComputedStyle(el); return { clamp: webkitLineClamp, block: display === 'block', textOverflow }; });
+      expect(style, where).toEqual(lines === 2 ? { clamp: '2', block: false, textOverflow: 'ellipsis' } : { clamp: 'none', block: true, textOverflow: 'ellipsis' });
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
     }
   });
 
