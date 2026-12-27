@@ -123,7 +123,7 @@ test('mobile board drawer leaves room beside every member surface', async ({ pag
       const box = (await rail.boundingBox())!;
       // 240px wide, and at least a tap's width of the page stays beside it (ADR 0077).
       expect.soft(box.width, `${route} at ${width}px`).toBeLessThanOrEqual(Math.min(240, width - 56) + 1);
-      await expect(rail.getByRole('link', { name: 'All tags', exact: true })).toBeVisible();
+      await expect(rail.getByRole('link', { name: 'Browse all tags', exact: true })).toBeVisible();
       await rail.getByRole('link', { name: 'Close board rail' }).click();
       await expect(opener).toBeFocused();
     }
@@ -149,11 +149,10 @@ $db->run('DELETE FROM server_drafts WHERE user_id=(SELECT id FROM users WHERE em
       await expect(form).toHaveAttribute('data-composer-dock', '1');
       for (const width of info.project.name === 'mobile' ? [320, 390, 820] : [1280]) {
         await page.setViewportSize({ width, height: 844 });
-        // A phone's reply rests on one line, without its buttons, until it is used (ADR 0077).
-        if (info.project.name === 'mobile') {
-          await body.click();
-          await expect(form).toHaveClass(/is-expanded/);
-        }
+        // Both docks rest on one line until the writer opens them (ADRs 0077 and 0078).
+        await body.click();
+        await expect(form).toHaveClass(/is-expanded/);
+        await expect(form.locator('.composer-send')).toBeVisible();
         for (const scale of ['100%', '200%']) {
           await page.evaluate(scale => { document.documentElement.style.fontSize = scale; }, scale);
           await form.scrollIntoViewIfNeeded();

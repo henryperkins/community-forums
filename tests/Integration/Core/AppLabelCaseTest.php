@@ -113,7 +113,7 @@ final class AppLabelCaseTest extends TestCase
         $this->assertStatus(200, $home);
         // ADR 0072: the rail names a private board's access on its lock.
         self::assertStringContainsString('<span class="label-mark" role="img" aria-label="Private" title="Private">', $home->body());
-        self::assertStringContainsString('<span class="forum-directory__board-signal">Opened ', $home->body());
+        self::assertMatchesRegularExpression('/<span class="forum-directory__board-signal[^"]*">Opened /', $home->body());
         self::assertStringNotContainsString('aria-label="private"', $home->body());
 
         $users = $this->get('/admin/users');

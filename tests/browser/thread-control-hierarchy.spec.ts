@@ -13,7 +13,7 @@ import { evidenceShots, seed, signIn } from './thread-member-safety-helpers';
  *   U13  The report form names its post, and the menu says Reported after.
  *   U2   The post menu opens on the reactions where the toolbar folds into
  *        it, and ends with Report, Remove or Delete after a rule.
- *   U12  With a mouse, ⋯ rests as a muted glyph; the pill returns on hover
+ *   U12  With a mouse, ⋯ rests as a muted glyph; the quick tools come on hover
  *        and focus.
  *   U14  A reaction chip's edge reaches 3:1, and your own reaction adds a
  *        2px edge and semibold text.
@@ -416,8 +416,7 @@ for (const javaScriptEnabled of [true, false]) {
       // Text-only zoom, as a larger default font gives: the root grows and the window does not, so
       // a wide window keeps its wide layout. The control wraps its parts before it breaks a word,
       // and the panel narrows rather than pass the row's end, so neither pushes the page sideways.
-      // Up to 860 px the row is three marks at the end of the head's first line, so its panel has
-      // the whole head to lie in (ADR 0077).
+      // The row ends the head's first line, so its panel has the whole head to lie in (ADRs 0077, 0078).
       test.setTimeout(120_000);
       const mobile = info.project.name === 'mobile';
       const h = await openLedger(page);
@@ -426,8 +425,7 @@ for (const javaScriptEnabled of [true, false]) {
       await h.choice('Every reply').click();
       await expectHeadFeedback(page, h, 'Watching this topic: every reply.');
 
-      for (const width of mobile ? [390, 320] : [1280, 800, 769]) {
-        const phone = width <= 860;
+      for (const width of mobile ? [390, 320] : [1280, 861, 800, 769]) {
         await page.setViewportSize({ width, height: mobile ? 844 : 800 });
         for (const root of ['', '32px', '64px']) {
           const percent = root ? (parseFloat(root) / 16) * 100 : 100;
@@ -451,19 +449,12 @@ for (const javaScriptEnabled of [true, false]) {
           const open = await measureHead(page);
           expect(open.panel, `${label}: the panel is laid out`).not.toBeNull();
           const panel = open.panel!;
-          const lane = phone ? open.head : open.row;
-          expect(panel.left, `${label}: the panel starts inside the ${phone ? 'head' : 'row'}`).toBeGreaterThanOrEqual(lane.left - 0.5);
-          expect(panel.right, `${label}: the panel ends inside the ${phone ? 'head' : 'row'}`).toBeLessThanOrEqual(lane.right + 0.5);
+          expect(panel.left, `${label}: the panel starts inside the head`).toBeGreaterThanOrEqual(open.head.left - 0.5);
           expect(open.sideways, `${label}: opening the panel adds no sideways scroll`).toBeLessThanOrEqual(closed.sideways + 0.5);
           expect(open.scrollX, `${label}: the page is not scrolled sideways to show the panel`).toBe(0);
-          // A phone hangs it from the head's end, under the marks; a wider window hangs it from the
-          // control's start. It is 22rem wide, or as wide as that leaves it.
-          if (phone) {
-            expect(Math.abs(panel.right - lane.right), `${label}: the panel hangs from the head's end (${panel.right}, ${lane.right})`).toBeLessThanOrEqual(0.5);
-          } else {
-            expect(Math.abs(panel.left - open.control.left), `${label}: the panel hangs from the control's start (${panel.left}, ${open.control.left})`).toBeLessThanOrEqual(0.5);
-          }
-          const room = Math.min(22 * open.rem, phone ? lane.width : lane.right - open.control.left);
+          // It hangs from the head's end, under the controls, 22rem wide or as wide as the head is.
+          expect(Math.abs(panel.right - open.head.right), `${label}: the panel hangs from the head's end (${panel.right}, ${open.head.right})`).toBeLessThanOrEqual(0.5);
+          const room = Math.min(22 * open.rem, open.head.width);
           expect(Math.abs(panel.width - room), `${label}: the panel is 22rem wide or what is left (${panel.width}, ${room})`).toBeLessThanOrEqual(1);
         }
       }
@@ -485,7 +476,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(menu(post)).toHaveAttribute('open', '');
       };
       const feedback = (index: number) => page.locator(`#post-accept-feedback-${topics.answers[index]}`);
-      // A reply offers the same action in the pill and in the touch menu; CSS shows one.
+      // A reply offers the same action beside the time and in the touch menu; CSS shows one.
       const accept = (post: Locator) => post.getByRole('button', { name: 'Accept answer', exact: true });
 
       // While the topic has no answer, each reply offers it as one labelled click.
@@ -666,7 +657,7 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await menu.locator(':scope > summary').click();
     await expect(menu).toHaveAttribute('open', '');
 
-    // The topic's author sees Accept answer on a reply; the pill holds it with a mouse.
+    // The topic's author sees Accept answer on a reply; with a mouse it is beside the time.
     expect(await visibleMenuRows(menu)).toEqual(touch
       ? ['React', 'Quote in your reply', 'Copy link', 'Mark unread from here', 'Accept answer', '—', 'Report']
       : ['Copy link', 'Mark unread from here', '—', 'Report']);
@@ -742,22 +733,21 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     });
   }
 
-  test('with a mouse ⋯ rests as a muted glyph, and the pill comes back on hover and on focus', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'touch keeps its folded toolbar');
+  test('with a mouse ⋯ rests as a muted glyph, and the quick tools come on hover and on focus', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'touch finds the same in the menu');
     await signIn(page);
     await page.goto(topics.question);
     const post = page.locator(`#p${topics.answers[1]}`);
-    const toolbar = post.locator('.post-toolbar');
+    const quick = post.locator('.post-toolbar-quick');
     const more = post.locator('[data-post-menu] > summary');
-    const look = () => toolbar.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return { edge: style.borderTopColor, fill: style.backgroundColor, shadow: style.boxShadow };
-    });
-    const transparent = 'rgba(0, 0, 0, 0)';
 
+    // Nothing is boxed, at rest or in use: the tools are glyphs in the author's line (ADR 0078).
     await page.mouse.move(1, 1);
-    await expect.poll(look).toEqual({ edge: transparent, fill: transparent, shadow: 'none' });
+    await expect(quick).toHaveCSS('opacity', '0');
+    await expect(quick).toHaveCSS('pointer-events', 'none');
     await expect(more).toBeVisible();
+    expect(await more.evaluate((el) => { const style = getComputedStyle(el); return [style.borderTopWidth, style.backgroundColor, style.boxShadow]; }))
+      .toEqual(['0px', 'rgba(0, 0, 0, 0)', 'none']);
     const [glyph, muted] = await more.evaluate((el) => {
       const hex = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim().replace('#', '');
       const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
@@ -765,22 +755,27 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
       return [getComputedStyle(el).color, `rgb(${r}, ${g}, ${b})`];
     });
     expect(glyph, '⋯ is drawn in the muted text colour').toBe(muted);
-    await expect(post.locator('.post-toolbar > [data-quote-post]')).toBeHidden();
     await shot(page, info, 'u12-rest');
 
     await post.hover();
-    await expect.poll(async () => (await look()).shadow).not.toBe('none');
-    const hovered = await look();
-    expect(hovered.edge).not.toBe(transparent);
-    expect(hovered.fill).not.toBe(transparent);
-    await expect(post.locator('.post-toolbar > [data-quote-post]')).toBeVisible();
+    await expect(quick).toHaveCSS('opacity', '1');
+    await expect(quick).toHaveCSS('pointer-events', 'auto');
+    await expect(quick.locator('[data-quote-post]')).toBeVisible();
+    // They stand between the author and the time, and cover neither.
+    const line = await post.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('.post-byline')!);
+      const [tools, time] = ['.post-toolbar-quick', '.post-time'].map((part) => el.querySelector(part)!.getBoundingClientRect());
+      return { words: range.getBoundingClientRect().right, start: tools.left, end: tools.right, time: time.left };
+    });
+    expect(line.start, 'after the author').toBeGreaterThanOrEqual(line.words);
+    expect(line.end, 'before the time').toBeLessThanOrEqual(line.time);
     await shot(page, info, 'u12-hover');
 
     await page.mouse.move(1, 1);
-    await expect.poll(look).toEqual({ edge: transparent, fill: transparent, shadow: 'none' });
+    await expect(quick).toHaveCSS('opacity', '0');
     await more.focus();
-    await expect.poll(async () => (await look()).shadow).not.toBe('none');
-    expect((await look()).edge).not.toBe(transparent);
+    await expect(quick).toHaveCSS('opacity', '1');
   });
 
   test('a reaction chip rests on a 3:1 edge, and your own reaction adds a 2px edge without changing size', async ({ page }, info) => {
@@ -788,8 +783,8 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await page.goto(topics.question);
     const post = page.locator(`#p${topics.answers[1]}`);
     const chip = post.locator('.reactions button.reaction[data-label="Commend"]');
-    // A phone draws the chip smaller than its 44px target, on its ::before (ADR 0077).
-    const face = info.project.name === 'mobile' ? '::before' : undefined;
+    // The chip is drawn on its ::before, smaller than a finger's 44px target (ADR 0077).
+    const face = '::before';
     await expect(chip).toHaveAttribute('aria-pressed', 'false');
     const resting = await edgeContrast(chip, face);
     expect(resting.fill, 'the edge against the chip').toBeGreaterThanOrEqual(3);
@@ -864,33 +859,30 @@ async function textContrast(element: Locator): Promise<number> {
   });
 }
 
-// U11 and the owner's reputation-label decision: the star and number under an
-// author say in words what they count, because the same star marks a starred
+// U11 and the owner's reputation-label decision: an author's number says in
+// words what it counts, because the star that led it also marks a starred
 // topic and the Commend reaction, and a phone has no tooltip.
-test.describe('U11 · the number under an author says it is reputation', () => {
+test.describe('U11 · an author\'s number says it is reputation', () => {
   for (const root of ['', '32px'] as const) {
-    test(`the word sits under the number, inside the author's column${root ? ' at 200% text' : ''}`, async ({ page }, info) => {
+    test(`the number and the word stand after the author's name${root ? ' at 200% text' : ''}`, async ({ page }, info) => {
       test.skip(info.project.name === 'mobile', 'a phone says it in a line under the name');
       await signIn(page);
       await page.goto(topics.question);
       await setRootSize(page, root);
       const post = page.locator(`#p${topics.answers[0]}`);
-      const block = post.locator('.regard-block');
-      await expect(block).toHaveAttribute('title', /^[\d,]+ reputation$/);
-      const word = block.locator('.regard-label');
-      await expect(word).toHaveText('reputation');
-      const column = (await post.locator('.post-avatar').boundingBox())!;
-      const number = (await block.locator('.regard-n').boundingBox())!;
-      const box = (await word.boundingBox())!;
-      expect(box.y, 'under the number').toBeGreaterThanOrEqual(number.y + number.height - 0.5);
-      expect(box.x, 'inside the column').toBeGreaterThanOrEqual(column.x - 0.5);
-      expect(box.x + box.width, 'inside the column').toBeLessThanOrEqual(column.x + column.width + 0.5);
-      expect(await brokenWords(block)).toEqual([]);
-      expect(await textContrast(word)).toBeGreaterThanOrEqual(4.5);
-      // Nothing in the post runs past it. (At 200% text the signed-in top bar on
-      // this base still runs past a wide window; that is the header's own fix.)
-      expect(await post.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-      await block.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const standing = post.locator('.post-standing');
+      await expect(standing).toHaveText(/(^| · )[\d,]+ reputation$/);
+      const name = (await post.locator('.post-author').boundingBox())!;
+      const time = (await post.locator('.post-time').boundingBox())!;
+      const box = (await standing.boundingBox())!;
+      expect(box.x, 'after the name').toBeGreaterThanOrEqual(name.x + name.width);
+      expect(Math.abs(box.y + box.height / 2 - name.y - name.height / 2), 'on its line').toBeLessThanOrEqual(3);
+      expect(box.x + box.width, 'before the time').toBeLessThanOrEqual(time.x);
+      expect(await brokenWords(standing)).toEqual([]);
+      expect(await textContrast(standing)).toBeGreaterThanOrEqual(4.5);
+      // Nothing in the post runs past it but 2px of the menu's own target, around its mark.
+      expect(await post.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(2);
+      await standing.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.mouse.move(1, 1);
       await shot(page, info, `u11-reputation${root ? '-large-text' : ''}`);
     });
@@ -911,7 +903,6 @@ test.describe('U11 · the number under an author says it is reputation', () => {
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, root);
         await expect(standing).toHaveText(/(^| · )[\d,]+ reputation$/);
         await expect(standing, label).toBeVisible();
-        await expect(post.locator('.regard-block')).toBeHidden();
         const name = (await post.locator('.post-author').boundingBox())!;
         const line = (await standing.boundingBox())!;
         const box = (await post.boundingBox())!;

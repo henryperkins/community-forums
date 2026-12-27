@@ -204,13 +204,13 @@ final class AppTopicToolsIntegrityTest extends TestCase
         $this->assertSeeText($status, 'data-topic-tools-section="standing" open');
         $this->assertSeeText($status, 'value="Keep this reason"');
         $this->assertSeeText($status, 'aria-describedby="topic-status-error"');
-        $this->assertSeeText($status, 'Back to Discussions');
+        $this->assertSeeText($status, '<span class="sr-only">Back to </span>Discussions</span></a>');
         $assign = $this->post("/t/{$this->id}/assign", $input + ['assignee' => '@unknownmember']);
         $this->assertStatus(422, $assign);
         $this->assertSeeText($assign, 'data-topic-tools-section="management" open');
         $this->assertSeeText($assign, 'value="@unknownmember"');
         $this->assertSeeText($assign, 'aria-describedby="assignment-error"');
-        $this->assertSeeText($assign, 'Back to Discussions');
+        $this->assertSeeText($assign, '<span class="sr-only">Back to </span>Discussions</span></a>');
         $this->assertDontSeeText($assign, ' data-thread-watch open');
     }
 

@@ -39,7 +39,8 @@ async function capture(page: Page, info: TestInfo, name: string) {
 }
 
 async function fits(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // The header measures itself again a moment after the text grows.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   const outside = await page.locator('.settings-screen input:visible, .settings-screen select:visible, .settings-screen button:visible, .settings-screen summary:visible').evaluateAll(nodes => nodes.filter(node => {
     const box = node.getBoundingClientRect();
     return box.left < -1 || box.right > document.documentElement.clientWidth + 1;
@@ -166,7 +167,7 @@ test('settings layout remains accessible and grouped in both registers', async (
       }));
       for (const control of switches) {
         expect(control.display).toBe('flex');
-        expect(control.height).toBeGreaterThanOrEqual(44);
+        expect(control.height).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 44 : 36);
         expect(control.separation).toBeGreaterThan(0);
       }
       const boardActionOffsets = await page.locator('.board-pref-actions').evaluateAll(groups => groups.map(group => {
@@ -175,22 +176,23 @@ test('settings layout remains accessible and grouped in both registers', async (
       }));
       expect(boardActionOffsets.every(offset => offset <= 1)).toBe(true);
       const measured = await page.locator('.settings-screen').evaluate(screen => {
-        const pane = screen.querySelector('.settings-pane')!;
         const fields = screen.querySelector('.field-grid');
-        const organization = screen.querySelector('.personal-org-grid');
+        const groups = Array.from(screen.querySelectorAll('.settings-pane :is(.scribe-panel, .card, .org-card)'))
+          .filter(group => group.getClientRects().length && !group.parentElement!.closest('.scribe-panel, .card, .org-card'));
         return {
           rootSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
-          taskGap: parseFloat(getComputedStyle(pane).rowGap),
           fieldGap: fields ? parseFloat(getComputedStyle(fields).rowGap) : null,
-          organizationGap: organization ? parseFloat(getComputedStyle(organization).rowGap) : null,
-          gridRows: getComputedStyle(screen.querySelector('.settings')!).gridTemplateRows,
+          // A group's own space and a hairline part it from the one before (ADR 0078).
+          groups: groups.slice(1).map(group => {
+            const css = getComputedStyle(group);
+            return { line: parseFloat(css.borderTopWidth), above: parseFloat(css.paddingTop), sides: parseFloat(css.borderLeftWidth), ground: css.backgroundColor };
+          }),
         };
       });
-      expect(measured.taskGap).toBe(measured.rootSize * 1.5);
-      // Each group on a phone carries its own space above, so the grid adds none.
       const phone = info.project.name === 'mobile';
-      if (measured.fieldGap !== null) expect(measured.fieldGap).toBe(phone ? 12 : measured.rootSize);
-      if (measured.organizationGap !== null) expect(measured.organizationGap).toBe(phone ? 0 : measured.rootSize * 2);
+      if (measured.fieldGap !== null) expect(measured.fieldGap).toBe(phone ? 12 : 16);
+      if (route !== 'privacy') expect(measured.groups.length, route).toBeGreaterThan(0);
+      for (const group of measured.groups) expect(group, route).toEqual({ line: 1, above: phone ? 14 : 20, sides: 0, ground: 'rgba(0, 0, 0, 0)' });
       metrics.push({ route, theme, ...measured, switches, boardActionOffsets });
       if (route !== 'privacy') await capture(page, info, `${route}-${theme}`);
     }
@@ -200,7 +202,7 @@ test('settings layout remains accessible and grouped in both registers', async (
   fs.writeFileSync(path.join(dir, 'layout-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
 });
 
-test('settings layout reflows without phantom grid rows at intermediate widths and enlarged text', async ({ page }, info) => {
+test('settings layout reflows without empty rows at intermediate widths and enlarged text', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop project drives the explicit width matrix');
   fixture();
   await login(page);
@@ -212,8 +214,10 @@ test('settings layout reflows without phantom grid rows at intermediate widths a
         await register(page, theme);
         if (width === 861) await page.locator('html').evaluate(html => html.style.fontSize = '32px');
         await fits(page);
-        const tracks = await page.locator('.settings').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').length);
-        expect(tracks).toBeLessThanOrEqual(2);
+        // The pane follows the page's line at once, whatever stands beside them.
+        const gap = await page.locator('.settings-pane').evaluate(pane => pane.getBoundingClientRect().top - document.querySelector('[data-subheader]')!.getBoundingClientRect().bottom);
+        expect(gap, `${route} at ${width}px`).toBeGreaterThanOrEqual(0);
+        expect(gap, `${route} at ${width}px`).toBeLessThanOrEqual(1);
         await capture(page, info, `reflow-${width}-${route}-${theme}`);
       }
     }

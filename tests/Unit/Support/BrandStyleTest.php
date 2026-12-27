@@ -16,7 +16,7 @@ final class BrandStyleTest extends TestCase
         self::assertSame(['rail' => 'flush', 'type' => 'book', 'corners' => 'crisp'], BrandStyle::effective(['brand_theme_preset' => 'ledger'], false));
         self::assertSame(['rail' => 'flush', 'type' => 'lapidary', 'corners' => 'crisp'], BrandStyle::effective(['brand_theme_preset' => 'ledger', 'brand_type_pairing' => 'lapidary'], false));
         // Unknown presets and values fall back to Classic and to the preset.
-        self::assertSame(['rail' => 'sunken', 'type' => 'imladris', 'corners' => 'imladris'], BrandStyle::effective(['brand_theme_preset' => 'neon', 'brand_corners' => 'round'], false));
+        self::assertSame(['rail' => 'flush', 'type' => 'imladris', 'corners' => 'imladris'], BrandStyle::effective(['brand_theme_preset' => 'neon', 'brand_corners' => 'round'], false));
         self::assertSame('classic', BrandStyle::preset(null));
         self::assertSame('comfortable', BrandStyle::density('spacious'));
         self::assertSame('compact', BrandStyle::density('compact'));
@@ -52,5 +52,7 @@ final class BrandStyleTest extends TestCase
             ['data-rail' => 'raised', 'data-type-pairing' => 'lapidary', 'data-corners' => 'soft'],
             BrandStyle::attributes(BrandStyle::effective(['brand_theme_preset' => 'vellum'], false)),
         );
+        // The built-in sidebar has no ground of its own (ADR 0078), so an operator's gray one is stamped.
+        self::assertSame(['data-rail' => 'sunken'], BrandStyle::attributes(BrandStyle::effective(['brand_sidebar_style' => 'sunken'], false)));
     }
 }

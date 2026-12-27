@@ -273,18 +273,18 @@ test('fixed board will not apply, submit or retire an off-board draft on a stale
   const original = await completeDraft(page,'Never post this on Feedback');
   await open(page,'/compose?board=feedback&origin=board');
   const choice = page.getByRole('region',{name:'Topic draft recovery'});
-  await expect(choice.getByRole('button',{name:'Discard previous draft and start here'})).toBeEnabled();
+  await expect(choice.getByRole('button',{name:'Discard both drafts and start here'})).toBeEnabled();
   await expect(body(page)).toHaveValue('');
   expect(await form(page).evaluate(el => (el as HTMLElement).inert)).toBe(true);
   await expect(choice.getByRole('link',{name:'Resume device draft'})).toHaveAttribute('href',/resume=local.*board_id=/);
   const newer = await save(page,'Newer account version',original.metadata.state.fields,original);
   const compare = page.waitForResponse(r => r.url().endsWith(endpoint+'/discard') && r.status() === 409);
-  await choice.getByRole('button',{name:'Discard previous draft and start here'}).click(); await compare;
+  await choice.getByRole('button',{name:'Discard both drafts and start here'}).click(); await compare;
   expect((await row(page)).revision).toBe(newer.revision);
   expect(await page.evaluate(k=>localStorage.getItem(k),deviceKey)).toBe('Never post this on Feedback');
   await expect(choice).toContainText('Review it again');
   await expect(body(page)).toHaveValue('');
-  await choice.getByRole('button',{name:'Discard previous draft and start here'}).click();
+  await choice.getByRole('button',{name:'Discard both drafts and start here'}).click();
   await expect(choice.getByRole('button',{name:'Undo',exact:true})).toBeVisible();
   expect(await row(page)).toBeNull();
   expect(await page.evaluate(k=>localStorage.getItem(k),deviceKey)).toBeNull();
@@ -298,6 +298,47 @@ test('fixed board will not apply, submit or retire an off-board draft on a stale
   const restoredDevice = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!),stateKey);
   expect(restoredDevice.account_base).toBeUndefined();
 });
+
+for (const anotherTab of [false, true]) {
+  test(`Undo after loading a different account topic ${anotherTab ? 'keeps a newer device edit' : 'restores the discarded device topic'}`, async ({page,context}) => {
+    await start(page);
+    const original = await completeDraft(page,'General on this device only');
+    const device = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'),stateKey);
+    const before = await device();
+    const feedback = await form(page).locator('option[data-board-slug="feedback"]').getAttribute('value');
+    await discard(page,original);
+    const account = await save(page,'Feedback in my account',{board_id:feedback,title:'Feedback plans',tag_ids:[]});
+
+    await page.goto('/compose?board=feedback');
+    const prompt = page.getByRole('region',{name:'Topic draft recovery'});
+    await expect(prompt).toContainText('#General');
+    await prompt.getByRole('button',{name:'Discard previous draft and start here'}).click();
+    await expect(body(page)).toHaveValue(account.body);
+    await expect.poll(device).toMatchObject({body:account.body,fields:{board_id:feedback}});
+    const undo = prompt.getByRole('button',{name:'Undo',exact:true});
+    await expect(undo).toBeVisible();
+    if (anotherTab) {
+      const sibling = await context.newPage();
+      try {
+        await open(sibling,'/compose?board=feedback');
+        await expect(status(sibling)).toHaveText('Saved to your account');
+        await body(sibling).fill('A later edit from another tab');
+        await expect.poll(device).toMatchObject({body:'A later edit from another tab'});
+        await undo.click();
+        await expect(prompt).toContainText('Another device draft has replaced this slot.');
+        expect((await device()).body).toBe('A later edit from another tab');
+      } finally { await sibling.close(); }
+    } else {
+      await undo.click();
+      await expect(prompt.getByRole('link',{name:'Resume device draft'})).toBeVisible();
+      const restored = await device();
+      expect(restored).toMatchObject({body:before.body,fields:before.fields});
+      expect(restored.device_write).not.toBe(before.device_write);
+      expect(restored.account_base).toBeUndefined();
+      expect(await row(page)).toEqual(account);
+    }
+  });
+}
 
 for (const action of ['discard','receipt']) test('fixed-board Undo survives an older pending ' + action + ' at the same first revision', async ({page,context}) => {
   await start(page);
@@ -335,7 +376,10 @@ for (const action of ['discard','receipt']) test('fixed-board Undo survives an o
     const sibling = await context.newPage();
     await open(sibling,'/compose?board=feedback&origin=board');
     const recovery = sibling.getByRole('region',{name:'Topic draft recovery'});
-    await recovery.getByRole('button',{name:'Discard previous draft and start here'}).click();
+    expect((await row(sibling)).id).toBe(original.id);
+    expect(await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!).device_write, stateKey)).toBe(firstDevice.device_write);
+    await expect(recovery.getByRole('link',{name:/^Resume (account|device) draft$/})).toHaveCount(2);
+    await recovery.getByRole('button',{name:'Discard both drafts and start here'}).click();
     const undo = recovery.getByRole('button',{name:'Undo',exact:true});
     await expect(undo).toBeVisible();
     expect(await row(sibling)).toBeNull();
@@ -500,6 +544,9 @@ async function acknowledgeDuringUndo(page: Page, beforeAcknowledgement?: () => P
   }
   // The acknowledgement adds account metadata to this same device write.
   await expect.poll(async () => (await device())?.account_base).toBeTruthy();
+  // Leaving the page commits the discard. A request sent then is lost now and
+  // again while the browser still hands every request to this check first.
+  await page.unrouteAll({ behavior: 'wait' });
   if (beforeAcknowledgement) {
     // The sibling may have supplied the local metadata first. Wait for this
     // form's own acknowledgement before committing the discard.
@@ -520,6 +567,101 @@ test('an autosave acknowledged during Undo does not resurrect a discarded topic 
   await expect(body(page)).toHaveValue('');
   await expect(form(page).locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
 });
+
+test('one edit replacing a discarded topic is saved while the account is unavailable', async ({page}) => {
+  await page.route('**' + endpoint, route => route.fulfill({status:503,json:{error:'unavailable'}}));
+  await start(page);
+  await expect(form(page).getByRole('button',{name:'Retry account check'})).toBeVisible();
+  await title(page).fill('Discard this title');
+  await expect(status(page)).toHaveText('Saved on this device');
+  await form(page).getByRole('button',{name:'Discard draft'}).click();
+  await expect(form(page).getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+  await title(page).fill('A replacement in one paste');
+  await expect(status(page)).toHaveText('Saved on this device');
+  await page.reload();
+  await expect(title(page)).toHaveValue('A replacement in one paste');
+  expect(await row(page)).toBeNull();
+});
+
+test('New on another board accepts a device move ahead of the account save', async ({page}) => {
+  await start(page);
+  const original = await completeDraft(page,'A topic moved from General');
+  const board = form(page).locator('[data-compose-board-select]');
+  const feedback = await board.locator('option[data-board-slug="feedback"]').getAttribute('value');
+  const offline = page.waitForResponse(r => r.url().endsWith(endpoint) && r.status() === 503);
+  await page.route('**' + endpoint, route => route.fulfill({status:503,json:{error:'unavailable'}}), {times:1});
+  await openTopicDetails(form(page));
+  await board.selectOption({label:'Feedback'});
+  await offline;
+  expect((await row(page)).revision).toBe(original.revision);
+  await page.reload();
+  await expect(board.locator('option:checked')).toHaveText('Feedback');
+  await expect(body(page)).toHaveValue(original.body);
+  await expect(status(page)).toHaveText('Saved to your account');
+  expect((await row(page)).metadata.state.fields.board_id).toBe(feedback);
+});
+
+for (const action of ['discard', 'publish'] as const) {
+  for (const newer of [false, true]) {
+    test(`New on another board ${newer ? 'protects a newer revision' : 'clears the exact first save'} after ${action}`, async ({page}) => {
+      await start(page);
+      const text = 'First save during ' + action + ' ' + Date.now();
+      const release = latch();
+      // Deliver the actual write independently of its acknowledgement. In the
+      // publishing case the write itself arrives after the posting receipt.
+      await page.route('**' + endpoint, async route => {
+        if (route.request().method() !== 'POST') return route.continue();
+        await release.wait;
+        await route.abort().catch(() => {});
+      });
+      let saved;
+      try {
+        const sending = page.waitForRequest(r => r.url().endsWith(endpoint) && r.method() === 'POST');
+        await title(page).fill('First trip to the lake');
+        await body(page).fill(text);
+        const write = await sending;
+        if (action === 'publish') {
+          await form(page).getByRole('button',{name:'Create topic',exact:true}).click();
+          await expect(page.locator('.post-body').filter({hasText:text})).toHaveCount(1);
+          await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('rb-draft:pending-submits') || '[]')
+            .some((item:{completed:boolean}) => item.completed))).toBe(true);
+        }
+        const delivered = await page.request.fetch(write);
+        expect(delivered.status()).toBe(200);
+        saved = (await delivered.json()).draft;
+        expect(saved).toMatchObject({body:text, revision:1});
+        if (action === 'discard') {
+          await form(page).getByRole('button',{name:'Discard draft'}).click();
+          await expect(form(page).getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+        }
+        if (newer) {
+          // Even identical content, submission and save token cannot retire a newer revision.
+          const revised = await page.request.post(endpoint,{form:{_token:await token(page),
+            draft_id:String(saved.id),revision:String(saved.revision),title:saved.title,
+            body:saved.body,metadata:JSON.stringify(saved.metadata)}});
+          expect(revised.status()).toBe(200);
+          saved = (await revised.json()).draft;
+          expect(Number(saved.revision)).toBe(2);
+        }
+        await page.goto('/compose?board=feedback');
+      } finally {
+        release.release();
+        await page.unrouteAll({behavior:'wait'});
+      }
+      const prompt = page.getByRole('region',{name:'Topic draft recovery'});
+      if (newer) {
+        await expect(prompt.getByRole('link',{name:'Resume account draft'})).toBeVisible();
+        expect(await row(page)).toEqual(saved);
+      } else {
+        await expect.poll(() => row(page)).toBeNull();
+        await expect(prompt).toBeHidden();
+        await expect(form(page).locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+        await expect(title(page)).toHaveValue('');
+        await expect(body(page)).toHaveValue('');
+      }
+    });
+  }
+}
 
 test('a tab that only opens the held draft during Undo does not restore it after Discard', async ({page,context}) => {
   const device = await acknowledgeDuringUndo(page, async () => {
@@ -750,10 +892,14 @@ for (const visibility of ['hidden','private']) test('fixed recovery checks a '+v
   if (visibility==='private') {
     const denied=await page.request.get('/compose?draft_destination='+id); expect(denied.status()).toBe(404);
     expect((await denied.json()).board).toBeNull(); await expect(choice).not.toContainText(secret);
+    await expect(choice).not.toContainText(text);
+    await expect(choice).not.toContainText('Both copies have the same');
+    await expect(choice.locator('time')).toHaveCount(0);
     await expect(choice.getByRole('link',{name:/Resume/})).toHaveCount(0);
     expect(await page.locator('[data-compose]').textContent()).not.toContain(secret);
   } else {
     await expect(choice).toContainText(secret); await expect(choice).toContainText('#P3 saved hidden');
+    await expect(choice).toContainText(text);
     await choice.getByRole('link',{name:'Resume device draft'}).click();
     await expect(form(page)).toHaveAttribute('data-compose-fixed-board',id);
     await expect(body(page)).toHaveValue(text); await expect(title(page)).toHaveValue(secret);

@@ -77,7 +77,7 @@ final class AppDiscussionRecoveryTest extends TestCase
             $viewer === null ? $this->logoutClient() : $this->actingAs($viewer);
             $dom = $this->dom($this->get('/discussions', ['tags' => 'alpha,beta']));
             self::assertSame('No visible topics use all of these tags yet.', $dom->evaluate("normalize-space($panel/h2)"));
-            self::assertSame('Relax to one subject', $dom->evaluate("normalize-space($panel/p[@id='discussion-relax-heading'])"));
+            self::assertSame('Filter by a single tag', $dom->evaluate("normalize-space($panel/p[@id='discussion-relax-heading'])"));
             self::assertStringContainsString($alphaCount, $dom->evaluate("normalize-space($panel//a[@href='/tags/alpha'])"));
             self::assertSame(1, $dom->query("$panel//a[@href='/tags/alpha']/span[@class='primary-tag-dot']")->length);
             self::assertStringContainsString('1 topic', $dom->evaluate("normalize-space($panel//a[@href='/tags/beta'])"));

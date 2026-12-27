@@ -79,7 +79,7 @@ test.describe('390 px without JavaScript', () => {
     await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
     await composer.locator('fieldset[data-composer-tags]').scrollIntoViewIfNeeded();
     await capture(page, 'composer-prefill-390');
-    await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', intersection);
+    await expect(page.getByRole('link', { name: 'Back to forums', exact: true })).toHaveAttribute('href', intersection);
     const title = 'Keyboard workshop ' + Date.now();
     await composer.locator('[name=title]').fill(title);
     await composer.locator('[name=body]').fill('Notes from testing the two keyboard navigation topics.');
@@ -93,7 +93,7 @@ test.describe('390 px without JavaScript', () => {
     await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
     for (const name of extra) await composer.getByRole('checkbox', { name, exact: true }).uncheck();
     await composer.getByRole('button', { name: 'Create topic' }).click();
-    await expect(page.locator('.thread-study-tags a')).toHaveText(['Accessibility', 'Keyboards']);
+    await expect(page.locator('.thread-study-tags:visible a')).toHaveText(['Accessibility', 'Keyboards']);
     await page.getByRole('link', { name: 'Back to Discussions' }).click();
     await expect(page.locator('.discussion-chip')).toHaveCount(2);
     await expect(page.locator('.discussion-title:target')).toHaveText(title);
@@ -123,7 +123,7 @@ test.describe('shared creation with JavaScript disabled', () => {
       await expect(composer.getByRole('checkbox', { name: 'Accessibility', exact: true })).toBeChecked();
       await expect(composer.getByRole('checkbox', { name: 'Keyboards', exact: true })).toBeChecked();
       await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
-      await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+      await page.getByRole('link', { name: 'Back to forums', exact: true }).click();
       await expect(page.locator('.discussion-chip')).toHaveText(['Accessibility', 'Keyboards']);
     }
   });
@@ -135,7 +135,7 @@ test('alias normalization, native add form and individual removal preserve sort'
   expect(alias.status()).toBe(301);
   expect(alias.headers().location).toBe(intersection + '&sort=newest');
   await page.goto('/tags/accessibility?sort=newest');
-  await page.getByText('Add a tag', { exact: true }).click();
+  await openSubjects(page);
   await page.locator('#discussion-tag').selectOption('keyboards');
   await page.getByRole('button', { name: 'Apply filter' }).click();
   await expect(page.locator('.discussion-chip')).toHaveCount(2);

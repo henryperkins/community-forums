@@ -16,13 +16,10 @@ export async function openTopicDetails(form: Locator) {
 }
 
 /**
- * A board's New topic. The header's New control is the only one a phone prints
- * (ADR 0077); it starts in the board and lets another be chosen. At computer
- * width the board has its own button too, which fixes the topic there.
+ * A board's New topic is the header's New control (ADRs 0077 and 0078). It
+ * starts in the board and lets another be chosen.
  */
 export async function boardTopicLink(page: Page): Promise<Locator> {
-  const own = page.locator('[data-board-new-topic]').first();
-  if (await own.isVisible()) return own;
   const menu = page.locator('details[data-create-menu]');
   if (await menu.count()) {
     if (!await menu.evaluate(node => (node as HTMLDetailsElement).open)) await menu.locator('summary').click();
@@ -32,15 +29,17 @@ export async function boardTopicLink(page: Page): Promise<Locator> {
 }
 
 /**
- * A new topic whose board is fixed, as the board's own button opens it. A phone
- * doesn't draw that button, so its link is followed there; what a phone presses
- * instead is `boardTopicLink`.
+ * A new topic whose board is settled. An empty board's own button opens it, and
+ * logging in from a board leads to it, but a board with topics prints no link
+ * there. So this follows the header's link, marked as those are; what a member
+ * presses is `boardTopicLink`.
  */
 export async function openBoardTopic(page: Page) {
-  const own = page.locator('[data-board-new-topic]').first();
-  await expect(own).toHaveAttribute('href', /\/compose\?.*origin=board/);
-  if (await own.isVisible()) await own.click();
-  else await page.goto((await own.getAttribute('href'))!);
+  const link = page.locator('.forum-bar').locator('[data-create-menu] a[href^="/compose?"], a[data-create-trigger]');
+  await expect(link).toHaveAttribute('href', /^\/compose\?board=/);
+  const settled = new URL((await link.getAttribute('href'))!, page.url());
+  settled.searchParams.set('origin', 'board');
+  await page.goto(settled.pathname + settled.search);
   const form = page.locator('#compose-topic-form');
   await expect(form).toBeVisible();
   await expect(form).toHaveAttribute('data-compose-fixed-board', /^\d+$/);

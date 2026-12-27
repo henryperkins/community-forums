@@ -56,7 +56,8 @@ async function geometry(page: Page) {
   return page.evaluate(() => {
     const main = document.querySelector('main')!;
     const names = [...document.querySelectorAll<HTMLElement>('.forum-directory__board-name')];
-    const controls = [...document.querySelectorAll<HTMLElement>('.forum-directory__board-row > a, .forum-directory__peek a, .directory-viewbar__choices a, .directory-viewbar__choices button, .directory-viewbar__peek a, .directory-viewbar__peek button')]
+    // A topic's link covers its whole line, so the line is the target.
+    const controls = [...document.querySelectorAll<HTMLElement>('.forum-directory__board-row > a, [data-directory-topic], .directory-viewbar__choices a, .directory-viewbar__choices button, .directory-viewbar__peek a, .directory-viewbar__peek button')]
       .filter(e => e.getClientRects().length && !e.closest('details:not([open])'));
     return {
       viewport: innerWidth,
@@ -70,9 +71,11 @@ async function geometry(page: Page) {
 function expectGeometry(metrics: Awaited<ReturnType<typeof geometry>>) {
   expect(metrics.main.scroll).toBeLessThanOrEqual(metrics.main.width + 1);
   for (const name of metrics.names) expect(name.scroll, name.text ?? '').toBeLessThanOrEqual(name.width + 1);
+  // A mouse has lines of 34px and more on a computer (ADR 0078).
+  const least = metrics.viewport > 860 ? 33.5 : 43.5;
   for (const control of metrics.controls) {
     expect(control.width, control.text).toBeGreaterThanOrEqual(43.5);
-    expect(control.height, control.text).toBeGreaterThanOrEqual(43.5);
+    expect(control.height, control.text).toBeGreaterThanOrEqual(least);
   }
 }
 
@@ -86,6 +89,39 @@ function contrastRatio(foreground: string, background: string): number {
   };
   const a = luminance(foreground), b = luminance(background);
   return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+}
+
+/** A computer's two menus: every choice is legible, big enough, and the one in use is told by more than its color (ADR 0078). */
+async function expectForumMenus(page: Page) {
+  const report: unknown[] = [];
+  for (const [axis, choices] of [['sort', 6], ['peek', 3]] as const) {
+    const menu = page.locator(`[data-directory-menu="${axis}"]`), options = menu.locator(`[data-directory-${axis}-option]`);
+    await menu.locator('> summary').click();
+    await expect(options).toHaveCount(choices);
+    await expect(options.first()).toBeVisible();
+    // The colors fade from one theme to the other. Only an open menu's: a closed one's stand still.
+    await menu.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).filter((one) => one instanceof CSSTransition).map((one) => one.finished)));
+    const drawn = await options.evaluateAll((all) => all.map((option) => {
+      const style = getComputedStyle(option), box = option.getBoundingClientRect(), panel = getComputedStyle(option.closest('.inbox-menu-panel')!);
+      const own = style.backgroundColor;
+      return {
+        text: option.textContent!.trim(), selected: option.matches('[aria-current="true"], [aria-pressed="true"]'), width: box.width, height: box.height,
+        foreground: style.color, background: own === 'rgba(0, 0, 0, 0)' ? panel.backgroundColor : own, fontSize: parseFloat(style.fontSize),
+      };
+    }));
+    expect(drawn.filter((option) => option.selected), axis).toHaveLength(1);
+    for (const option of drawn) {
+      expect(option.height, option.text).toBeGreaterThanOrEqual(43.5);
+      expect(option.width, option.text).toBeGreaterThanOrEqual(43.5);
+      expect(option.fontSize, option.text).toBeGreaterThanOrEqual(14);
+      expect(contrastRatio(option.foreground, option.background), `${option.text} text`).toBeGreaterThanOrEqual(4.5);
+      if (!option.selected) { expect(option.background, `${option.text}: only the choice in use is filled`).not.toBe(drawn.find((one) => one.selected)!.background); }
+    }
+    report.push(...drawn);
+    await page.keyboard.press('Escape');
+    await expect(menu.locator('> summary')).toBeFocused();
+  }
+  return report;
 }
 
 /** The actual rendered controls must remain legible, bounded and distinguishable. */
@@ -225,22 +261,27 @@ const outOfReach = (part: Locator) => part.evaluate((el) => el.closest('[inert]'
 
 for (const member of [false, true]) {
   const audience = member ? 'member' : 'guest';
-  test(`${audience} desktop view controls retain readable Forum states`, async ({ page }) => {
+  test(`${audience} desktop view menus retain readable Forum states`, async ({ page }) => {
     if (member) await signIn(page);
     await page.setViewportSize({ width: 1280, height: 844 });
     await page.goto('/?sort=category&peek=3');
     for (const theme of ['light', 'dark']) {
       await appearance(page, theme);
-      writeJson(`desktop-${audience}-${theme}-controls.json`, await expectForumViewbar(page, '.directory-viewbar'));
+      writeJson(`desktop-${audience}-${theme}-controls.json`, await expectForumMenus(page));
       expectGeometry(await geometry(page));
       await capture(page, `desktop-${audience}-${theme}`);
     }
-    await expectForcedColorViewbar(page, '.directory-viewbar');
+    const order = page.locator('[data-directory-menu="sort"]'), shown = page.locator('[data-directory-menu="peek"]');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await order.locator('> summary').press('Enter');
+    await expect(order.locator('[data-directory-sort-option=category]')).toHaveCSS('outline-style', 'solid');
+    await expect(order.locator('[data-directory-sort-option=active]')).toHaveCSS('outline-style', 'none');
     await capture(page, `desktop-${audience}-forced-colors`);
     await page.emulateMedia({ forcedColors: 'none' });
-    await page.locator('.directory-viewbar [data-directory-sort-option=active]').click();
+    await order.locator('[data-directory-sort-option=active]').click();
     await page.waitForURL(url => url.searchParams.get('sort') === 'active');
-    await page.locator('.directory-viewbar [data-directory-peek-option="0"]').click();
+    await shown.locator('> summary').click();
+    await shown.locator('[data-directory-peek-option="0"]').click();
     await page.waitForURL(url => url.searchParams.get('peek') === '0');
     await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', 'active');
     await expect(page.locator('[data-directory-peek]')).toHaveAttribute('data-directory-peek', '0');
@@ -303,7 +344,7 @@ for (const member of [false, true]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(sheet).not.toHaveAttribute('open', '');
     await expect(shell).not.toHaveAttribute('aria-modal', 'true');
-    await expect(page.locator('.directory-viewbar [data-directory-sort-option=active]')).toBeFocused();
+    await expect(page.locator('[data-directory-menu="sort"] > summary'), 'a computer has the orders in a menu').toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(summary).toBeFocused();
 
@@ -390,5 +431,6 @@ test('phone directory puts its guest guidance inside the order panel', async ({ 
   await page.keyboard.press('Escape');
   await expect(sheet.locator('summary')).toBeFocused();
   await page.setViewportSize({ width: 861, height: 844 });
-  await expect(note.getByRole('link', { name: 'Log in' })).toHaveCount(1);
+  await page.locator('[data-directory-menu="sort"] > summary').click();
+  await expect(page.getByRole('link', { name: 'Log in to save this view' })).toBeVisible();
 });

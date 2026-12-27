@@ -24,10 +24,7 @@ $unscoped = ($deactivateErrors === [] && $deleteErrors === [])
     ? $errors : array_diff_key($errors, ['current_password' => true]);
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Account']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Account']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'account']) ?>
 
@@ -61,7 +58,7 @@ $unscoped = ($deactivateErrors === [] && $deleteErrors === [])
             <p class="lifecycle-note">Reversible. Your account stays sign-in capable, but posting and replying are blocked until you reactivate.</p>
             <form method="post" action="/settings/account/deactivate" class="stacked">
                 <?= $this->csrfField() ?>
-                <label class="field field-narrow-320">
+                <label class="field">
                     <span>Current password</span>
                     <input type="password" name="current_password" class="input" autocomplete="current-password" required<?= field_attrs($deactivateErrors, 'current_password', 'err-deactivate-current_password') ?>>
                     <?= field_error($deactivateErrors, 'current_password', 'err-deactivate-current_password', true) ?>
@@ -87,7 +84,7 @@ $unscoped = ($deactivateErrors === [] && $deleteErrors === [])
             <p class="lifecycle-note">Deletion opens a 30-day grace period. Your account is write-blocked and you can cancel at any point. Your posts stay readable under a deleted-member identity; everything that identifies you is purged.</p>
             <form method="post" action="/settings/account/delete/request" class="stacked">
                 <?= $this->csrfField() ?>
-                <label class="field field-narrow-320">
+                <label class="field">
                     <span>Current password</span>
                     <input type="password" name="current_password" class="input" autocomplete="current-password" required<?= field_attrs($deleteErrors, 'current_password', 'err-delete-current_password') ?>>
                     <?= field_error($deleteErrors, 'current_password', 'err-delete-current_password', true) ?>

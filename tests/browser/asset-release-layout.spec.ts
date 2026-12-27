@@ -63,15 +63,19 @@ for (const javaScriptEnabled of [true, false]) {
         expect(response?.status()).toBe(200);
         await expect(page).toHaveTitle(/.+/);
         await expect(page.locator('body')).toHaveAttribute('data-user', 'elrond');
-        await expect(page.getByRole('heading', { name: 'Community boards', level: 1, exact: true })).toBeVisible();
+        // The page is the current one, so with the stylesheets of an earlier release only its frame is measured.
+        const heading = page.getByRole('heading', { name: 'Community boards', level: 1, exact: true });
+        await expect(heading).toHaveCount(1);
+        if (age === 0) await expect(heading).toBeVisible();
         await expect(page.locator('.skip-link')).toHaveCSS('position', 'absolute');
         expect((await page.locator('.skip-link').boundingBox())!.x).toBeLessThan(0);
         const mobile = testInfo.project.name === 'mobile';
         const headerHeight = await page.locator('header.forum-bar').evaluate(el => parseFloat(getComputedStyle(el).height));
-        // This default-size member fits the Forum minimum in both projects: on a phone
-        // two rows of 93px, or the 116px of the stylesheets from before ADR 0077.
+        // This default-size member fits the Forum minimum in both projects: 56px on a computer
+        // and two rows of 93px on a phone, or the 72px and 116px of the stylesheets from before
+        // ADRs 0077 and 0078.
         const theme = fs.readFileSync(path.join(root, 'public', replacements[shellAssets.indexOf('forum-theme.css')][1]), 'utf8');
-        expect(headerHeight).toBe(!mobile ? 72 : theme.includes('--topbar-pinned-h') ? 93 : 116);
+        expect(headerHeight).toBe(mobile ? (theme.includes('--topbar-pinned-h') ? 93 : 116) : theme.includes('--page-measure') ? 56 : 72);
         await expect(page.locator('body')).toHaveCSS('margin', '0px');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 

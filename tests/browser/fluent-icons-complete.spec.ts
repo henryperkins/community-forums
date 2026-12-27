@@ -34,8 +34,8 @@ test.describe.configure({ mode: 'serial' });
 const MEMBER = 'fluent-notices@retro.test';
 const ADMIN = 'admin@retro.test';
 // Inline SVG that is not an icon: the community's default mark, a poll
-// result's bar, a branding colour swatch and the retired profile ornament.
-const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch', 'profile-cover-star'];
+// result's bar and a branding colour swatch.
+const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch'];
 const ACTION_ICONS: Record<string, string> = {
   bold: 'text-bold', italic: 'text-italic', strike: 'text-strikethrough', code: 'code', quote: 'quote', h2: 'heading',
   list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link', task: 'task-list',
@@ -255,42 +255,41 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
       marks[name] = { width: box.width, viewBox: box.viewBox };
     };
     await page.goto(topic!);
-    await measure('breadcrumb', page.locator('.breadcrumb-back-ic'));
+    await measure('way back', page.locator('.thread-head .page-back > .icon'));
     await measure('search', page.locator('.forum-bar-search > .icon'));
-    await page.goto('/users-online');
-    await measure('online', page.locator('.users-online-field-icon'));
     await page.goto('/u/admin?tab=threads');
-    await measure('affix', page.locator('.input-affix-icon .icon').first());
+    await measure('field', page.locator('.profile-find > button > .icon'));
     await page.goto('/drafts');
     await measure('drafts', page.locator('.account-draft-sync .icon'));
     await page.goto('/compose');
     await measure('lock', page.locator('.board-rail-item.is-locked .board-rail-lock').first());
     const art = `0 0 ${px} ${px}`;
     expect(marks).toEqual({
-      breadcrumb: { width: 13, viewBox: art }, search: { width: 13, viewBox: art },
-      online: { width: 14, viewBox: art }, affix: { width: 14, viewBox: art },
+      'way back': { width: px, viewBox: art }, search: { width: 16, viewBox: art },
+      field: { width: 16, viewBox: art },
       drafts: { width: 12, viewBox: art }, lock: { width: 11, viewBox: art },
     });
     await page.locator('.board-rail-item.is-locked').first().screenshot({ path: shot(info.project.name, `rail-lock-${size}`) });
 
     // The pane toggles draw Panel Regular while the pane is hidden and Panel
-    // Filled while it is shown, at the icon size.
+    // Filled while it is shown. The sidebar's is one of the header's marks, which
+    // are 20px at either size; the reading pane's follows the icon size.
     await page.goto('/inbox');
-    for (const kind of ['rail', 'reading']) {
+    for (const [kind, width] of [['rail', 20], ['reading', px]] as const) {
       const button = page.locator(`[data-panel-form="${kind}"] .forum-bar-railtoggle`);
       const on = await button.evaluate((el) => el.classList.contains('is-on'));
       const shown = button.locator(on ? '.forum-bar-toggle-on' : '.forum-bar-toggle-off');
       const hidden = button.locator(on ? '.forum-bar-toggle-off' : '.forum-bar-toggle-on');
       await expect(shown).toBeVisible();
       await expect(hidden).toBeHidden();
-      expect(await iconBox(shown)).toMatchObject({ width: px, viewBox: art, stroke: 'none' });
+      expect(await iconBox(shown), kind).toMatchObject({ width, viewBox: art, stroke: 'none' });
     }
-    await page.locator('.forum-bar-right').screenshot({ path: shot(info.project.name, `pane-toggles-${size}`) });
+    await page.locator('.forum-bar').screenshot({ path: shot(info.project.name, `pane-toggles-${size}`) });
 
-    // With its label gone, the search glyph is the control and takes the icon size.
+    // With its label gone, the search glyph is the control and as large as the header's others.
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto('/inbox');
-    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(px);
+    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(20);
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 });

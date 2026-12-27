@@ -9,10 +9,7 @@ $hideLb = !empty($prefs['hide_from_leaderboard']);
 $discoverable = !array_key_exists('discoverable_by_email', $prefs) || !empty($prefs['discoverable_by_email']);
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Privacy']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Privacy']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'privacy']) ?>
 

@@ -505,10 +505,10 @@ test('the editor mode control stays keyboard and screen-reader operable', async 
   await expect(form.locator('.wysiwyg-composer')).toBeVisible();
 });
 
-test('DM and edit mounts keep working through the shared-shell change', async ({ page }, info) => {
+test('DM and edit mounts keep working through the shared-shell change', async ({ page }) => {
   // 13. Both reuse the shell, keep their own wrapper fields and carry no minimize
-  // control. An edit is always whole. So is a message on a computer; on a phone it
-  // rests on one line until it is used, like a reply (ADR 0077).
+  // control. An edit is always whole. A message rests on one line until it is
+  // used, like a reply (ADRs 0077 and 0078).
   setWysiwygComposer(true);
   await login(page);
 
@@ -516,7 +516,8 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await dismissTour(page);
   const dm = page.locator('.dm-compose form.composer-shell[data-composer-context="dm"]');
   await expect(dm).toBeVisible();
-  await expect(dm.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible({ visible: info.project.name !== 'mobile' });
+  const attach = dm.getByRole('button', { name: 'Attach images', exact: true });
+  await expect(attach).toBeHidden();
   await expect(dm.getByRole('button', { name: 'Minimize reply' })).toHaveCount(0);
   const recipient = dm.locator('input[name="to"]');
   await expect(dm.locator('.dm-to-input')).toBeVisible();
@@ -524,6 +525,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await expect(recipient).toHaveValue('bob');
   const dmBody = dm.locator('.wysiwyg-composer .ProseMirror');
   await dmBody.click();
+  await expect(attach).toBeVisible();
   await dmBody.type('Shared shell, still sending.');
   await expect
     .poll(async () => dm.locator('textarea.composer-input').inputValue())
@@ -537,7 +539,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   // U2), and in the post menu on touch, where the menu opens first.
   const ownPost = page.locator('.post-op').first();
   await ownPost.hover();   // the pill and the post menu reveal on hover at desktop widths
-  if (!(await ownPost.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+  if (!(await ownPost.locator('.post-toolbar-quick > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
     await ownPost.locator('[data-post-menu] > summary').click();
   }
   await ownPost.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
@@ -597,9 +599,13 @@ for (const rich of [false, true]) {
     await page.goto(`${fixture.last_word}#p${fixture.last_word_post}`, { waitUntil: 'domcontentloaded' });
     const post = page.locator(`#p${fixture.last_word_post}`);
     const dock = page.locator('.thread-dock');
+    // A computer's Edit stands beside the time while the post is pointed at; a
+    // phone's is in the post's menu.
     const more = post.locator('[data-post-menu] > summary');
+    const pencil = post.locator('.post-toolbar-quick').getByRole('button', { name: 'Edit', exact: true });
     await expect(dock).toBeVisible();
-    await more.click();
+    if (info.project.name === 'mobile') await more.click();
+    else await post.locator('.post-body').hover();
     await post.getByRole('button', { name: 'Edit', exact: true }).click();
 
     const disclosure = post.locator('details[id^="post-edit-"]');
@@ -629,7 +635,7 @@ for (const rich of [false, true]) {
 
     await cancel.click();
     await expect(disclosure).not.toHaveAttribute('open', '');
-    await expect(more).toBeFocused();
+    await expect(info.project.name === 'mobile' ? more : pencil).toBeFocused();
     await expect(dock).toBeVisible();
   });
 }

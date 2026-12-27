@@ -29,24 +29,24 @@ colors:
 typography:
   title:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1.875rem"
+    fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.25
   headline:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1.5rem"
+    fontSize: "1.625rem"
     fontWeight: 700
     lineHeight: 1.25
   heading:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1.25rem"
+    fontSize: "1.0625rem"
     fontWeight: 700
-    lineHeight: 1.25
+    lineHeight: 1.3
   list-title:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "1.0625rem"
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: 1.27
   body:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "1rem"
@@ -54,13 +54,18 @@ typography:
     lineHeight: 1.6
   prose:
     fontFamily: 'sans-serif'
-    fontSize: "1.125rem"
+    fontSize: "1.0625rem"
     fontWeight: 400
-    lineHeight: 1.65
+    lineHeight: 1.55
   label:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-    fontSize: "1rem"
+    fontSize: ".9375rem"
     fontWeight: 600
+    lineHeight: 1.35
+  control:
+    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: ".9375rem"
+    fontWeight: 400
     lineHeight: 1.35
   meta:
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
@@ -93,8 +98,8 @@ components:
     textColor: "{colors.surface}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    padding: "9px 17px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-primary-hover:
     backgroundColor: "{colors.brand-hover}"
   button-secondary:
@@ -102,8 +107,8 @@ components:
     textColor: "{colors.action}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    padding: "9px 17px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   button-secondary-hover:
     backgroundColor: "{colors.brand-hover}"
     textColor: "{colors.surface}"
@@ -112,37 +117,43 @@ components:
     textColor: "{colors.surface}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    padding: "9px 17px"
-    height: "44px"
+    padding: "0 14px"
+    height: "36px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
-    typography: "{typography.body}"
+    typography: "{typography.control}"
     rounded: "{rounded.md}"
-    padding: "10px 12px"
-    height: "44px"
+    padding: "0 12px"
+    height: "36px"
   rail-item-active:
     backgroundColor: "{colors.brand-subtle}"
     textColor: "{colors.on-brand-subtle}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    padding: "10px 12px"
-    height: "44px"
+    padding: "4px 10px"
+    height: "34px"
   status-pill:
     backgroundColor: "{colors.surface-sunken}"
     textColor: "{colors.text-muted}"
     typography: "{typography.meta}"
     rounded: "{rounded.pill}"
     padding: "3px 10px"
+  role-badge:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.text-muted}"
+    typography: "{typography.meta}"
+    rounded: "{rounded.sm}"
+    padding: "0 6px"
   monogram:
     backgroundColor: "{colors.brand-subtle}"
     textColor: "{colors.on-brand-subtle}"
     rounded: "{rounded.pill}"
-    size: "44px"
+    size: "40px"
   composer-box:
     backgroundColor: "{colors.surface}"
     typography: "{typography.prose}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
 ---
 
 # Forum visual system
@@ -150,7 +161,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Forum
 Colors: primary: action #1d4ed8; neutral: surface #ffffff; status: success #18723c; primary: brand-hover #1e40af; primary: brand-subtle #e8efff; primary: on-brand-subtle #1e3a8a (+18 more in the sidecar)
-Fonts: system-ui (title, headline, heading, list-title, body, label, meta); sans-serif (prose); ui-monospace (code)
+Fonts: system-ui (title, headline, heading, list-title, body, label, control, meta); sans-serif (prose); ui-monospace (code)
 Spacing: 1 .25rem, 2 .5rem, 3 .75rem, 4 1rem, 5 1.5rem, 6 2rem, 8 3rem, 12 4rem
 Radius: sm 4px, md 6px, lg 8px, xl 12px, pill 999px
 North Star: "Make reading and participating familiar, clear and accessible."
@@ -174,7 +185,7 @@ Don't:
 - Don't restyle focus inside a cascade layer: the Forum theme's unlayered `:focus-visible` rule (in `theme.css`) overrides any outline set in the `application` layer.
 - Don't stroke, redraw or hand-draw icons, or type a character in an icon's place.
 - Don't put decorative stars, textures or photograph backgrounds behind reading or authentication content.
-- Don't let the header or the reply dock stick on viewports 480px tall or less.
+- Don't let the header or the reply box stick on viewports 480px tall or less.
 - Don't edit generated CSS in `public/assets/`; edit `resources/forum/` and rebuild.
 - Don't add inline styles or scripts; the strict Content Security Policy blocks them.
 Map: docs/history/DESIGN-imladris.md

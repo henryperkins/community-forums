@@ -17,7 +17,7 @@ $tagMoreOpen = isset($errors['tag_ids']) || array_intersect(array_map(static fn 
 $tagDescribedBy = $fixed_disabled ? '' : 'composer-tags-hint' . (isset($errors['tag_ids']) ? ' err-tag_ids' : '');
 ?>
 <fieldset class="composer-tags<?= $fixed_disabled ? ' is-unavailable' : '' ?>" data-composer-tags<?= $tagDescribedBy !== '' ? ' aria-describedby="' . $tagDescribedBy . '"' : '' ?><?= !empty($tags['query']) && !$fixed_disabled ? ' data-compose-prefilled-tag' : '' ?>>
-    <legend>Tags (optional)</legend>
+    <legend>Tags <span class="composer-tags-optional">(optional)</span></legend>
     <p class="field-hint composer-tags-unavailable">Tags are unavailable on this board.</p>
     <?php if (!$fixed_disabled): ?>
         <div class="composer-tags-controls">

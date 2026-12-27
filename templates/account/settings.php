@@ -2,10 +2,7 @@
 <?php $this->layout('layout'); $this->section('title', 'Account settings'); ?>
 <?php $errors = $errors ?? []; ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Profile']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Profile']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'profile']) ?>
         <div class="settings-pane">
@@ -35,15 +32,15 @@
                     <?php if (!empty($old['avatar_path'])): ?>
                         <img class="monogram avatar-img monogram-gilt" src="<?= $e($old['avatar_path']) ?>" alt="" width="64" height="64">
                     <?php elseif (($current_user ?? null) !== null): ?>
-                        <span class="photo-none phone-only"><?= $this->partial('partials/monogram', ['name' => $current_user->displayName(), 'username' => $current_user->username()]) ?></span>
+                        <span class="photo-none"><?= $this->partial('partials/monogram', ['name' => $current_user->displayName(), 'username' => $current_user->username()]) ?></span>
                     <?php endif; ?>
                     <div class="avatar-actions stacked">
                         <label class="field photo-field">
                             <span>Change<span class="photo-word"> photo</span></span>
                             <input type="file" name="avatar" class="input input-engraved" accept="image/png,image/jpeg,image/gif,image/webp"<?= field_attrs($errors, 'avatar') ?>>
                         </label>
-                        <?php // app.js puts the chosen file's name here, on a phone. ?>
-                        <p class="field-hint phone-only" data-photo-file>PNG, JPG, GIF or WebP</p>
+                        <?php // app.js puts the chosen file's name here. ?>
+                        <p class="field-hint" data-photo-file>PNG, JPG, GIF or WebP</p>
                         <?= field_error($errors, 'avatar') ?>
                         <button class="btn" type="submit" formaction="/settings/avatar" formnovalidate>Upload photo</button>
                         <?php if (!empty($old['avatar_path'])): ?>

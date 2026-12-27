@@ -145,21 +145,21 @@ async function openLongFeedbackTopic(page: Page, label: string): Promise<void> {
 
 /**
  * Quote a post the way the viewer's pointer type actually presents the control.
- * A fine pointer gets the reference's floating toolbar pill; a coarse pointer
- * collapses that toolbar to its overflow disclosure (there is no hover to reveal
- * it, and four in-flow 44px targets cost a whole band under every post), so
- * quote lives in the menu there. Same user-facing outcome either way.
+ * A fine pointer gets the quick tools beside the time; a coarse pointer finds
+ * them in the post's menu (there is no hover to reveal them, and four in-flow
+ * 44px targets cost a whole band under every post), so quote lives there.
+ * Same user-facing outcome either way.
  */
 async function quotePost(post: Locator): Promise<void> {
   await post.hover();
-  const inToolbar = post.locator('[data-post-toolbar] > [data-quote-post]');
+  const inToolbar = post.locator('.post-toolbar-quick > [data-quote-post]');
   if (await inToolbar.isVisible()) {
     await inToolbar.click();
     return;
   }
   await post.locator('[data-post-menu] > summary').click();
   // On your own post Quote is a row of the menu at every width (Edit took its
-  // place in the pill, U2); elsewhere it is the menu's touch copy.
+  // place beside the time, U2); elsewhere it is the menu's touch copy.
   await post.locator('[data-post-menu] [data-quote-post]').click();
 }
 
@@ -342,7 +342,7 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   const touch = info.project.name === 'mobile';
   const editOpener = touch
     ? firstMenu.getByRole('button', { name: 'Edit', exact: true })
-    : posts.nth(0).locator('[data-post-toolbar] > button[data-post-disclosure-open^="post-edit-"]');
+    : posts.nth(0).locator('.post-toolbar-quick > button[data-post-disclosure-open^="post-edit-"]');
   await posts.nth(0).hover();
   if (touch) await firstMenu.locator(':scope > summary').click();
   await editOpener.click();
@@ -611,7 +611,7 @@ test('quote inserts exactly once through the source adapter', async ({ page }, i
     })).toBe(true);
     const post = page.locator('article[data-post]').nth(1);
     await post.hover();
-    const quote = post.locator('[data-post-toolbar] > [data-quote-post]');
+    const quote = post.locator('.post-toolbar-quick > [data-quote-post]');
     await quote.scrollIntoViewIfNeeded();
     const box = await quote.boundingBox();
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -638,19 +638,15 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   await openSeedTopic(page);
 
   const thread = page.locator('[data-thread-study]');
-  // ADR 0030 #2: the column IS the measure the design declares once, 646px.
-  // Document scrolling and the sticky dock share that width without an inner
-  // gutter. It was 860px with prose capped separately at 70ch, so the byline
-  // ran 200px past its own sentence.
-  await expect(thread).toHaveCSS('width', info.project.name === 'desktop' ? '646px' : '358px');
-  const box = await thread.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.width).toBeLessThanOrEqual(646);
+  // The topic is one column, a post's picture and the text beside it, declared
+  // once (ADRs 0030 #2 and 0078). The reply box in the dock is as wide.
+  const measure = info.project.name === 'desktop' ? '780px' : '358px';
+  await expect(thread.locator('.thread-scroll')).toHaveCSS('width', measure);
+  await expect(thread.locator('.reply-composer .composer-box')).toHaveCSS('width', measure);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  // Thread-view audit D6: the facts row wraps at every width, so Star and Topic
-  // tools take a row of their own and the byline is never cut short.
+  // Thread-view audit D6: the line of facts wraps at every width, so the byline
+  // is never cut short.
   await expect(thread.locator('.thread-facts')).toHaveCSS('flex-wrap', 'wrap');
-  await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', 'wrap');
   await expect(thread.locator('#reply textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(thread.locator('#reply .composer-toolbar')).toHaveCount(1);
   await expect(thread.locator('#reply [data-composer-tool="image"]')).toHaveText('Attach images');
@@ -763,16 +759,13 @@ test('coarse pointers keep post actions in the byline across the mobile shell br
       expect(targetBoxes.every((item) => item.width >= 44 && item.height >= 44)).toBe(true);
 
       // ADR 0050 shares the compact avatar/byline grid row with the menu.
-      // Assert the space and overlap contract for both layouts, without
-      // requiring the wider layout's absolute positioning below 861px.
+      // Assert the space and overlap contract for both layouts.
       const overlap = await post.evaluate((element) => {
-        const bar = element.querySelector('[data-post-toolbar]')!.getBoundingClientRect();
+        const bar = element.querySelector('[data-post-toolbar] [data-post-menu] > summary')!.getBoundingClientRect();
         // The byline holds what is drawn; its 44px target may reach past a one-line byline (ADR 0077).
         const mark = element.querySelector('[data-post-toolbar] [data-post-menu] > summary .icon')!.getBoundingClientRect();
         const body = element.querySelector('.post-body')!.getBoundingClientRect();
-        const head = element.querySelector('.post-head')!.getBoundingClientRect();
-        // The monogram shares the first row; its entire desktop author rail
-        // can stretch through the prose and must not mask an extra toolbar row.
+        const head = element.querySelector('.post-byline')!.getBoundingClientRect();
         const avatar = element.querySelector('.post-avatar > :first-child')?.getBoundingClientRect();
         return {
           body: bar.bottom > body.top && bar.top < body.bottom && bar.right > body.left && bar.left < body.right,
@@ -862,12 +855,14 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
   expect(menu.rows.length).toBeGreaterThan(1);
   // One row per line: no two share a top edge.
   expect(new Set(menu.rows.map((row) => row.top)).size).toBe(menu.rows.length);
+  // On a computer a menu's choices are as large as the words that open one, 15px of 16 (ADR 0078).
+  const menuSize = `${parseFloat(menu.bodySize) * (page.viewportSize()!.width > 860 ? 0.9375 : 1)}px`;
   for (const row of menu.rows) {
     expect(row.width, `${row.label} fills the menu`).toBe(Math.round(menu.inner));
     // The rule above Report or Delete is an <hr> of its own, not a row's border.
     expect(row.borderTop, `${row.label} carries no user-agent button border`).toBeLessThanOrEqual(1);
     expect(row.fontFamily, `${row.label} uses the label face`).toBe(menu.interfaceFont);
-    expect(row.fontSize, `${row.label} uses the interface text size`).toBe(menu.bodySize);
+    expect(row.fontSize, `${row.label} uses the menus' text size`).toBe(menuSize);
   }
 
   // On a coarse pointer this menu is not a convenience — it is where the four
@@ -926,7 +921,7 @@ test('light and dark Study surfaces retain readable semantic colors', async ({ p
       const chip = element.querySelector('.thread-status-chip')!;
       const titleStyle = getComputedStyle(title);
       const chipStyle = getComputedStyle(chip);
-      // A phone prints the status as words on the page (ADR 0077).
+      // The status is words on the page (ADRs 0077, 0078).
       const chipGround = chipStyle.backgroundColor === 'rgba(0, 0, 0, 0)' ? pageBackground : chipStyle.backgroundColor;
       return {
         title: contrast(titleStyle.color, pageBackground),
@@ -1033,7 +1028,7 @@ test('the staff badge flips register and clears AA in both', async ({ page }) =>
  * 0072 (release 3) the chip and the drawer state it alike: one word led by one
  * mark, drawn from the same partial.
  */
-test('standing chips sit above the title and state status as one word and one mark', async ({ page }, info) => {
+test('the topic\'s state is said beside its facts, as one word and one mark, and never in its title', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'one pointer type is enough for a markup contract');
   await login(page);
   await openSeedTopic(page);
@@ -1063,14 +1058,13 @@ test('standing chips sit above the title and state status as one word and one ma
     await expect(page.locator('[data-topic-tools] [data-topic-tools-section="standing"] .topic-tools-value > svg.icon-solved')).toHaveCount(1);
     await expect(chip).toHaveAttribute('data-thread-status', 'solved');
 
-    // The chip is a sibling ABOVE the heading, never a descendant of it, so the
-    // heading's accessible name is the topic title and nothing else.
+    // The state leads the line of facts under the heading, never inside it, so
+    // the heading's accessible name is the topic title and nothing else.
     await expect(page.locator('.thread-study-chips')).toHaveCount(1);
     expect(await chip.evaluate((el) => el.closest('h1') !== null)).toBe(false);
     expect(await chip.evaluate((el) => {
-      const row = el.closest('.thread-study-chips');
-      const h1 = document.querySelector('.thread-study-title');
-      return !!row && !!h1 && row.nextElementSibling === h1;
+      const facts = document.querySelector('.thread-study-title')!.nextElementSibling!;
+      return facts.classList.contains('thread-facts') && facts.firstElementChild === el.closest('.thread-study-chips');
     })).toBe(true);
     await expect(heading).toHaveAccessibleName(title);
     expect(title).not.toContain('Solved');
@@ -1082,12 +1076,13 @@ test('standing chips sit above the title and state status as one word and one ma
 });
 
 /**
- * Starring and commends share the Fluent star (ADR 0060). The pill draws it in
+ * Starring and commends share the Fluent star (ADR 0060). The control draws it in
  * outline until the topic is starred and filled once it is (ADR 0036; thread-view
  * audit D9). Changing "Star" to "Starred" never moves the facts row: the controls
- * have a row of their own (audit D6), so neither label can reflow the byline.
+ * stand beside the way back (audit D6, ADR 0078), so neither label can reflow the
+ * byline.
  */
-test('the star pill draws the outline star until starred and keeps the facts row still', async ({ page }, info) => {
+test('the star control draws the outline star until starred and keeps the facts row still', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the reflow this guards against is a desktop-width failure');
   await login(page);
   await openSeedTopic(page);
@@ -1144,10 +1139,10 @@ test('the star pill draws the outline star until starred and keeps the facts row
 });
 
 /**
- * The chip speaks a word plus the commend star. The separator sits between that
- * name and the count. The stored glyph stays in the form value.
+ * The chip draws the gesture's mark and its count, and speaks the gesture's name
+ * before the number. The stored glyph stays in the form value.
  */
-test('a reaction chip names the gesture and separates the count', async ({ page }, info) => {
+test('a reaction chip draws its mark and its count, and says the gesture\'s name', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the reaction picker differs only in placement by pointer type');
   await login(page);
   await openSeedTopic(page);
@@ -1174,11 +1169,13 @@ test('a reaction chip names the gesture and separates the count', async ({ page 
     await expect(chip).not.toHaveClass(/reaction-bare/);
     await expect(chip.locator('.reaction-name')).toHaveText(label);
     await expect(chip.locator('svg.icon-commend-star')).toHaveCount(1);
-    // The separator is generated CSS content, which innerText omits.
-    const separator = await chip.locator('.reaction-n').evaluate(
-      (el) => getComputedStyle(el, '::before').content,
-    );
-    expect(separator).toContain('·');
+    await expect(chip).toHaveAccessibleName(new RegExp(`^${label} \\d+$`));
+    // The number stands beside its mark, with nothing drawn between them (ADR 0078).
+    const count = chip.locator('.reaction-n');
+    expect(await count.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+    const [mark, number] = [(await chip.locator('.reaction-mark').boundingBox())!, (await count.boundingBox())!];
+    expect(number.x - mark.x - mark.width).toBeGreaterThanOrEqual(2);
+    expect(number.x - mark.x - mark.width).toBeLessThanOrEqual(6);
 
     await shot(page, info, '91-thread-reaction-chip');
   } finally {
@@ -1366,30 +1363,29 @@ test('the Study reads and replies with JavaScript disabled', async ({ browser },
 
 /** Part D's keyboard pass: every post action reachable without a pointer. */
 test('post actions are reachable by keyboard alone', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'coarse pointers stand the toolbar permanently');
+  test.skip(info.project.name !== 'desktop', 'touch has one control on a post, its menu');
   await login(page);
   await openSeedTopic(page);
 
   const posts = page.locator('[data-post]:has([data-post-menu] > summary)');
   const post = posts.first();
-  const toolbar = post.locator('[data-post-toolbar]');
+  const quick = post.locator('.post-toolbar-quick');
   // More remains visible at rest; the other action controls join it on focus.
   // Park the pointer first — Playwright leaves it wherever the last click was,
   // and openSeedTopic's own click lands inside the reading column, so "at rest"
   // was a claim this test never actually established.
   await page.mouse.move(0, 0);
-  await expect(toolbar).toHaveCount(1);
-  // The first post is the member's own, so its pill offers Edit where another
-  // member's post offers Quote (thread-view audit U2).
-  const edit = toolbar.locator(':scope > button[data-post-disclosure-open^="post-edit-"]');
+  await expect(quick).toHaveCount(1);
+  // The first post is the member's own, so its quick tools offer Edit where
+  // another member's post offers Quote (thread-view audit U2).
+  const edit = quick.locator(':scope > button[data-post-disclosure-open^="post-edit-"]');
   const menu = post.locator('[data-post-menu] > summary');
-  await expect(toolbar).toHaveCSS('opacity', '1');
   await expect(menu).toBeVisible();
-  await expect(edit).toHaveCSS('opacity', '0');
+  await expect(quick).toHaveCSS('opacity', '0');
 
   // The resting More control is tabbable, and focus reveals its sibling actions.
   expect(await tabTo(page, edit)).toBeGreaterThan(0);
-  await expect(edit).toHaveCSS('opacity', '1');
+  await expect(quick).toHaveCSS('opacity', '1');
   await expect(edit).toBeVisible();
   expect(await tabTo(page, menu)).toBeGreaterThan(0);
   await expect(menu).toBeFocused();
@@ -1401,7 +1397,7 @@ test('post actions are reachable by keyboard alone', async ({ page }, info) => {
   await expect(post.locator('[data-post-menu]')).not.toHaveAttribute('open', '');
   await expect(menu).toBeFocused();
 
-  // Edit sits just before ⋯ in the pill.
+  // Edit sits just before ⋯ in the tab order.
   await page.keyboard.press('Shift+Tab');
   await expect(edit).toBeFocused();
   await page.keyboard.press('Enter');

@@ -5,16 +5,13 @@ $this->section('title', 'Connections');
 $errors = $errors ?? [];
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Connections']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Connections']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'connections']) ?>
 
         <div class="settings-pane">
     <section class="scribe-panel is-list">
-        <h2 class="scribe-panel-head wide-word">Connected accounts</h2>
+        <h2 class="sr-only">Connected accounts</h2>
         <p class="muted">Link a provider to sign in faster.
             <?php if (!empty($has_password)): ?>
                 You can also sign in with your email and password.
@@ -37,7 +34,7 @@ $errors = $errors ?? [];
                         <?php if ($sub !== ''): ?><span class="account-row-meta"><?= $e($sub) ?></span><?php endif; ?>
                     </span>
                     <?php if ($p['linked']): ?>
-                        <span class="account-state-chip wide-word">Connected</span>
+                        <span class="sr-only">Connected</span>
                         <form class="inline" method="post" action="/settings/connections/unlink">
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="provider" value="<?= $e($p['name']) ?>">

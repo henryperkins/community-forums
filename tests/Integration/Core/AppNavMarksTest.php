@@ -63,7 +63,9 @@ final class AppNavMarksTest extends TestCase
         self::assertInstanceOf(DOMElement::class, $rail);
 
         $rows = $dom->query('.//*[contains(concat(" ", normalize-space(@class), " "), " board-rail-item ")]', $rail);
-        self::assertGreaterThan(10, $rows->length);
+        // The followed tag and Browse all tags, the folder's three boards, the saved
+        // feed, the two boards listed for this member, Connections and who is online.
+        self::assertSame(10, $rows->length);
         foreach ($rows as $row) {
             self::assertInstanceOf(DOMElement::class, $row);
             $first = $row->firstElementChild;
@@ -74,8 +76,8 @@ final class AppNavMarksTest extends TestCase
             );
         }
 
-        foreach (['discussions' => 'discussions', 'boards' => 'boards', 'tags' => 'tag', 'connections' => 'users'] as $link => $icon) {
-            $first = $this->firstChild($dom, '//*[@data-directory-link="' . $link . '"]');
+        foreach (['tags' => 'tag', 'connections' => 'users'] as $link => $icon) {
+            $first = $this->firstChild($dom, '//*[@data-menu-link="' . $link . '"]');
             self::assertSame('svg', $first->nodeName, $link);
             self::assertTrue(self::hasClass($first, 'icon-' . $icon), $link . ' draws ' . $icon);
         }
@@ -313,11 +315,12 @@ final class AppNavMarksTest extends TestCase
         self::assertSame(['hide' => 'hidden', 'restore' => 'eye', 'snooze' => 'snooze', 'star' => 'commend-star', 'unread' => 'unread'], $marks);
     }
 
-    public function test_profile_tabs_lead_with_their_marks(): void
+    /** Five words over one rule: a mark beside each made the line half as long again (ADR 0078). */
+    public function test_profile_tabs_are_words_alone(): void
     {
         $member = $this->makeUser(['username' => 'navmarks_profile']);
         $this->actingAs($member);
-        $tabs = [['user', 'Overview'], ['discussions', 'Topics'], ['comment', 'Posts'], ['commend-star', 'Commends'], ['users', 'Connections']];
+        $tabs = ['Overview', 'Topics', 'Posts', 'Commends', 'Connections'];
 
         foreach ([true => 5, false => 3] as $community => $count) {
             (new SettingRepository($this->db))->set('features', ['community' => (bool) $community]);
@@ -325,17 +328,8 @@ final class AppNavMarksTest extends TestCase
             $this->assertStatus(200, $page);
             $dom = $this->dom($page->body());
             $links = $dom->query('//nav[@aria-label="Profile activity"]/a[contains(@class, "profile-tab")]');
-            self::assertSame($count, $links->length);
-            foreach ($links as $index => $link) {
-                self::assertInstanceOf(DOMElement::class, $link);
-                [$icon, $label] = $tabs[$index];
-                $mark = $link->firstElementChild;
-                self::assertInstanceOf(DOMElement::class, $mark, $label);
-                self::assertSame('svg', $mark->nodeName, $label);
-                self::assertTrue(self::hasClass($mark, 'icon-' . $icon), $label);
-                self::assertTrue(self::hasClass($mark, 'label-mark'), $label);
-                self::assertSame($label, trim($link->textContent));
-            }
+            self::assertSame(array_slice($tabs, 0, $count), array_map(static fn (\DOMNode $link): string => $link->textContent, iterator_to_array($links, false)));
+            self::assertSame(0, $dom->query('//nav[@aria-label="Profile activity"]//*[name()="svg"]')->length);
         }
     }
 

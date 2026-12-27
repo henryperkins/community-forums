@@ -141,8 +141,8 @@ A **style preset** sets four parts together, for both light and dark mode:
 
 | Preset | Surfaces | Sidebar | Headings | Corners |
 |---|---|---|---|---|
-| Classic | Parchment / twilight | Sunken | Cormorant Garamond | Standard (4–12px) |
-| Retro | Amber / ember | Sunken | Cormorant Garamond | Standard |
+| Classic | Parchment / twilight | Flush with the page | Cormorant Garamond | Standard (4–12px) |
+| Retro | Amber / ember | Flush with the page | Cormorant Garamond | Standard |
 | Ledger | Cool mist / slate | Flush with the page | EB Garamond | Crisp (2–6px) |
 | Vellum | Bright vellum / warm charcoal | Raised panel | Marcellus | Soft (6–12px) |
 

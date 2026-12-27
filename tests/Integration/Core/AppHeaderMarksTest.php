@@ -241,11 +241,11 @@ final class AppHeaderMarksTest extends TestCase
         (new BoardMemberRepository($this->db))->add((int) $private['id'], (int) $member['id'], null);
         $this->actingAs($member);
 
-        foreach ([['header-public', 'icon-public', 'Public'], ['header-private', 'icon-lock', 'Private'], ['header-hidden', 'icon-hidden', 'Hidden'], ['header-archived', 'icon-public', 'Public']] as [$slug, $icon, $word]) {
+        $fact = '//dl[contains(@class, "board-identity-facts")]/div[@data-board-fact="visibility"]';
+        foreach ([['header-private', 'icon-lock', 'Private'], ['header-hidden', 'icon-hidden', 'Hidden']] as [$slug, $icon, $word]) {
             $page = $this->get('/c/' . $slug);
             $this->assertStatus(200, $page);
             $dom = $this->dom($page->body());
-            $fact = '//dl[contains(@class, "board-identity-facts")]/div[@data-board-fact="visibility"]';
             self::assertSame('Access', self::text($this->only($dom, $fact . '/dt')), $slug);
             $value = $this->only($dom, $fact . '/dd');
             $mark = $value->firstElementChild;
@@ -255,6 +255,12 @@ final class AppHeaderMarksTest extends TestCase
             self::assertTrue(self::hasClass($mark, $icon), $slug . ' leads its access with ' . $icon);
             self::assertSame('true', $mark->getAttribute('aria-hidden'), $slug);
             self::assertSame($word, self::text($value), $slug);
+        }
+        // That a board is public goes without saying beside its name; Board details says it (ADR 0078).
+        foreach (['header-public', 'header-archived'] as $slug) {
+            $dom = $this->dom($this->get('/c/' . $slug)->body());
+            self::assertSame(0, $dom->query($fact)->length, $slug);
+            self::assertStringStartsWith('Public board', self::text($this->only($dom, '//details[@data-board-details]//p[1]')), $slug);
         }
 
         $dom = $this->dom($this->get('/c/header-archived')->body());
@@ -266,7 +272,7 @@ final class AppHeaderMarksTest extends TestCase
         self::assertSame('Archived', self::text($archive));
     }
 
-    public function test_the_header_disclosures_end_with_the_chevron(): void
+    public function test_the_participants_end_with_the_chevron_and_board_details_lead_with_a_mark(): void
     {
         $author = $this->makeUser(['username' => 'headmarks_disclosure']);
         $other = $this->makeUser(['username' => 'headmarks_disclosure_reply']);
@@ -284,8 +290,10 @@ final class AppHeaderMarksTest extends TestCase
         $page = $this->get('/c/header-disclosures');
         $this->assertStatus(200, $page);
         $dom = $this->dom($page->body());
+        // Board details opens a panel over the page, as a menu does, so its info mark leads it (ADR 0078).
         $summary = $this->only($dom, '//details[contains(@class, "board-details")]/summary');
-        $this->assertEndsWithTheChevron($summary, 'Board details');
+        self::assertTrue(self::hasClass($this->firstChild($dom, '//details[contains(@class, "board-details")]/summary'), 'icon-info'));
+        self::assertSame(1, $dom->query('./*[local-name()="svg"]', $summary)->length);
         self::assertSame('Board details', self::text($summary));
     }
 

@@ -32,7 +32,8 @@ final class AppBrandingStyleTest extends TestCase
         $this->makeAdmin();
         $this->settings(['brand_theme_preset' => 'ledger']);
         $html = $this->htmlTag($this->get('/')->body());
-        self::assertStringContainsString('data-rail="flush"', $html);
+        // A sidebar flush with the page is the built-in one (ADR 0078), so nothing needs stamping for it.
+        self::assertStringNotContainsString('data-rail', $html);
         self::assertStringContainsString('data-type-pairing="book"', $html);
         self::assertStringContainsString('data-corners="crisp"', $html);
 
@@ -54,8 +55,7 @@ final class AppBrandingStyleTest extends TestCase
         $html = $this->htmlTag($this->get('/')->body());
         self::assertStringContainsString('data-corners="crisp"', $html);
         self::assertStringContainsString('data-type-pairing="lapidary"', $html);
-        // Sunken is the built-in rail, so nothing needs stamping for it.
-        self::assertStringNotContainsString('data-rail', $html);
+        self::assertStringContainsString('data-rail="sunken"', $html);
 
         // Classic with overrides: only the overridden parts are stamped.
         $this->settings(['brand_theme_preset' => 'classic', 'brand_corners' => '', 'brand_sidebar_style' => 'raised', 'brand_type_pairing' => 'book']);

@@ -2,7 +2,9 @@
 <?php
 $threadId = (int) $thread['id'];
 $canonical = '/t/' . $threadId . '-' . (string) $thread['slug'];
-$replyCount = max(0, (int) $total_posts - 1);
+// The topic's count excludes the opening post even when it is no longer visible.
+$replyCount = (int) $thread['reply_count'];
+$remaining = (int) $total_posts - count($posts);
 $showAvatars = (bool) ($show_avatars ?? true);
 $activityAt = (string) (($thread['last_post_at'] ?? null) ?: $thread['created_at']);
 
@@ -48,7 +50,7 @@ $opTier = ($opAuthor !== null && $opAuthor['profile_url'] !== null)
                 <span class="inbox-preview-author"><?= $e($opAuthor['label']) ?></span>
                 <?php if ($opTier !== ''): ?><span class="inbox-preview-tier"><?= $e($opTier) ?></span><?php endif; ?>
             <?php endif; ?>
-            <span class="inbox-preview-count"><?= $replyCount ?> <?= $replyCount === 1 ? 'reply' : 'replies' ?></span>
+            <span class="inbox-preview-count"><?= $e(number_format($replyCount)) ?> <?= $replyCount === 1 ? 'reply' : 'replies' ?></span>
             <a class="inbox-preview-open" href="<?= $e($canonical) ?>">Open full topic</a>
         </div>
     </header>
@@ -71,7 +73,7 @@ $opTier = ($opAuthor !== null && $opAuthor['profile_url'] !== null)
             <?php endforeach; ?>
         </ol>
     <?php endif; ?>
-    <?php if ((int) $total_posts > count($posts)): ?><p class="inbox-preview-bounded"><a href="<?= $e($canonical) ?>">Continue with <?= (int) $total_posts - count($posts) ?> more posts</a></p><?php endif; ?>
+    <?php if ($remaining > 0): ?><p class="inbox-preview-bounded"><a href="<?= $e($canonical) ?>">Continue with <?= $e(number_format($remaining)) ?> more <?= $remaining === 1 ? 'post' : 'posts' ?></a></p><?php endif; ?>
 
     <?php if ((int) $thread['is_locked'] === 1): ?>
         <p class="joinbar">This topic is locked. You can read the discussion, but new replies are closed.</p>

@@ -38,16 +38,19 @@ $dmRowQuery = $dmRowParams !== [] ? '?' . http_build_query($dmRowParams) : '';
         <a class="pill<?= $dmFilter === 'all' ? ' is-active' : '' ?>" href="<?= $e($dmAllHref) ?>"<?= $dmFilter === 'all' ? ' aria-current="page"' : '' ?>>All</a>
         <a class="pill<?= $dmFilter === 'unread' ? ' is-active' : '' ?>" href="<?= $e($dmUnreadHref) ?>"<?= $dmFilter === 'unread' ? ' aria-current="page"' : '' ?>>Unread<span class="dm-filter-n"><?= $dmUnreadCount > 0 ? $dmUnreadCount : '' ?></span></a>
     </nav>
-    <details class="dm-search-menu inbox-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
-        <summary aria-label="Search conversations"><?= $this->partial('partials/icon', ['name' => 'search']) ?></summary>
-        <div class="inbox-menu-panel">
-            <form class="dm-search" method="get" action="/messages" role="search">
-                <?= $this->partial('partials/icon', ['name' => 'search']) ?>
-                <input type="search" enterkeyhint="search" name="q" value="<?= $e($dmQ) ?>" placeholder="Search conversations…" aria-label="Search conversations" maxlength="120">
-                <?php if ($dmFilter === 'unread'): ?><input type="hidden" name="filter" value="unread"><?php endif; ?>
-            </form>
-        </div>
-    </details>
+    <div class="dm-listpane-tools">
+        <details class="dm-search-menu inbox-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
+            <summary aria-label="Search conversations"><?= $this->partial('partials/icon', ['name' => 'search']) ?></summary>
+            <div class="inbox-menu-panel">
+                <form class="dm-search" method="get" action="/messages" role="search">
+                    <?= $this->partial('partials/icon', ['name' => 'search']) ?>
+                    <input type="search" enterkeyhint="search" name="q" value="<?= $e($dmQ) ?>" placeholder="Search conversations…" aria-label="Search conversations" maxlength="120">
+                    <?php if ($dmFilter === 'unread'): ?><input type="hidden" name="filter" value="unread"><?php endif; ?>
+                </form>
+            </div>
+        </details>
+        <a class="dm-write wide-only" href="/messages/new" data-new-message title="New message" aria-label="New message"><?= $this->partial('partials/icon', ['name' => 'new-message']) ?></a>
+    </div>
 </header>
 <?php $this->stop(); ?>
 <section class="dm-listpane" aria-label="Conversations">

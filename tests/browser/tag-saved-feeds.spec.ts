@@ -69,7 +69,8 @@ async function measureWrapping(box: Locator, text: string) {
   }, text);
 }
 
-const bridge = (page: Page) => page.getByRole('link', { name: 'Save as feed', exact: true });
+// It stands in the menu that holds the order, so an absent one is looked for in the closed menu too (ADRs 0077, 0078).
+const bridge = (page: Page) => page.getByRole('link', { name: 'Save as feed', exact: true, includeHidden: true });
 const createForm = (page: Page) => page.locator('form#saved-feeds-create');
 const tag = (form: Locator, name: string) => form.getByRole('checkbox', { name, exact: true });
 const feedLink = (page: Page, name: string) => page.locator('.saved-feed-card').getByRole('link', { name, exact: true });
@@ -268,6 +269,7 @@ test.describe('1440 px with JavaScript enabled', () => {
     await expect(page).toHaveURL(/\/tags\/accessibility$/);
     await expect(page.locator('.discussion-title').filter({ hasText: accessibilityOnly })).toBeVisible();
     await expect(bridge(page)).toHaveAttribute('href', '/settings/boards?tag=accessibility#saved-feeds-create');
+    await openSubjects(page);
     await capture(page, '08-detail-1440', bridge(page));
     await bridge(page).click();
     const form = createForm(page);

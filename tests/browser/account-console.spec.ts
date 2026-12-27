@@ -7,7 +7,6 @@ import { drawnWords } from './phone-layout-helpers';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const EVIDENCE_DIR = path.resolve(REPO_ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/imladris-admin-account-slice-4');
-const INTRO = 'Manage your profile, preferences, and account security.';
 const CONDITIONAL_FLAGS = ['drafts', 'oauth', 'account_lifecycle', 'appeals', 'product_tour'] as const;
 const DESTINATION_LABELS = [
   'Profile', 'Security', 'Privacy', 'Appearance', 'Reading', 'Composing', 'Drafts', 'Boards',
@@ -157,13 +156,12 @@ async function expectOneCurrent(page: Page, key: string): Promise<void> {
   if (wasClosed) await chooser.locator('summary').click();
 }
 
-test('desktop grouped rail and common heading match the account shell contract', async ({ page }, info: TestInfo) => {
+test('desktop grouped rail stands beside the section it names', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'desktop account-shell evidence uses 1280x800');
   await login(page);
   await page.goto('/settings/account');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toHaveCount(1);
-  await expect(page.getByText(INTRO, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
   const nav = await settingsNav(page);
   await expect(nav.locator('.settings-rail-title')).toHaveText(['Account', 'Reading & writing', 'Community']);
   await expect(nav.locator('.settings-rail-link')).toHaveText([...DESTINATION_LABELS]);
@@ -179,6 +177,7 @@ test('desktop grouped rail and common heading match the account shell contract',
     const pane = layout.querySelector('.settings-pane');
     if (!(pane instanceof HTMLElement)) throw new Error('Settings pane missing');
     return {
+      header: Math.round(document.querySelector('.forum-bar')!.getBoundingClientRect().bottom),
       railWidth: Math.round(railBox.width),
       railTop: Math.round(railBox.top),
       paneLeft: Math.round(pane.getBoundingClientRect().left),
@@ -187,15 +186,16 @@ test('desktop grouped rail and common heading match the account shell contract',
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(geometry.railWidth).toBe(232);
-  expect(geometry.paneLeft - geometry.railRight).toBe(30);
+  // A 200px column whose rows reach 12px into the margin, 48px from the pane (ADR 0078).
+  expect(geometry.railWidth).toBe(212);
+  expect(geometry.paneLeft - geometry.railRight).toBe(48);
   expect(geometry.sticky).toBe('sticky');
-  expect(geometry.railTop).toBeGreaterThanOrEqual(80);
+  expect(geometry.railTop).toBe(geometry.header);
   expect(geometry.overflow).toBeLessThanOrEqual(0);
 
   const stickyAfterScroll = await nav.evaluate((rail) => {
     window.scrollTo(0, Math.min(500, Math.max(0, document.documentElement.scrollHeight - window.innerHeight - 1)));
-    const expectedTop = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) + 22;
+    const expectedTop = document.querySelector('.forum-bar')!.getBoundingClientRect().bottom;
     return new Promise<{ actualTop: number; expectedTop: number; scrollY: number }>((resolve) => {
       requestAnimationFrame(() => resolve({
         actualTop: rail.getBoundingClientRect().top,
@@ -328,8 +328,9 @@ test('mobile no-JavaScript account navigation follows every available ordinary h
     expect(tabOrder.map(({ label }) => label)).toEqual([...DESTINATION_LABELS]);
     await expect(initialNav.locator('[data-tour-replay]')).toBeHidden();
     expect(tabOrder.every(({ tabIndex }) => tabIndex >= 0)).toBe(true);
-    const wrap = await initialNav.locator('.settings-rail-group').evaluateAll((groups) => groups.map((group) => getComputedStyle(group).flexWrap));
-    expect(wrap).toEqual(['wrap', 'wrap', 'wrap']);
+    // Each group's links stand in two columns.
+    const columns = await initialNav.locator('.settings-rail-group').evaluateAll((groups) => groups.map((group) => getComputedStyle(group).gridTemplateColumns.split(' ').length));
+    expect(columns).toEqual([2, 2, 2]);
 
     for (const [href, active] of DESTINATIONS) {
       await page.goto('/settings/account');

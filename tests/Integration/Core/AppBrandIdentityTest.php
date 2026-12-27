@@ -153,7 +153,7 @@ final class AppBrandIdentityTest extends TestCase
 
         $home = $this->get('/')->body();
         self::assertStringContainsString('<p class="forum-directory__tagline">Boats, tides and people</p>', $home);
-        self::assertStringContainsString('<h1>Welcome aboard</h1>', $home);
+        self::assertStringContainsString('<h1 class="forum-page-title">Welcome aboard</h1>', $home);
         self::assertStringContainsString('<p>Pick a board.</p>', $home);
         self::assertStringContainsString('<p>Say hello in General. Follow your topics in the <a href="/inbox">inbox</a>.</p>', $home);
         self::assertStringNotContainsString(BrandIdentity::DEFAULT_DIRECTORY_HEADING, $home);
@@ -175,7 +175,7 @@ final class AppBrandIdentityTest extends TestCase
 
         $home = $this->get('/')->body();
         self::assertStringNotContainsString('forum-directory__tagline', $home);
-        self::assertStringContainsString('<h1>Community boards</h1>', $home);
+        self::assertStringContainsString('<h1 class="forum-page-title">Community boards</h1>', $home);
         self::assertStringContainsString('<p>Browse a board to read topics or start a discussion. Follow your topics in the <a href="/inbox">inbox</a>.</p>', $home);
         self::assertStringContainsString('<meta name="description" content="Harbor Commons — a community forum.">', $home);
         self::assertStringNotContainsString('auth-tagline', $this->authPage('/login'));
@@ -241,7 +241,7 @@ final class AppBrandIdentityTest extends TestCase
         $home = $this->get('/')->body();
         self::assertStringContainsString('<p class="forum-directory__tagline">&lt;script&gt;alert(1)&lt;/script&gt;</p>', $home);
         self::assertStringNotContainsString('<script>alert(1)</script>', $home);
-        self::assertStringContainsString('<h1>Community boards</h1>', $home);
+        self::assertStringContainsString('<h1 class="forum-page-title">Community boards</h1>', $home);
         self::assertStringContainsString('content="RetroBoards — a community forum."', $home);
     }
 

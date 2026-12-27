@@ -115,6 +115,28 @@ async function returnToDraft(page: Page, old: Awaited<ReturnType<typeof openDraf
   expect(await page.evaluate(() => history.length), 'Return must not add a history entry').toBe(old.historyLength);
 }
 
+test('opening the last unread topic removes Select along with the other page actions', async ({ page }, info) => {
+  await page.setViewportSize(viewport(info));
+  await login(page);
+  await page.goto('/inbox?scope=unread&order=active');
+  const rows = page.locator('[data-inbox-row]'), select = page.locator('[data-inbox-select-mode]');
+  await expect(rows).toHaveCount(3);
+  await select.check();
+  await page.locator('[data-inbox-select-all]').check();
+  for (let left = 3; left > 0; left--) {
+    await expect(select).toBeChecked();
+    await expect(page.locator('[data-inbox-sweep]')).toContainText(`${left} selected`);
+    await rows.first().locator('[data-inbox-preview-url]').click();
+    await expect(rows).toHaveCount(left - 1);
+    await expect(page.locator('[data-inbox-preview]')).toBeVisible();
+    if (info.project.name === 'mobile') await page.locator('[data-inbox-back]').click();
+  }
+  await expect(page.locator('[data-inbox-empty-state]')).toContainText("You're all caught up");
+  await expect(page.locator('.inbox-select-mode, .inbox-mark-all')).toHaveCount(0);
+  await expect(page.locator('[data-inbox-select-all]')).toBeHidden();
+  await expect(page.locator('[data-inbox-sweep]')).toBeHidden();
+});
+
 test('failed preview retries keep a removed Unread topic and its exact reply draft resumable', async ({ page }, info) => {
   const old = await openDraft(page, info);
   let requests = 0;
@@ -343,13 +365,13 @@ for (const action of ['row', 'bulk']) {
     await page.keyboard.press('o');
     await expect.poll(() => page.evaluate(() => (window as any).inboxNativePreviewEndpoint)).toBe(endpoint);
     await expect(page.locator('[data-inbox-reading]')).toHaveAttribute('aria-busy', 'true');
-    // A phone keeps a row's star in its menu, and shows the checkboxes once Select is on (ADR 0077).
+    // A phone keeps a row's star in its menu, and the checkboxes wait for Select (ADRs 0077, 0078).
     const onPhone = page.viewportSize()!.width <= 860;
     if (action === 'row') {
       if (onPhone) await row.locator('[data-inbox-row-menu] > summary').click();
       await row.locator(onPhone ? '.thread-row-menu-star button' : '.star-toggle').click({ noWaitAfter: true });
     } else {
-      if (onPhone) await page.locator('[data-inbox-select-mode]').check();
+      await page.locator('[data-inbox-select-mode]').check();
       await row.locator('[data-inbox-select]').check();
       await page.locator('[data-inbox-sweep] > button[value="read"]').click({ noWaitAfter: true });
     }

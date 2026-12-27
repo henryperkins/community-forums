@@ -5,17 +5,14 @@ $this->section('title', 'Active sessions');
 $lifetimeDays = (int) ($session_lifetime_days ?? 30);
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Sessions']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Sessions']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'sessions']) ?>
 
         <div class="settings-pane">
     <section class="scribe-panel is-list">
         <div class="sessions-head">
-            <h2 class="scribe-panel-head wide-word">Active sessions &amp; devices</h2>
+            <h2 class="sr-only">Active sessions &amp; devices</h2>
             <form class="inline" method="post" action="/settings/sessions/revoke-others">
                 <?= $this->csrfField() ?>
                 <button class="btn btn-secondary btn-small" type="submit">Log out of all other devices</button>

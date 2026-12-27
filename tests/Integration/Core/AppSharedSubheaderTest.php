@@ -68,8 +68,9 @@ final class AppSharedSubheaderTest extends TestCase
             self::assertCount($dmsEnabled ? 1 : 0, $dom->query('//header[@class="forum-bar"]//*[@data-create-menu]'));
             self::assertCount(1, $dom->query('//*[@data-create-trigger]'), 'Creation belongs to the header at every width (ADR 0077).');
             self::assertCount(0, $dom->query('//*[@data-inbox]//*[@data-create-trigger]'));
-            foreach (['@data-inbox-current-count', '@data-inbox-count-label'] as $predicate) {
-                self::assertSame(2, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, 'Wide and compact controls carry matching current metadata.');
+            // The wide control draws the count alone, and both read it out with its noun (ADR 0078).
+            foreach (['@data-inbox-current-count' => 2, '@data-inbox-count-label' => 1] as $predicate => $times) {
+                self::assertSame($times, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, $predicate);
                 self::assertSame(0, $dom->query('//*[@data-inbox]//*[' . $predicate . ']')->length);
             }
             $compact = $dom->query('//*[@data-subheader]//*[contains(concat(" ", @class, " "), " inbox-compact-menu ")]')->item(0);
@@ -163,13 +164,11 @@ final class AppSharedSubheaderTest extends TestCase
             $response = $this->get('/feed', ['view' => 'latest']);
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            // A computer has the views in a menu and a phone in its line (ADR 0077). One view needs no line.
-            self::assertSame($expanded ? 2 : 1, $dom->query('//nav[@aria-label="Feed views"]')->length);
-            foreach (['ancestor::*[contains(@class, "wide-only")]' => 1, 'contains(@class, "phone-only")' => $expanded ? 1 : 0] as $home => $count) {
-                $nav = '//*[@data-subheader]//nav[@aria-label="Feed views"][' . $home . ']';
-                self::assertSame($count, $dom->query($nav)->length, $home);
-                self::assertSame($count, $dom->query($nav . '//a[@href="/feed?view=following"]')->length, $home);
-                self::assertSame($expanded ? 1 : 0, $dom->query($nav . '//a[@href="/feed?view=latest"]')->length, $home);
+            // The views stand on the page's line at every width, and one view alone needs no choice (ADR 0078).
+            $count = $expanded ? 1 : 0;
+            self::assertSame($count, $dom->query('//nav[@aria-label="Feed views"]')->length);
+            foreach (['following', 'latest'] as $view) {
+                self::assertSame($count, $dom->query('//*[@data-subheader]//nav[@aria-label="Feed views"]/a[@href="/feed?view=' . $view . '"]')->length, $view);
             }
             self::assertSame($expanded ? 'Latest' : 'Following', trim($dom->query('//*[@data-subheader]//h1')->item(0)->textContent));
         }
@@ -206,15 +205,16 @@ final class AppSharedSubheaderTest extends TestCase
         }
     }
 
-    public function test_tag_breadcrumb_and_gated_follow_form_share_the_member_heading_row(): void
+    public function test_a_tags_way_back_name_and_gated_follow_form_share_the_heading_row(): void
     {
         $member = $this->makeUser();
         (new TagRepository($this->db))->create('shared-header-tag', 'Shared header tag', 'Tag description stays in the content.', (int) $member['id']);
         $guest = $this->get('/tags/shared-header-tag');
         $this->assertStatus(200, $guest);
         $guestDom = $this->dom($guest->body());
-        self::assertSame(0, $guestDom->query('//*[@data-subheader]')->length);
-        self::assertSame(1, $guestDom->query('//main//h1[normalize-space(.)="Shared header tag"]')->length);
+        self::assertSame(1, $guestDom->query('//*[@data-subheader]//h1[normalize-space(.)="Shared header tag"]')->length);
+        self::assertSame(1, $guestDom->query('//main//h1')->length);
+        self::assertSame(0, $guestDom->query('//*[@data-subheader]//form')->length);
 
         $this->actingAs($member);
         foreach ([true, false] as $expanded) {
@@ -222,7 +222,7 @@ final class AppSharedSubheaderTest extends TestCase
             $response = $this->get('/tags/shared-header-tag');
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            self::assertSame(1, $dom->query('//*[@data-subheader]//a[@href="/tags"][normalize-space(.)="Tags"]')->length);
+            self::assertSame(1, $dom->query('//*[@data-subheader]//a[@href="/tags"][normalize-space(.)="Back to Tags"]')->length);
             self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Shared header tag"]')->length);
             self::assertSame(1, $dom->query('//main//h1')->length);
             $forms = $dom->query('//*[@data-subheader]//form[@action="/tags/shared-header-tag/follow"]');

@@ -224,20 +224,19 @@ test('counts carry their words on their links, as the bell\'s do', async ({ page
 test('the bell is current on the notifications page, as a route is on its own', async ({ page }, info) => {
   await signInAs(page, 'alice@retro.test');
   await page.goto('/inbox');
-  // A phone's bell has no ground of its own: on its page it takes the accent colour, as the current section does (ADR 0077).
-  const mark = info.project.name === 'mobile' ? 'color' : 'backgroundColor';
-  const restingBell = await page.locator('.forum-bar [data-bell]').evaluate((el, property) => getComputedStyle(el)[property], mark);
+  // The bell has no ground of its own: on its page it takes the accent colour, as the current section does (ADRs 0077, 0078).
+  const restingBell = await page.locator('.forum-bar [data-bell]').evaluate((el) => getComputedStyle(el).color);
   await expect(page.locator('.forum-bar [data-bell]')).not.toHaveAttribute('aria-current', /.+/);
   await page.goto('/notifications');
   const bell = page.locator('.forum-bar [data-bell]');
   await expect(bell).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.forum-bar-surface[aria-current="page"]')).toHaveCount(0);
-  expect(await bell.evaluate((el, property) => getComputedStyle(el)[property], mark), 'the bell on its own page').not.toBe(restingBell);
+  expect(await bell.evaluate((el) => getComputedStyle(el).color), 'the bell on its own page').not.toBe(restingBell);
   expect(await bell.evaluate((el) => getComputedStyle(el, '::after').borderBottom), 'the current rule').toMatch(/^2px solid/);
   const width = page.viewportSize()!.width;
   for (const register of ['light', 'dark'] as const) {
     await theme(page, register);
-    await page.screenshot({ path: shot(`bell-current-${register}.png`, info.project.name), clip: { x: 0, y: 0, width, height: width <= 860 ? 93 : 72 } });
+    await page.screenshot({ path: shot(`bell-current-${register}.png`, info.project.name), clip: { x: 0, y: 0, width, height: width <= 860 ? 93 : 56 } });
   }
 });
 

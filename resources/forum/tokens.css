@@ -9,7 +9,7 @@
     --font-body: var(--font-ui);
     --font: var(--font-ui);
     --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    /* Metadata (times, counts, bylines, breadcrumbs) uses the interface face;
+    /* Metadata (times, counts, bylines) uses the interface face;
        --font-mono is reserved for code and exact identifiers (ADR 0057). */
     --font-meta: var(--font-ui);
     /* Posts, messages and the composer use the reader's own default sans-serif.
@@ -28,9 +28,9 @@
     --text-display-md: 1.625rem;
     --text-display-sm: 1.5rem;
     --text-title: 1.25rem;
-    --text-thread: 1.125rem;
+    --text-thread: 1rem;
     --text-size-body: 1rem;
-    --text-prose: 1.125rem;
+    --text-prose: 1.0625rem;
     --text-sm: 1rem;
     --text-fine: .875rem;
     --text-meta: .875rem;
@@ -106,12 +106,19 @@
     --on-danger: #912018;
     --surface-staff: #e8efff;
     --on-staff: #1e3a8a;
+    /* Initials and their grounds are paired independently of operator
+       branding, role, reputation and availability. Follow color-scheme. */
+    --avatar-periwinkle: light-dark(#dfe5ff, #344172); --on-avatar-periwinkle: light-dark(#334488, #e2e7ff);
+    --avatar-teal: light-dark(#cdeeea, #174b4d); --on-avatar-teal: light-dark(#145554, #c1f5ed);
+    --avatar-sage: light-dark(#dfeeda, #314d39); --on-avatar-sage: light-dark(#375737, #d4f5d8);
+    --avatar-amber: light-dark(#fbe8c9, #604326); --on-avatar-amber: light-dark(#754414, #ffe9be);
+    --avatar-rose: light-dark(#f8dfe6, #643747); --on-avatar-rose: light-dark(#81394f, #ffdae4);
+    --avatar-slate: light-dark(#e0e7ef, #37465c); --on-avatar-slate: light-dark(#3c506b, #e3edf9);
     /* Private Forum tag-taxonomy tones (ADR 0065); intentionally outside ThemeTokenPolicy. */
     --tag-dot-size: var(--space-3);
     --tag-dot-radius: 3px;
     --tag-dot-stroke: 1.5px;
     --tag-pill-inset: .125rem var(--space-2);
-    --tag-board-pill-inset: .0625rem .45rem;
     --tag-topic-pill-inset: .1875rem .5625rem;
     --tag-tone-neutral-ink: #334155; --tag-tone-neutral-fill: #f1f5f9; --tag-tone-neutral-border: #64748b;
     --tag-tone-blue-ink: #1e40af; --tag-tone-blue-fill: #eff6ff; --tag-tone-blue-border: #2563eb;
@@ -129,8 +136,6 @@
     --stage-raised: var(--surface-raised);
     --stage-ink: var(--text);
     --stage-accent: var(--focus-ring);
-    --cover-accent: #bfdbfe;
-    --presence-on-cover: #86efac;
 
     /* Compatibility ramps for structural components awaiting individual cleanup. */
     --parchment-50: #ffffff;
@@ -203,11 +208,18 @@
     --dur-base: 160ms;
     --dur-slow: 200ms;
     --maxw: 1440px;
-    --sidebar-w: 240px;
-    --list-w: 410px;
+    /* Side columns share the shell with the reader. They stop growing when
+       the shell does, even on a very wide display with enlarged text. */
+    --shell-w: min(100vw, var(--maxw));
+    --sidebar-w: clamp(232px, 14.5rem, var(--shell-w) * .26);
+    /* The Inbox list grows from 408 to 450px with the shell. Enlarged text
+       can borrow a little more without squeezing out the reading pane. */
+    --list-w: clamp(408px, max(25.5rem, var(--shell-w) * .3125), var(--shell-w) * .36);
+    /* The list of conversations beside the one that is open, and its line. */
+    --dm-list-w: clamp(272px, 21rem, var(--shell-w) * .2625);
     --pane-w: 320px;
     --pane-min: 260px;
-    --topbar-h: 72px;
+    --topbar-h: 56px;
 }
 
 [data-theme="dark"] {

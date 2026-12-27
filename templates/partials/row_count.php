@@ -10,7 +10,7 @@
  *   count  int
  *   noun   string  singular or plural, as the count needs
  */
-$rowCount = (int) ($count ?? 0);
+$rowCount = number_format((int) ($count ?? 0));
 $rowNoun = (string) ($noun ?? '');
 ?>
-<span class="row-count" title="<?= $e($rowCount . ' ' . $rowNoun) ?>"><?= $this->partial('partials/icon', ['name' => (string) ($icon ?? '')]) ?><span class="row-count-n"><?= $rowCount ?></span><span class="row-count-noun"> <?= $e($rowNoun) ?></span></span>
+<span class="row-count" title="<?= $e($rowCount . ' ' . $rowNoun) ?>"><?= $this->partial('partials/icon', ['name' => (string) ($icon ?? '')]) ?><span class="row-count-n"><?= $e($rowCount) ?></span><span class="row-count-noun"> <?= $e($rowNoun) ?></span></span>

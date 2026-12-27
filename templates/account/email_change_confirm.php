@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php $this->layout('layout'); $this->section('title', 'Confirm email change'); ?>
 <div class="settings-screen">
-    <header class="settings-head"><?= $this->partial('partials/page_heading', ['heading' => 'Confirm email change']) ?><?= $this->partial('partials/settings_intro') ?></header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Confirm email change']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'profile']) ?>
         <div class="settings-pane">

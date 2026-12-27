@@ -282,9 +282,9 @@ final class AppUserPreferencesTest extends TestCase
         self::assertStringContainsString('outside lists, quotes, and code', $settings);
         self::assertStringContainsString('always sends', $settings);
         self::assertStringContainsString('Start with the preview pane open (source mode)', $settings);
-        // Only a phone's narrow line may end inside a key combination (ADR 0077).
-        self::assertStringContainsString('<kbd>Cmd</kbd>+<wbr class="phone-only"><kbd>Enter</kbd>', $settings);
-        self::assertSame(substr_count($settings, '<wbr'), substr_count($settings, '<wbr class="phone-only">'));
+        // A narrow line may end inside a key combination, but only after its plus (ADR 0077).
+        self::assertStringContainsString('<kbd>Cmd</kbd>+<wbr><kbd>Enter</kbd>', $settings);
+        self::assertSame(substr_count($settings, '<wbr'), substr_count($settings, '+<wbr><kbd>'));
     }
 
     public function test_explicit_saved_off_enter_to_send_round_trips_unchanged(): void

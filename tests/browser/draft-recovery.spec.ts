@@ -35,6 +35,14 @@ async function open(page: Page, rich: boolean): Promise<void> {
   if (rich) await expect(page.locator('form.composer .ProseMirror')).toBeVisible();
 }
 function form(page: Page) { return page.locator('form[data-composer-context="new_thread"]'); }
+async function expectNoHorizontalOverflow(page: Page, width: number) {
+  // A non-overlay scrollbar occupies part of the viewport on Windows.
+  const size = await page.evaluate(() => ({
+    viewport: window.innerWidth, available: document.documentElement.clientWidth, content: document.documentElement.scrollWidth,
+  }));
+  expect(size.viewport).toBe(width);
+  expect(size.content).toBeLessThanOrEqual(size.available);
+}
 function editor(page: Page, rich: boolean) { return form(page).locator(rich ? '.ProseMirror' : 'textarea[name=body]'); }
 async function remote(page: Page) { return (await (await page.request.get('/api/drafts/' + key)).json()).draft; }
 async function saveRemote(page: Page, revision: number, body: string, fields: Record<string, unknown>) {
@@ -117,7 +125,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
     await expect(form(plain).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(plain).locator('textarea[name=body]')).toHaveValue(text);
     await expect(form(plain).getByLabel('Anonymous',{exact:true})).toBeChecked();
-    expect(await plain.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await expectNoHorizontalOverflow(plain, 320);
     await capture(plain,info,(rich?'rich':'source')+'-nojs-resume');await context.close();
   });
 });
@@ -162,7 +170,7 @@ test('comparison is accessible and contains long text at 320px and landscape',as
   await page.evaluate(value=>localStorage.setItem('rb-draft:carol:/threads',value),'Local '+text.repeat(60));await open(page,true);
   const panel=page.locator('.composer-draft-sync.is-conflict');await expect(panel).toBeVisible();
   for(const size of [{width:320,height:740},{width:844,height:390}]){
-    await page.setViewportSize(size);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(size.width);
+    await page.setViewportSize(size);await expectNoHorizontalOverflow(page, size.width);
     await panel.scrollIntoViewIfNeeded();await capture(page,info,'comparison-'+size.width);
   }
   const scan=await new AxeBuilder({page}).include('.composer-draft-sync').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();

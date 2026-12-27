@@ -20,6 +20,8 @@ final class AppThreadControlHierarchyTest extends TestCase
 {
     /** The refusal an Undo gets once it no longer means what it said. */
     private const UNDO_GONE = 'Nothing changed. Undo works for ten minutes, and only until the answer changes again.';
+    /** What a post shows beside its ⋯ menu when it is pointed at (ADR 0078). */
+    private const QUICK = './div[@class="post-toolbar-quick"]';
 
     /** @var array<string,mixed> */
     private array $op;
@@ -357,7 +359,7 @@ final class AppThreadControlHierarchyTest extends TestCase
             self::assertMatchesRegularExpression(
                 '~<form method="post" action="/posts/' . $reply . '/accept" class="post-toolbar-accept" id="post-accept-' . $reply . '">.*?<button class="post-toolbar-button post-toolbar-labelled" type="submit"><svg.*?</svg>\s*<span>Accept answer</span></button>~s',
                 $html,
-                'the pill names the action instead of showing a bare check',
+                'the button names the action instead of showing a bare check',
             );
         }
         self::assertStringNotContainsString('action="/posts/' . $this->opPost . '/accept"', $html, 'the opening post is never a candidate');
@@ -372,7 +374,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->post('/posts/' . $this->answerA . '/accept');
         $html = $this->get($this->topic)->body();
 
-        self::assertStringNotContainsString('post-toolbar-accept', $html, 'no one-click accept remains in any pill');
+        self::assertStringNotContainsString('post-toolbar-accept', $html, 'no one-click accept remains beside any post');
         self::assertStringNotContainsString('action="/posts/' . $this->answerA . '/accept"', $html, 'the accepted answer offers no accept control');
         self::assertSame(1, substr_count($html, 'action="/posts/' . $this->answerB . '/accept"'), 'the other reply has exactly one form, in its menu');
         self::assertMatchesRegularExpression(
@@ -601,9 +603,11 @@ final class AppThreadControlHierarchyTest extends TestCase
         }
         self::assertSame(['star', 'watch', 'tools link', 'tools button'], $order);
         foreach ($dom->query('//*[contains(@class, "topic-tools-open")]') ?: [] as $tools) {
-            // One label at every width: a phone draws the mark and reads this out (ADR 0077).
+            // One name at every width: a phone draws the mark (ADR 0077) and a
+            // computer the mark and one short word (ADR 0078).
             self::assertSame('Topic tools', self::text($this->one($dom, './span[@class="topic-tools-label"]', $tools)));
-            self::assertSame('Topic tools', self::text($tools));
+            self::assertSame('Tools', self::text($this->one($dom, './span[@aria-hidden="true"]', $tools)));
+            self::assertSame('Topic tools Tools', self::text($tools));
             self::assertSame(0, $dom->query('.//*[contains(@class, "topic-tools-watch")]', $tools)->length, 'the watch has its own control');
         }
     }
@@ -964,32 +968,32 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertSame(0, $dom->query('//*[contains(@class, "post-menu-reaction-picker")]')->length, 'no nested reaction disclosure anywhere');
     }
 
-    public function test_on_your_own_post_the_pill_offers_edit_and_quote_moves_into_the_menu(): void
+    public function test_your_own_post_offers_edit_in_sight_and_quote_in_its_menu(): void
     {
         $this->actingAs($this->second);
         $html = $this->get($this->topic)->body();
         $dom = $this->dom($html);
 
         $own = $this->toolbar($dom, $this->answerB);
-        $edit = $this->one($dom, './button[@data-post-disclosure-open="post-edit-' . $this->answerB . '"]', $own);
+        $edit = $this->one($dom, self::QUICK . '/button[@data-post-disclosure-open="post-edit-' . $this->answerB . '"]', $own);
         self::assertSame('Edit', $edit->getAttribute('aria-label'));
         self::assertSame('post-toolbar-button', $edit->getAttribute('class'));
         self::assertSame('button', $edit->getAttribute('type'));
         self::assertTrue($edit->hasAttribute('hidden'), 'shown once the edit disclosure is enhanced, as the menu rows are');
         self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "icon-edit-3")]', $edit)->length);
-        self::assertSame(0, $dom->query('./*[@data-quote-post]', $own)->length, 'Quote leaves the pill on your own post');
+        self::assertSame(0, $dom->query(self::QUICK . '/*[@data-quote-post]', $own)->length, 'Quote is in the menu on your own post');
         self::assertSame(
             ['react:touch', 'quote', 'link', 'unread', 'edit:touch', 'separator', 'delete'],
             $this->menuRows($html, $this->answerB),
         );
 
-        // Someone else's post keeps Quote in its pill and offers no Edit.
+        // Someone else's post keeps Quote in sight and offers no Edit.
         $other = $this->toolbar($dom, $this->answerA);
-        self::assertSame(1, $dom->query('./button[@data-quote-post]', $other)->length);
-        self::assertSame(0, $dom->query('./*[@data-post-disclosure-open]', $other)->length);
+        self::assertSame(1, $dom->query(self::QUICK . '/button[@data-quote-post]', $other)->length);
+        self::assertSame(0, $dom->query(self::QUICK . '/*[@data-post-disclosure-open]', $other)->length);
     }
 
-    public function test_once_the_edit_window_closes_the_pill_keeps_quote_and_the_menu_says_why(): void
+    public function test_once_the_edit_window_closes_quote_stays_in_sight_and_the_menu_says_why(): void
     {
         $this->db->run('UPDATE boards SET edit_window_seconds = 60 WHERE id = ?', [(int) $this->board['id']]);
         $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 2 HOUR WHERE id = ?', [$this->answerB]);
@@ -998,8 +1002,8 @@ final class AppThreadControlHierarchyTest extends TestCase
         $dom = $this->dom($html);
 
         $own = $this->toolbar($dom, $this->answerB);
-        self::assertSame(1, $dom->query('./button[@data-quote-post]', $own)->length);
-        self::assertSame(0, $dom->query('./*[@data-post-disclosure-open]', $own)->length);
+        self::assertSame(1, $dom->query(self::QUICK . '/button[@data-quote-post]', $own)->length);
+        self::assertSame(0, $dom->query(self::QUICK . '/*[@data-post-disclosure-open]', $own)->length);
         self::assertSame(
             ['react:touch', 'quote:touch', 'link', 'unread', 'note', 'separator', 'delete'],
             $this->menuRows($html, $this->answerB),

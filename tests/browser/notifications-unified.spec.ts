@@ -32,16 +32,8 @@ async function revealControl(control: Locator) {
   await expect(control).toBeVisible();
 }
 async function clickHistory(page: Page, name: string) {
-  // A phone has the filters beside the page's name and the older pages after
-  // the list; a computer keeps both in a menu (ADR 0077).
-  const onPage = page.locator('.phone-only a:visible').filter({ hasText: new RegExp(`^${name}\\b`) });
-  if (await onPage.count()) {
-    await onPage.click();
-    return;
-  }
-  const link = page.locator('.notification-history').getByRole('link', { name, exact: true, includeHidden: true });
-  await revealControl(link);
-  await link.click();
+  // The filters stand beside the page's name, the older pages after the list (ADRs 0077, 0078).
+  await page.locator('.notification-toolbar nav a, .notification-panel nav a').filter({ hasText: new RegExp(`^${name}\\b`) }).click();
 }
 async function bulkButton(page: Page, name: string) {
   const button = page.getByRole('button', { name, exact: true, includeHidden: true });
@@ -210,8 +202,10 @@ test('polling synchronizes every badge without replacing focused notification ro
     await expect.poll(() => requests).toBe(before + 1);
     await expect(counts).toHaveText(Array(3).fill(String(value)));
     for (const link of await links.all()) await expect(link).toHaveAttribute('aria-label', value ? 'Notifications, 7 unread' : 'Notifications');
-    for (const count of await counts.all()) await expect(count).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('.notification-heading h1')).toHaveAccessibleName(value ? 'Notifications, 7 unread' : 'Notifications');
+    // The bell's links say the number in their name; the filter's own name ends in it.
+    for (const count of await page.locator('[data-notification-link] [data-notification-count]').all()) await expect(count).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.notification-toolbar nav a').last()).toHaveAccessibleName(value ? 'Unread 7' : 'Unread');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(value ? 'Notifications, 7 unread' : 'Notifications');
     await expect(row).toBeFocused();
     await expect(row).toHaveAttribute('data-preserved-row', 'yes');
   }

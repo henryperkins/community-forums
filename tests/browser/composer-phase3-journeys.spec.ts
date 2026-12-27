@@ -52,9 +52,11 @@ test('the dedicated topic writer keeps one publish action while moving from desk
   const box = writer.locator('.composer-box');
   const details = writer.locator('[data-compose-details]');
   await expect(details).toHaveJSProperty('open', true);
-  const bounds = (await box.boundingBox())!;
-  expect((await details.boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
-  await expect(writer.locator('[data-writing-footer-submit] .composer-send')).toBeVisible();
+  // A computer asks for the board and the tags in lines over the words (ADR 0078).
+  const bounds = (await box.boundingBox())!, asked = (await details.boundingBox())!;
+  expect(asked.x).toBe(bounds.x);
+  expect(asked.y + asked.height).toBeLessThanOrEqual(bounds.y);
+  await expect(writer.locator('[data-writing-header-submit] .composer-send')).toBeVisible();
   const key = await writer.locator('[name=idempotency_key]').inputValue();
   await writer.getByLabel('Title', { exact: true }).fill('Mobile writing view ' + Date.now());
   await page.setViewportSize({ width: 390, height: 844 });
@@ -204,7 +206,7 @@ async function openEdit(article: Locator, enhanced: boolean) {
     // With JS, Edit is in the post's pill under a mouse (thread-view audit U2)
     // and in the post menu on touch, where the menu opens first.
     await article.hover();
-    if (!(await article.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+    if (!(await article.locator('.post-toolbar-quick > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
       await article.locator('[data-post-menu] > summary').click();
     }
     await article.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
@@ -586,9 +588,11 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce', colorScheme: 'dark' });
   await login(page);
   await page.goto('/c/general');
-  const entry = page.locator('[data-board-new-topic]:visible').first();
-  await entry.focus();
-  await entry.press('Enter');
+  await page.locator('[data-create-trigger]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'New topic', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   const title = page.getByRole('textbox', { name: 'Title', exact: true });
   await expect(title).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
@@ -609,7 +613,8 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
   }
   await tabTo(title);
   await expect(title).toBeFocused();
-  expect(await title.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  // The line that holds it shows where the keyboard is.
+  expect(await title.evaluate(el => getComputedStyle(el.closest('.compose-title-field')!).outlineStyle)).not.toBe('none');
   const label = 'Keyboard topic ' + Date.now();
   await page.keyboard.type(label);
   const body = page.locator('#compose-topic-form textarea');

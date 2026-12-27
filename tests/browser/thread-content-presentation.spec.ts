@@ -75,8 +75,8 @@ test('grouped and removed replies keep their final presentation at every viewpor
   await expect(removed).toHaveCount(1);
   await expect(removed.getByText('Removed by a moderator')).toBeVisible();
   await expect(removed.getByRole('button', { name: /Restore reply/ })).toBeVisible();
-  // A phone leaves 2px over a reply that goes on under the last one, for its menu's mark (ADR 0077).
-  await expect(grouped).toHaveCSS('padding-top', info.project.name === 'mobile' ? '2px' : '0px');
+  // A reply that goes on under the last one keeps 2px over it, for its menu's mark (ADRs 0077, 0078).
+  await expect(grouped).toHaveCSS('padding-top', '2px');
 
   for (const [theme, screenshot] of [
     ['light', '85-thread-content-states-light.png'],

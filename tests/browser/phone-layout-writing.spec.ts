@@ -16,7 +16,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * themselves, and have no box.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const LINE = 44;
 /** A line of the form keeps its rule under it, and the first one a rule over it too. */
@@ -311,6 +311,97 @@ test.describe('above a keyboard', () => {
     await forget(page);
   });
 
+  for (const interaction of ['tapping the editor', 'typing', 'inserting text', 'pasting rich text', 'dropping rich text', 'leaving the editor']) {
+    test(`a late account reply preserves focus after ${interaction}`, async ({ page }) => {
+      await page.setViewportSize({ width: 430, height: 664 });
+      const endpoint = '/api/drafts/~2Ft~2F' + at.mine.match(/\d+/)![0] + '~2Freply';
+      const saved = await page.request.post(endpoint, { form: {
+        _token: await page.locator('[name=_token]').first().inputValue(), draft_id: '0', revision: '0',
+        body: 'See you on Monday.', metadata: JSON.stringify({ state: { version: 1, fields: {} } }),
+      } });
+      expect(saved.ok()).toBe(true);
+
+      let release!: () => void, received!: () => void;
+      const hold = new Promise<void>(resolve => { release = resolve; });
+      const fetched = new Promise<void>(resolve => { received = resolve; });
+      await page.route('**' + endpoint, async route => {
+        if (route.request().method() !== 'GET') { return route.continue(); }
+        const response = await route.fetch();
+        received();
+        await hold;
+        await route.fulfill({ response });
+      });
+      await page.goto(at.mine);
+      const box = editor(page, REPLY), elsewhere = page.locator('#reply [data-composer-minimize]');
+      const rich = interaction === 'pasting rich text' || interaction === 'dropping rich text';
+      const insert = interaction === 'inserting text';
+      let immediate: string | undefined;
+      try {
+        await fetched;
+        await box.tap();
+        await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+        if (interaction === 'typing') {
+          await page.keyboard.type('First words');
+          await page.keyboard.press('ArrowLeft');
+        } else if (insert) {
+          // One history item, independent of the timing of individual keys.
+          await page.keyboard.insertText('First words');
+        } else if (rich) {
+          // ProseMirror consumes these events without a native input. Check
+          // the submitted value even if the draft request takes >200ms.
+          immediate = await box.evaluate(async (el, drop) => {
+            const data = new DataTransfer();
+            data.setData('text/html', '<p>First <strong>words</strong></p>');
+            data.setData('text/plain', 'First words');
+            const rect = el.getBoundingClientRect();
+            const init = { bubbles: true, cancelable: true };
+            el.dispatchEvent(drop
+              ? new DragEvent('drop', { ...init, dataTransfer: data, clientX: rect.left + 28, clientY: rect.top + 15 })
+              : new ClipboardEvent('paste', { ...init, clipboardData: data }));
+            await Promise.resolve();
+            return el.closest('form')!.querySelector<HTMLTextAreaElement>('textarea.composer-input')!.value;
+          }, interaction === 'dropping rich text');
+        } else if (interaction === 'leaving the editor') { await elsewhere.focus(); }
+      } finally { release(); }
+
+      await expect(page.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account');
+      await expect(box).toHaveText(interaction === 'typing' || insert || rich ? 'First words' : 'See you on Monday.');
+      if (rich) {
+        expect(immediate).toBe('First **words**');
+        await expect(box.locator('strong')).toHaveText('words');
+        expect((await (await page.request.get(endpoint)).json()).draft.body).toBe('First **words**');
+      }
+      if (interaction === 'leaving the editor') {
+        await expect(elsewhere).toBeFocused();
+        await expect(page.locator('html')).not.toHaveAttribute('data-keyboard-open');
+        return;
+      }
+      await expect(box).toBeFocused();
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+      expect((await elsewhere.boundingBox())!.y).toBeLessThanOrEqual(4);
+      if (interaction === 'typing') {
+        await page.keyboard.type('!');
+        await expect(box).toHaveText('First word!s');
+      } else if (insert || rich) {
+        await page.keyboard.press('Control+z');
+        await expect(box).toHaveText('');
+        await page.keyboard.press('Control+Shift+z');
+        await expect(box).toHaveText('First words');
+        if (rich) {
+          await expect(box.locator('strong')).toHaveText('words');
+          await page.keyboard.press('Control+a');
+          const cut = await box.evaluate(async el => {
+            const data = new DataTransfer();
+            el.dispatchEvent(new ClipboardEvent('cut', { clipboardData: data, bubbles: true, cancelable: true }));
+            await Promise.resolve();
+            return [data.getData('text/plain'), el.closest('form')!.querySelector<HTMLTextAreaElement>('textarea.composer-input')!.value];
+          });
+          expect(cut).toEqual(['First words', '']);
+        }
+      }
+    });
+  }
+
   for (const [title, writer] of PAGES) {
     test(`${title}: the tools sit on the keyboard and the name stays at the top`, async ({ page }) => {
       for (const width of PHONES) {
@@ -320,6 +411,9 @@ test.describe('above a keyboard', () => {
         const where = `${width}px`;
         await editor(page, writer).tap();
         await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+        // An in-flight draft check uses a status line of its own. Measure
+        // the empty writer first, then the saved draft with that line back.
+        if (writer !== EDIT) { await expect(page.locator(STATUS(writer))).toBeHidden(); }
         const on = await parts(page, writer);
         expect(on.foot.bottom, `${where}: on the keyboard`).toBeCloseTo(364, 0);
         for (const name of ['back', 'name', 'action'] as const) { expect(Math.abs(middle(on[name]) - NAME_ROW / 2), `${where}: ${name} at the top`).toBeLessThanOrEqual(1); }
@@ -762,7 +856,9 @@ test.describe('now and then', () => {
     await page.goto('/compose?board=feedback&origin=board');
     await expect(page.locator(TOPIC.form)).toHaveAttribute('data-writing-layout', 'page');
     const ask = page.getByRole('region', { name: 'Topic draft recovery' });
-    await expect(ask).toContainText('Account draft for #Field notes. Which socks?');
+    await expect(ask.locator('.compose-draft-shared')).toContainText('Which socks? in #Field notes');
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Account draft/);
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Device draft/);
     const on = await drawn(page, { ask: '[data-compose-cross-board-slot]', heading: '.writing-page-heading', line: TOPIC.line, foot: FOOT(TOPIC) }) as Record<'ask' | 'heading' | 'line' | 'foot', Rect>;
     expect(on.ask.top, 'right under the name').toBeCloseTo(on.heading.bottom, 0);
     expect(on.line.top, 'over the page it is about').toBeGreaterThanOrEqual(on.ask.bottom - 1);
@@ -775,6 +871,27 @@ test.describe('now and then', () => {
     await ask.getByRole('link', { name: 'Resume account draft' }).tap();
     await expect(page.locator(TOPIC.action)).toBeVisible();
     await expect(page.locator('[data-compose-title]')).toHaveValue('Which socks?');
+  });
+
+  test('New in a board asks first about a topic begun on another', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('[data-compose-title]').fill('Which socks?');
+    await editor(page, TOPIC).tap();
+    await page.keyboard.type('Wool, always.');
+    await expect(page.locator(STATUS(TOPIC))).toContainText('Saved to your account');
+    await page.goto('/c/feedback');
+    await page.locator('.forum-bar [data-create-trigger]').tap();
+    await page.locator('.create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).tap();
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask.locator('.compose-draft-shared')).toContainText('Which socks? in #Field notes');
+    await expect(ask.getByRole('link', { name: 'Resume account draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Account draft/);
+    await expect(ask.getByRole('link', { name: 'Resume device draft' })).toHaveAccessibleDescription(/Which socks.*Field notes.*Wool, always.*Device draft/);
+    await expect(page.locator('[data-compose-title]')).toHaveValue('');
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+    await ask.getByRole('button', { name: 'Discard both drafts and start here' }).tap();
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', false);
+    await expect(page.locator(TOPIC.line), 'the topic is for the board that was open').toContainText('Feedback');
+    await expect(editor(page, TOPIC)).toHaveText('');
   });
 
   test('a correction resumed from a conflict has its page to itself', async ({ page }) => {

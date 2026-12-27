@@ -373,7 +373,7 @@ final class AppOAuthTest extends TestCase
         self::assertStringContainsString('Password must be at least 8 characters.', $short->body());
         self::assertStringContainsString('aria-describedby="err-new_password"', $short->body());
         // The pane is rebuilt, not a bare form: the provider rows come back too.
-        self::assertStringContainsString('scribe-panel-head wide-word">Connected accounts</h2>', $short->body());
+        self::assertStringContainsString('<h2 class="sr-only">Connected accounts</h2>', $short->body());
 
         $mismatch = $this->post('/settings/connections/set-password', [
             'new_password' => 'brandnewpass', 'new_password_confirm' => 'branddifferent',

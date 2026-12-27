@@ -435,8 +435,9 @@ for (const rich of [false, true]) {
     await preview.click();
     await expect(pane).toContainText('Previous visible preview');
     await expect(pane).toBeInViewport();
-    // On a phone's page the words and their preview take turns.
-    const write = form.getByRole('button', { name: 'Write', exact: true });
+    // On a phone's page the words and their preview take turns; elsewhere they
+    // stand together, and the button only puts the preview away.
+    const write = form.getByRole('button', { name: isMobile ? 'Write' : 'Hide preview', exact: true });
     if (isMobile) await write.click();
     await editor.fill('Delayed version A');
     if (isMobile) await preview.click();

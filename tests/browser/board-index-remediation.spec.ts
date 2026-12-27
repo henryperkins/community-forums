@@ -85,24 +85,19 @@ test('the peek list sits beneath its board row, not beside it', async ({ page })
 
 /**
  * `.main > .read-main { margin: -24px }` cancels `.main`'s own 24px padding, but
- * the boards route zeroes that padding — leaving the negative margin to drag the
- * column left AND, as a shorthand at higher specificity, to override
- * `.board-index { margin: 0 auto }`. The reading column could never centre.
+ * the boards route zeroes that padding, which once dragged the column left. Every
+ * page starts one gutter from the side list, under its own name (ADR 0078).
  */
-test('the reading column is centred in its pane', async ({ page }) => {
+test('the reading column starts beside the side list, under the page\'s name', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto('/?sort=category&peek=3');
 
-  const gaps = await page.evaluate(() => {
-    const col = document.querySelector('.board-index') as HTMLElement;
-    const pane = col.parentElement as HTMLElement;
-    const c = col.getBoundingClientRect();
-    const p = pane.getBoundingClientRect();
-    return { left: Math.round(c.left - p.left), right: Math.round(p.right - c.right) };
-  });
+  const [pane, name, board] = await Promise.all(['main', 'main h1', '[data-directory-board]'].map(async (part) => (await page.locator(part).first().boundingBox())!));
 
-  expect(gaps.left).toBeGreaterThan(0);
-  expect(Math.abs(gaps.left - gaps.right)).toBeLessThanOrEqual(2);
+  expect(name.x - pane.x).toBeCloseTo(32, 0);
+  expect(board.x).toBeCloseTo(name.x, 0);
+  expect(board.x + board.width).toBeLessThanOrEqual(pane.x + pane.width);
+  expect(board.width).toBeLessThanOrEqual(1000);
 });
 
 /**

@@ -57,8 +57,6 @@ final class BoardController extends Controller
         $perPage = $user !== null
             ? $prefSvc->threadsPerPage($user->id())
             : (int) $this->config()->get('pagination.threads_per_page', 20);
-        // Reading prefs (P3-01): avatar visibility in the list.
-        $reading = $user !== null ? $prefSvc->reading($user->id()) : $prefSvc->readingDefaults();
         $threadRepo = $this->container->get(ThreadRepository::class);
         $features = $this->container->get(FeatureFlags::class);
         $engagement = $user !== null && $features->enabled('engagement');
@@ -131,7 +129,6 @@ final class BoardController extends Controller
             ),
             'can_follow_board' => $canFollowBoard,
             'is_following_board' => $isFollowingBoard,
-            'show_avatars' => $reading['show_avatars'],
             'unread_count' => $unreadCount,
             'can_mark_read' => $engagement,
         ]);

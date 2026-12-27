@@ -235,7 +235,7 @@ test('rich line-final mentions serialize canonical handles and handoff whitespac
   // Edit is in the post's pill under a mouse (thread-view audit U2) and in the
   // post menu on touch, where the menu opens first.
   await post.hover();
-  if (!(await post.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+  if (!(await post.locator('.post-toolbar-quick > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
     await post.locator('.post-menu > summary').click();
   }
   await post.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();

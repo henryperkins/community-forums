@@ -35,7 +35,6 @@ $contextRow = function (array $row) use ($e, $show_avatars): void {
         </summary>
         <div class="reply-expand-head">
             <h2 class="reply-expand-heading" id="<?= $e($replyHeadingId) ?>">Write a reply</h2>
-            <p class="reply-expand-context"><?php if (!empty($thread['board_name'])): ?><span><?= $e((string) $thread['board_name']) ?></span> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> <?php endif; ?><span><?= $e((string) $thread['title']) ?></span></p>
         </div>
     </details>
     <?= $this->partial('partials/composer_shell', [
@@ -71,7 +70,7 @@ $contextRow = function (array $row) use ($e, $show_avatars): void {
         'writing_context_slot' => function () use ($thread, $excerpts, $contextRow, $e): void {
             ?>
             <details class="writing-reference">
-                <summary><span class="writing-reference-title">Topic context</span><span class="writing-reference-topic"><?= $e($thread['title']) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
+                <summary><span class="writing-reference-topic"><span class="writing-in">In </span><?php if (!empty($thread['board_name'])): ?><span class="wide-label"><span class="writing-reference-board"><?= $e((string) $thread['board_name']) ?></span> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> </span><?php endif; ?><?= $e($thread['title']) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                 <div class="writing-reference-body">
                     <?php foreach ($excerpts as $excerpt) { $contextRow($excerpt); } ?>
                     <button class="linkbtn" type="button" data-writing-return hidden><?= $this->partial('partials/icon', ['name' => 'reply']) ?> View full discussion</button>

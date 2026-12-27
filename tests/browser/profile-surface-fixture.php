@@ -229,7 +229,8 @@ $topicPosts = [];
 foreach ($topicTitles as $index => $title) {
     $board = match ($index % 3) {
         1 => $feedback,
-        2 => $announcements,
+        // The member-surfaces fixture can make Announcements admin-only.
+        2 => $announcements['post_min_role'] === 'user' ? $announcements : $general,
         default => $general,
     };
     $created = $posting->createThread($galadriel, [
@@ -269,8 +270,10 @@ foreach ($admired as $title => $count) {
 
 // Keep visual evidence byte-stable across reruns. Creation order still provides
 // deterministic tie-breaking through the repositories' secondary id ordering.
+// Include the admin's opener and the exchange's last-post time so the last
+// reply is also last by the Inbox's (created_at, id) read cursor.
 $evidenceTime = '2026-08-03 10:17:00';
-$db->run('UPDATE threads SET created_at = ?, last_post_at = ? WHERE user_id = ?', [$evidenceTime, $evidenceTime, $galadrielId]);
-$db->run('UPDATE posts SET created_at = ? WHERE user_id = ?', [$evidenceTime, $galadrielId]);
+$db->run('UPDATE threads SET created_at = ?, last_post_at = ? WHERE user_id = ? OR id = ?', [$evidenceTime, $evidenceTime, $galadrielId, $exchange['thread_id']]);
+$db->run('UPDATE posts SET created_at = ? WHERE user_id = ? OR id = ?', [$evidenceTime, $galadrielId, $exchange['post_id']]);
 
 fwrite(STDOUT, "Seeded profile surface fixture.\n");

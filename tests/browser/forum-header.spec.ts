@@ -85,7 +85,6 @@ test('H1 long scroll and topic focus', async ({ page }) => {
       if (url === board) {
         const header = (await page.locator(bar).boundingBox())!;
         // The sections are all that stays: the board's name and its topics' heading leave with the page.
-        await expect(page.locator('.board-identity-sticky')).toBeHidden();
         expect((await page.locator('.board-topics-heading').boundingBox())!.y).toBeLessThan(0);
         expect((await focused.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
       }
@@ -142,7 +141,6 @@ test('H1 board headings scroll away, and on short screens the header with them',
     const heading = (await page.locator('.board-topics-heading').boundingBox())!;
     const header = (await page.locator(bar).boundingBox())!;
     expect(heading.y + heading.height).toBeLessThanOrEqual(0);
-    await expect(page.locator('.board-identity-condensed')).toBeHidden();
     if (height <= 480) expect(header.y + header.height).toBeLessThanOrEqual(0);
     else expect(Math.abs(header.y + header.height - sectionsRow)).toBeLessThanOrEqual(1);
   }
@@ -191,7 +189,7 @@ test('H2 drawer dismissal preserves position', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 844 });
   await expect(opener).toBeFocused();
   await tap(opener);
-  await page.locator('[data-sidebar]').getByRole('link', { name: 'All tags', exact: true }).click();
+  await page.locator('[data-sidebar]').getByRole('link', { name: 'Browse all tags', exact: true }).click();
   await expect(page).toHaveURL('/tags');
 });
 
@@ -249,7 +247,6 @@ for (const touch of [false, true]) {
         await page.context().clearCookies();
         await signIn(page, size);
         await widest(page);
-        await page.locator('.forum-bar-username').evaluate(el => { el.textContent = 'Long display name '.repeat(4); });
         const opener = page.locator('.identity-menu > summary');
         for (const width of [1081, 861, 1023, 1024, 1080, 1100, 1120, 1180, 1280, 1440]) {
           await page.setViewportSize({ width, height: 810 });
@@ -282,7 +279,21 @@ for (const touch of [false, true]) {
           await page.keyboard.press('Escape');
           await expect(panel).toBeHidden();
           await expect(page.locator('[data-panel-form=reading]')).toBeVisible({ visible: width >= 1280 });
-          await expect(page.locator('[data-panel-form=rail]')).toBeVisible();
+          // At these widths the Inbox gives the queue priority over the rail
+          // at 1280px. Larger type also needs a drawer at 861 and 1440px.
+          const drawer = width === 1280 || (size === 'large' && (width === 861 || width === 1440));
+          const toggle = page.locator('[data-nav-toggle]');
+          const sidebar = page.locator('[data-sidebar]');
+          await expect(page.locator('[data-panel-form=rail]'), label).toBeVisible({ visible: !drawer });
+          await expect(toggle, label).toBeVisible({ visible: drawer });
+          await expect(sidebar, label).toBeVisible({ visible: !drawer });
+          if (drawer) {
+            await toggle.press('Enter');
+            await expect(sidebar).toBeInViewport();
+            await page.keyboard.press('Escape');
+            await expect(sidebar).toBeHidden();
+            await expect(toggle).toBeFocused();
+          }
         }
       }
     } finally { await page.close(); }

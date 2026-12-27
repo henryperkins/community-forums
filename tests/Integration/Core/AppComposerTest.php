@@ -219,6 +219,23 @@ final class AppComposerTest extends TestCase
         self::assertSame(2, (int) $this->db->fetchValue('SELECT COUNT(*) FROM posts WHERE thread_id = ?', [(int) $thread['thread_id']]));
     }
 
+    public function test_new_topic_waits_only_for_a_script_that_the_page_brings(): void
+    {
+        $this->makeBoard($this->makeCategory(), ['slug' => 'waiting-form']);
+        $this->actingAs($this->makeUser(['username' => 'waitingform']));
+
+        // composer.js arranges the form, which isn't drawn before that (layout.css).
+        $page = $this->get('/compose', ['board' => 'waiting-form']);
+        self::assertMatchesRegularExpression('/<form\b[^>]*\bid="compose-topic-form"[^>]*\bdata-awaits-composer="1"/', $page->body());
+        self::assertStringContainsString('/assets/dist/composer-', $page->body());
+
+        (new SettingRepository($this->db))->set('features', ['rich_composer' => false]);
+        $plain = $this->get('/compose', ['board' => 'waiting-form']);
+        self::assertStringContainsString('id="compose-topic-form"', $plain->body());
+        self::assertStringNotContainsString('data-awaits-composer', $plain->body());
+        self::assertStringNotContainsString('/assets/dist/composer-', $plain->body());
+    }
+
     public function test_wysiwyg_editor_assets_load_by_default_and_honor_flag_and_kill_switch(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'wysiwyg-assets']);

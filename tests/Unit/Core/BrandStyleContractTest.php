@@ -47,12 +47,12 @@ final class BrandStyleContractTest extends TestCase
     public function test_the_rail_reads_its_hooks_and_falls_back_to_the_layer(): void
     {
         $app = self::css('app.css');
-        self::assertStringContainsString('.board-rail { background: var(--rail-ground, var(--surface-sunken)); }', $app);
-        self::assertStringContainsString(".board-rail-item:not(.is-active):hover,\n.board-rail-route:not(.is-active):hover { background: var(--rail-hover, var(--surface-page)); }", $app);
+        self::assertStringContainsString('.board-rail { background: var(--rail-ground, var(--surface-page)); }', $app);
+        self::assertStringContainsString(".board-rail-item:not(.is-active):hover,\n.board-rail-route:not(.is-active):hover { background: var(--rail-hover, var(--surface-sunken)); }", $app);
         // The layer's defaults are what the hooks fall back to.
         $layer = self::css('forum-base.css');
-        self::assertMatchesRegularExpression('/\.board-rail \{[^}]*background: var\(--surface-sunken\);/', $layer);
-        self::assertStringContainsString('.board-rail-item:hover { background: var(--surface-page);', $layer);
+        self::assertMatchesRegularExpression('/\.board-rail \{[^}]*background: var\(--surface-page\);/', $layer);
+        self::assertStringContainsString('.board-rail-item:hover { background: var(--surface-sunken);', $layer);
         // Every treatment keeps its hover on a different ground from the rail.
         preg_match_all('/:root\[data-rail="([a-z]+)"\][^{]*\{ --rail-ground: var\((--[a-z-]+)\); --rail-hover: var\((--[a-z-]+)\); \}/', self::css('forum-theme.css'), $rails, PREG_SET_ORDER);
         self::assertCount(count(BrandStyle::RAILS), $rails);

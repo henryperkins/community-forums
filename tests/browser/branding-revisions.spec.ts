@@ -211,7 +211,7 @@ test('recovery controls stay readable when the saved palette is not', async ({ p
   set({ brand_color_primary: '#fdfcf8', brand_color_accent: '#fbf7ec', brand_theme_default: 'light' });
   await login(page);
   await page.goto('/');
-  const unreadable = await contrastOf(page.locator('.forum-directory__hero a[href="/inbox"]'));
+  const unreadable = await contrastOf(page.locator('.forum-directory__about a[href="/inbox"]'));
   await shot(page, info, 'unreadable-palette-elsewhere');
 
   await page.goto('/admin/branding');

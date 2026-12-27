@@ -24,6 +24,7 @@ use Tests\Support\TestCase;
 final class AppInboxRemediationTest extends TestCase
 {
     private const CSS = __DIR__ . '/../../../public/assets/app.css';
+    private const THEME = __DIR__ . '/../../../public/assets/forum-theme.css';
     private const TOKENS = __DIR__ . '/../../../resources/forum/tokens.css';
 
     private array $author;
@@ -134,7 +135,7 @@ final class AppInboxRemediationTest extends TestCase
      * (COMPOSER.md, Responsive overflow), and its action bar clipped the identity
      * and the Anonymous label away. The pane applies the phone's layout on its
      * own width, which still holds wherever the pane is narrower than 30rem; the
-     * --list-w queue now leaves it about 600px, where the full row fits.
+     * --list-w list leaves it about 600px, where the full row fits.
      */
     public function test_the_reading_pane_lays_out_the_composer_on_its_own_width(): void
     {
@@ -170,16 +171,19 @@ final class AppInboxRemediationTest extends TestCase
      */
     public function test_the_reading_pane_scrolls_itself_beside_a_list_width_queue(): void
     {
-        $css = file_get_contents(self::CSS);
-        self::assertIsString($css);
-        $css = (string) preg_replace('#/\*.*?\*/#s', '', $css);
+        $css = '';
+        foreach ([self::CSS, self::THEME] as $file) {
+            $css .= (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents($file));
+        }
 
-        self::assertSame(0, preg_match('/\.inbox-reading\.is-open[^{]*\{[^}]*overflow\s*:\s*hidden/', $css), 'An open reading pane must keep its own scroller.');
-        // The pane itself takes the shell's height, which bounds its scroller;
-        // nothing inside it may be pinned to that height.
-        self::assertStringContainsString('.inbox-reading.is-open { height: 100%; }', $css);
+        self::assertMatchesRegularExpression('/\n\.inbox-reading \{[^}]*overflow-y: auto;/', $css);
+        self::assertSame(0, preg_match('/\.inbox-reading\.is-open[^{)]*\{[^}]*overflow\s*:\s*hidden/', $css), 'An open reading pane must keep its own scroller.');
+        // The pane stands beside the list and its line in a grid as tall as the
+        // screen under the header, which bounds its scroller (ADR 0078); nothing
+        // inside it may be pinned to that height.
+        self::assertMatchesRegularExpression('/body\.is-reading-open\[data-route="inbox"\] \.main \{[^}]*grid-template-columns: var\(--list-w\) minmax\(0, 1fr\); \}/', $css);
+        self::assertStringContainsString('body.is-reading-open .inbox-reading { display: block; grid-area: 1 / 2 / -1 / 3;', $css);
         self::assertSame(0, preg_match('/\.inbox-reading\.is-open\s+[^\s{][^{]*\{[^}]*height\s*:\s*100%/', $css), 'Nothing inside an open reading pane may be pinned to the pane height.');
-        self::assertStringContainsString('body.is-reading-open .inbox-shell { grid-template-columns: minmax(360px, var(--list-w)) minmax(0, 1fr); }', $css);
         self::assertStringContainsString(':is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded)', $css);
 
         // The positional rule lives in the generated bridge, which must stay a
@@ -192,7 +196,8 @@ final class AppInboxRemediationTest extends TestCase
         $after = (string) preg_replace('#/\*.*?\*/#s', '', substr($raw, $end));
         self::assertStringContainsString('.inbox-scope-menu-panel a > span:not(.inbox-choice-state) { color: inherit; font: inherit; }', $after);
         self::assertStringContainsString('.inbox-scope-menu-panel a > span.inbox-choice-state { color: var(--text-muted); font-family: var(--font-meta); font-size: var(--text-chip); }', $after);
-        self::assertStringContainsString('.thread-row-inbox .thread-row-chips .chip-reason:not(.is-direct) {', $after);
+        // Only a direct call is printed in the accent (ADR 0078).
+        self::assertStringContainsString('.main .thread-row-inbox .chip-reason.is-direct { color: var(--accent);', $css);
     }
 
     /**

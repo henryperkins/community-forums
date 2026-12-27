@@ -83,7 +83,7 @@ final class BrandPaletteTest extends TestCase
 
         $complete = ['tokens' => [
             '--surface' => '#101010', '--surface-2' => '#202020', '--surface-3' => '#303030',
-            '--surface-raised' => '#404040', '--surface-soft' => '#505050', '--surface-sunken' => '#606060',
+            '--surface-page' => '#080808', '--surface-raised' => '#404040', '--surface-soft' => '#505050', '--surface-sunken' => '#606060',
             '--text' => '#ffffff', '--text-muted' => '#dddddd',
             '--text-strong' => '#ffffff', '--text-body' => '#eeeeee', '--text-faint' => '#cccccc',
         ]];
@@ -100,13 +100,22 @@ final class BrandPaletteTest extends TestCase
         self::assertStringNotContainsString(':root{--surface-soft', $css);
     }
 
+    public function test_a_page_to_write_on_takes_its_ground_from_the_package(): void
+    {
+        // The words are the package's --text, so the forum's own page colour must not stand behind them.
+        $css = BrandPalette::writerFallbackCss(['tokens' => ['--surface' => '#101010', '--text' => '#ffffff']]);
+        self::assertMatchesRegularExpression('/^\.writing-form\{[^}]*--surface-page:var\(--surface\);/m', $css);
+        $css = BrandPalette::writerFallbackCss(['tokens' => ['--surface' => '#101010', '--surface-page' => '#080808', '--text' => '#ffffff']]);
+        self::assertStringNotContainsString('--surface-page', $css);
+    }
+
     public function test_writer_fallback_restores_an_alias_the_package_supplies_only_in_dark_mode(): void
     {
         // The light rule matches in every mode, so in dark mode it would hide the
         // package's own dark --text-body. The dark rules hand it back by inheritance.
         $partial = ['tokens' => [
             '--surface' => '#101010', '--surface-2' => '#202020', '--surface-3' => '#303030',
-            '--surface-raised' => '#404040', '--surface-sunken' => '#606060',
+            '--surface-page' => '#080808', '--surface-raised' => '#404040', '--surface-sunken' => '#606060',
             '--text' => '#ffffff', '--text-muted' => '#dddddd',
             '--text-strong' => '#ffffff', '--text-faint' => '#cccccc',
         ], 'dark_tokens' => ['--text-body' => '#ffffff']];

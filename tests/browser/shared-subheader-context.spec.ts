@@ -57,18 +57,22 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(row).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
+  const messages = new URL(page.url()).pathname === '/messages', wide = page.viewportSize()!.width > 860;
   // A phone's header already names the page's section, so there that heading is
-  // only read out. New stands in the header at every width (ADR 0077).
+  // only read out. So are the Inbox's, whose view stands for its name, and the
+  // one of Messages, whose list is one of two panes. New stands in the header at
+  // every width (ADRs 0077, 0078).
   const named = await row.locator('h1').evaluate(heading => {
     for (let part: Element | null = heading; part; part = part.parentElement) if (getComputedStyle(part).clipPath !== 'none') return false;
     return true;
   });
-  if (page.viewportSize()!.width > 860) expect(named).toBe(true);
+  if (wide) expect(named).toBe(!inbox && !messages);
   await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
   await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
   const selectors = [
     ...(named ? ['h1'] : []),
     ...(inbox ? [...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary'] : []),
+    ...(messages && wide ? ['.dm-listpane-filters', '.dm-search-menu > summary', '[data-new-message]'] : []),
   ];
   for (const selector of selectors) {
     await expect(row.locator(selector), selector).toHaveCount(1);
@@ -105,8 +109,7 @@ async function expectSharedRow(page: Page, inbox = false) {
     await expect(page.locator('[data-inbox] h1, [data-inbox] .inbox-list-head, [data-inbox] [data-inbox-scope-menu], [data-inbox] .inbox-sort-menu, [data-inbox] .inbox-actions')).toHaveCount(0);
     await expect(row.locator('[data-inbox-current-count]:visible')).toHaveCount(1);
     await expect(row.locator('[data-inbox-current-count]:visible')).toBeVisible();
-    await expect(row.locator('[data-inbox-count-label]:visible')).toHaveText(/^(topic|topics)$/);
-    await expect(scopeMenu(page).locator(':scope > summary')).toHaveAccessibleName(/Show:/);
+    await expect(scopeMenu(page).locator(':scope > summary')).toHaveAccessibleName(/^Show: .+, \d+ topics?\b/);
     await expect(sortMenu(page).locator(':scope > summary')).toHaveAccessibleName(/Sort:/);
   }
 }
@@ -195,11 +198,8 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/search?q=keyboard&scope=everything&order=relevance');
       await expectSharedRow(page);
       for (const [name, parameter, value] of [['Replies', 'scope', 'replies'], ['Newest', 'order', 'newest']] as const) {
-        // A phone prints the choices under the search box, as buttons of its form (ADR 0077).
-        const phone = page.viewportSize()!.width <= 860;
-        const choice = phone
-          ? page.locator('.search-tools').getByRole('button', { name, exact: true, includeHidden: true })
-          : page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
+        // The choices are buttons of the search's own form (ADRs 0077, 0078).
+        const choice = page.locator('[data-subheader] .search-tools').getByRole('button', { name, exact: true, includeHidden: true });
         const menu = choice.locator('xpath=ancestor::details[1]');
         await expect(menu).toHaveCount(1);
         await menu.locator(':scope > summary').click();
@@ -229,15 +229,11 @@ for (const javaScriptEnabled of [true, false]) {
       ] as const) {
         await page.goto(route);
         await expectSharedRow(page);
-        // A phone prints Following and Latest beside each other (ADR 0077).
-        const pair = page.locator('[data-subheader] .phone-pair:visible');
-        const inMenu = await pair.count() === 0;
-        const link = (inMenu ? page.locator('[data-subheader] .page-toolbar-controls') : pair).getByRole('link', { name, exact: true, includeHidden: true });
-        if (inMenu) {
-          const menu = link.locator('xpath=ancestor::details[1]');
-          await expect(menu).toHaveCount(1);
-          await menu.locator(':scope > summary').click();
-        }
+        // Following and Latest stand beside each other, the periods in a menu (ADRs 0077, 0078).
+        const link = page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
+        const menu = link.locator('xpath=ancestor::details[1]');
+        await expect(menu).toHaveCount(parameter === 'window' ? 1 : 0);
+        if (parameter === 'window') { await menu.locator(':scope > summary').click(); }
         await expect(link).toBeVisible();
         await link.click();
         await expect.poll(() => new URL(page.url()).searchParams.get(parameter)).toBe(value);

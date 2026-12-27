@@ -1,63 +1,18 @@
 
 /* Subject navigation sits in the main pane when the permanent rail is unavailable.
-   What a phone's lists look like is in resources/forum/phone.css (ADR 0077). */
-.subject-entry, .subject-shortcuts { display: none; }
+   What the lists look like is in resources/forum/layout.css (ADRs 0077, 0078). */
+.subject-entry { display: none; }
 #first-primary-tag { scroll-margin-block-start: calc(var(--topbar-pinned-h) + 3em); }
-.subject-title .primary-tag-dot { display: inline-block; margin-inline-end: var(--space-2); vertical-align: .08em; }
-.discussion-columns { display: none; }
-.discussion-row { gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-1); }
-[data-density="compact"] .discussion-row { padding-block: var(--space-2); }
-.discussion-subject { min-inline-size: 0; overflow-wrap: anywhere; }
-.discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
-/* "Mark unread from here" answers in the row it returns to (thread-view audit U9). */
-.discussion-subject > [data-thread-feedback] { margin: var(--space-2) 0 0; }
-/* The board, the subjects, then the author, whatever order the row is written in. */
-.discussion-meta a { min-inline-size: 0; }
-.discussion-author { order: 1; }
-/* The board link holds the private-board lock, and a target size needs a box. */
-.discussion-tag, .discussion-board, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
-.discussion-lens { display: inline-flex; flex-wrap: wrap; }
-/* A signed-in reader's rows keep a 20px gutter, read or unread, so every title
-   starts on one edge. The dot sits in the gutter, out of the text flow, centred
-   on the title's first line: at the title's font size its own 1lh is the
-   title's line height. It replaces the shared dot's trailing margin. */
-.discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-1) + 20px); }
-.discussion-row.has-unread-gutter .discussion-headline { position: relative; }
-.discussion-headline > .unread-dot {
-    position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
-    margin: 0; font-size: var(--text-thread);
-}
-/* The pin and the lock ride after the title's last word (ADR 0072). Pretty
-   wrapping carries a word down with them, as on the board and Inbox title
-   lines, so they never take a line of their own. */
-.discussion-headline { text-wrap: pretty; }
-.discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }
+.discussion-lens { display: inline-flex; }
 .discussion-empty-recovery { display: grid; gap: var(--space-3); }
 .discussion-empty-recovery ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
 .discussion-empty-recovery li a, .discussion-empty-search { display: inline-flex; align-items: center; gap: var(--space-2); }
 .discussion-empty-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.subject-pill { min-inline-size: 0; max-inline-size: 100%; }
-.subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
-.discussion-replies, .discussion-activity { align-self: center; }
 
-@media (min-width: 861px) {
-    .discussion-row, .discussion-columns {
-        display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 6rem; align-items: center; column-gap: var(--space-3); padding-inline: var(--space-3);
-    }
-    .discussion-columns { padding-block: var(--space-2); }
-    .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
-    /* The Replies column's heading names its number, so the mark is a phone's. */
-    .discussion-replies .row-count > .icon { display: none; }
-    .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-3) + 20px); }
-    .discussion-unread-jump { display: flex; justify-content: flex-end; }
-    /* The column heading names the date from here, so the row's own label is for screen readers. */
-    .discussion-activity-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 @media (max-width: 860px) {
     .subject-entry {
         display: inline-flex; align-items: center; min-block-size: var(--control-min-size);
         min-inline-size: var(--control-min-size); max-inline-size: 100%; overflow-wrap: anywhere;
     }
-    .discussion-density { display: none; }
     .discussion-empty-recovery a, .discussion-caught-up a { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
 }

@@ -448,7 +448,6 @@ final class ThreadUserRepository
                     au.username AS author_username, au.display_name AS author_display_name,
                     au.role AS author_role, au.avatar_path AS author_avatar_path,
                     COALESCE(op.is_anonymous, 0) AS op_is_anonymous,
-                    op.body AS excerpt_body, op.body_html AS excerpt_html,
                     (SELECT COUNT(*) FROM reactions commend
                        WHERE commend.post_id = op.id
                          AND commend.user_id <> op.user_id) AS commend_count,
@@ -819,7 +818,7 @@ final class ThreadUserRepository
                 $row['for_you_reason_kind'] = 'followed_board';
                 continue;
             }
-            $row['for_you_reason'] = isset($names[$threadId]) ? 'Because you follow ' . $names[$threadId] : '';
+            $row['for_you_reason'] = isset($names[$threadId]) ? 'You follow ' . $names[$threadId] : '';
             $row['for_you_reason_kind'] = isset($names[$threadId]) ? 'followed_tag' : '';
         }
         unset($row);

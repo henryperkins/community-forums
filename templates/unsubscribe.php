@@ -1,7 +1,8 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php $this->layout('layout'); $this->section('variant', 'plain'); $this->section('title', 'Email preferences'); ?>
 <div class="auth-card">
-    <?= $this->partial('partials/page_heading', ['heading' => 'Email preferences']) ?>
+    <?php /* Whoever comes from an email and is not logged in has one card, with its name in it. */ ?>
+    <?php if (($current_user ?? null) === null): ?><h1>Email preferences</h1><?php else: ?><?= $this->partial('partials/page_heading', ['heading' => 'Email preferences']) ?><?php endif; ?>
     <?php if ($done): ?>
         <p>Done — <strong><?= $e($email) ?></strong> will no longer receive notification emails.</p>
         <?php if (!empty($can_resubscribe)): ?>

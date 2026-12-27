@@ -9,7 +9,7 @@
                 <?= $this->partial('partials/icon', ['name' => 'message-square', 'class' => 'dm-empty-mark']) ?>
                 <h2><?= !empty($first_run) ? 'Start a conversation' : 'Choose a conversation' ?></h2>
                 <p><?= !empty($first_run) ? 'Send a private message to another member. Only those named can read your messages.' : 'Open a conversation from the list, or start a new message.' ?></p>
-                <?= $this->partial('partials/dm_empty_actions', ['new_user_throttled' => $new_user_throttled ?? false]) ?>
+                <?= $this->partial('partials/dm_empty_actions', ['new_user_throttled' => $new_user_throttled ?? false, 'quiet' => true]) ?>
             </div>
         </div>
     </section>

@@ -35,7 +35,7 @@ final class AppCommunityProfileTest extends TestCase
         $this->assertStatus(200, $res);
         $this->assertSeeText($res, 'Regular');   // derived title at rep 60
         $this->assertSeeText($res, 'Welcome');   // badge name
-        $this->assertSeeText($res, 'Followers');
+        $this->assertSeeText($res, 'follower</a></dt><dd>1</dd>');
     }
 
     public function test_admin_title_override_wins(): void

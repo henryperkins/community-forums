@@ -45,13 +45,11 @@ final class AppTagFirstJourneyTest extends TestCase
                     $settings->set('features', ['expanded_feeds' => $expanded, 'engagement' => $engagement, 'community' => $community]);
                     $dom = $this->dom($this->get('/tags/follow-help'));
                     self::assertCount((int) $expanded, $dom->query('//form[@action="/tags/follow-help/follow"]'));
-                    // Above the topics on a computer, after them on a phone (ADR 0077).
-                    foreach (['wide-only', 'phone-only'] as $place) {
-                        $help = '//*[@data-tag-follow-help and contains(@class,"' . $place . '")]';
-                        self::assertCount((int) $expanded, $dom->query($help . '[contains(.,"Followed tags")]'));
-                        self::assertCount((int) ($expanded && $engagement), $dom->query($help . '//a[@href="/inbox?scope=for_you"]'));
-                        self::assertCount((int) ($expanded && $community), $dom->query($help . '//a[@href="/feed"]'));
-                    }
+                    // Said once, at the end of the page (ADR 0078).
+                    $help = '//*[@data-tag-follow-help and not(following-sibling::*)]';
+                    self::assertCount((int) $expanded, $dom->query($help . '[contains(.,"Followed tags")]'));
+                    self::assertCount((int) ($expanded && $engagement), $dom->query($help . '//a[@href="/inbox?scope=for_you"]'));
+                    self::assertCount((int) ($expanded && $community), $dom->query($help . '//a[@href="/feed"]'));
                 }
             }
         }
@@ -90,19 +88,18 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertSame('/tags/accessibility', $current->item(0)->getAttribute('href'));
             self::assertStringContainsString('is-active', $current->item(0)->getAttribute('class'));
             self::assertCount(1, $dom->query('//*[@data-subheader]//h1'));
-            self::assertCount(0, $dom->query('//*[@data-subheader]//a[contains(@class,"discussion-create")]'));
-            $pageAction = $dom->query('//*[@data-subheader]/following-sibling::*//a[contains(@class,"discussion-create")]');
-            self::assertCount(1, $pageAction);
+            // New is in the header alone, and brings along the tag and the way back to this list.
+            self::assertCount(0, $dom->query('//main//a[contains(@href,"/compose")]'));
             $topicLink = $dom->query('//*[@data-create-menu]//a[1]');
             self::assertCount(1, $topicLink);
-            self::assertSame($pageAction->item(0)->getAttribute('href'), $topicLink->item(0)->getAttribute('href'));
+            self::assertSame('/compose?tag=accessibility&return=' . rawurlencode($query === [] ? $path : $path . '?tag=accessibility&sort=newest'), $topicLink->item(0)->getAttribute('href'));
         }
         foreach ([[], ['tag' => 'accessibility-reviews']] as $query) {
             $dom = $this->dom($this->get('/discussions', $query));
-            self::assertCount(1, $dom->query($currentRail . '[@data-directory-link="discussions"]'));
-            self::assertCount(1, $dom->query($currentRail));
+            self::assertCount(0, $dom->query($currentRail));
+            self::assertCount(1, $dom->query('//header//a[@data-primary-route="discussions" and @aria-current="page"]'));
         }
-        $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
+        $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'You follow Accessibility');
         $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Following');
         $checked = 'name="tag_ids[]" value="' . $subject . '" checked';
         $this->assertSeeText($this->get('/compose', ['tag' => 'accessibility']), $checked);
@@ -248,9 +245,9 @@ final class AppTagFirstJourneyTest extends TestCase
         }
         $repo->setForThread($id, array_values($tags), (int) $owner['id']);
         $inbox = fn () => $this->get('/inbox', ['scope' => 'for_you', 'order' => 'newest']);
-        $this->assertSeeText($inbox(), 'Because you follow Accessibility');
+        $this->assertSeeText($inbox(), 'You follow Accessibility');
         $repo->update($tags['accessibility'], 'accessibility', 'Accessibility', null, true, 'hidden');
-        $this->assertSeeText($inbox(), 'Because you follow Keyboard');
+        $this->assertSeeText($inbox(), 'You follow Keyboard');
         $repo->update($tags['keyboard'], 'keyboard', 'Keyboard', null, false);
         $this->assertDontSeeText($inbox(), 'Unique tagged discussion');
         $repo->update($tags['keyboard'], 'keyboard', 'Keyboard', null, true);
@@ -265,22 +262,20 @@ final class AppTagFirstJourneyTest extends TestCase
         $this->assertDontSeeText($this->get('/sitemap.xml'), '/tags</loc>');
     }
 
-    public function test_member_create_button_is_marked_for_the_phone_context_row(): void
+    public function test_only_a_visitors_list_offers_new_topic_on_its_own_line(): void
     {
-        $owner = $this->makeAdmin();
-        (new TagRepository($this->db))->create('marker', 'Marker', null, (int) $owner['id']);
-        $guest = $this->dom($this->get('/discussions'));
-        self::assertCount(1, $guest->query('//a[contains(@class,"discussion-create")]'));
-        self::assertCount(0, $guest->query('//*[@data-member-create] | //header[@data-create-only]'));
+        (new TagRepository($this->db))->create('marker', 'Marker', null, (int) $this->makeAdmin()['id']);
+        $create = '//div[@class="discussion-controls"]/a[@class="discussion-create"]';
+        foreach (['/discussions', '/tags/marker'] as $path) {
+            $dom = $this->dom($this->get($path));
+            self::assertSame('New topic', trim($dom->evaluate("string($create)")), $path);
+            self::assertCount(0, $dom->query('//*[@data-create-menu or @data-create-trigger]'), 'a visitor\'s header has none');
+        }
         $this->actingAs($this->makeUser());
-        $list = $this->dom($this->get('/discussions'));
-        self::assertCount(1, $list->query('//header[@data-create-only]/a[contains(@class,"discussion-create") and @data-member-create]'));
-        self::assertCount(1, $list->query('//header[@data-create-only]/*'));
-        $tagPage = $this->dom($this->get('/tags/marker'));
-        self::assertCount(1, $tagPage->query('//a[contains(@class,"discussion-create") and @data-member-create]'));
-        self::assertCount(0, $tagPage->query('//header[@data-create-only]'), 'the follow help keeps the header');
-        (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
-        $bare = $this->dom($this->get('/tags/marker'));
-        self::assertCount(1, $bare->query('//header[contains(@class,"board-header") and @data-create-only]/*'));
+        foreach (['/discussions', '/tags/marker'] as $path) {
+            $dom = $this->dom($this->get($path));
+            self::assertCount(0, $dom->query($create), $path);
+            self::assertCount(1, $dom->query('//header//*[@data-create-menu]'), $path);
+        }
     }
 }

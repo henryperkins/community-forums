@@ -269,7 +269,7 @@ final class AppTagTaxonomyTest extends TestCase
         $pDisabled = $repo->create('retired-primary', 'Retired Primary', null, (int) $admin['id'], 'primary', 'amber', 0);
         $repo->update($pDisabled, 'retired-primary', 'Retired Primary', null, false, 'public', 'primary', 'amber', 0);
 
-        // Guest sees enabled public Primary tags immediately below Explore, ordered by position/name/id, linking to /tags/{slug}.
+        // Guest sees enabled public Primary tags first in the side list, ordered by position/name/id, linking to /tags/{slug}.
         $guestDom = $this->dom($this->get('/'));
         $primaryLinks = $guestDom->query('//*[@data-primary-tags]//a');
         self::assertSame(2, $primaryLinks->length);
@@ -278,8 +278,7 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertSame('/tags/keyboards', $primaryLinks->item(1)->getAttribute('href'));
         self::assertSame('blue', $primaryLinks->item(1)->getAttribute('data-tag-tone'));
         self::assertSame(0, $guestDom->query('//*[@data-primary-tags]//a[@data-primary-tag="staff-only" or @data-primary-tag="retired-primary"]')->length);
-        // Primary group appears immediately after data-directory-nav.
-        self::assertSame(1, $guestDom->query('//*[@data-directory-nav]/following-sibling::*[1][@data-primary-tags]')->length);
+        self::assertSame(1, $guestDom->query('//*[@id="sidebar-nav"]/*[@class="nav-drawer-heading"]/following-sibling::*[1][@data-primary-tags]')->length);
 
         // Zero-count public Primary tag shows 0 topics in catalogue.
         $catDom = $this->dom($this->get('/tags'));
@@ -296,18 +295,18 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertSame('/tags/accessibility', $afterFollow->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->item(0)->getAttribute('href'));
         // Helper copy omits "adds it to Followed tags in your navigation" for Primary tags.
         $help = $afterFollow->query('//*[@data-tag-follow-help]');
-        self::assertSame(2, $help->length, 'above the topics on a computer, after them on a phone');
-        foreach ($help as $place) { self::assertStringNotContainsString('Followed tags', $place->textContent); }
+        self::assertSame(1, $help->length, 'said once, after the topics');
+        self::assertStringNotContainsString('Followed tags', $help->item(0)->textContent);
 
         // Single-tag Discussions view marks the same Primary rail link current (exactly one).
         $singleDisc = $this->dom($this->get('/discussions', ['tag' => 'accessibility']));
         self::assertSame(1, $singleDisc->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length);
         self::assertSame('/tags/accessibility', $singleDisc->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->item(0)->getAttribute('href'));
 
-        // Multi-tag intersection marks Discussions current (exactly one).
+        // A multi-tag intersection is no single subject: only the header's Discussions is current.
         $multiDisc = $this->dom($this->get('/discussions', ['tags' => 'accessibility,keyboards']));
-        self::assertSame(1, $multiDisc->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length);
-        self::assertSame('discussions', $multiDisc->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->item(0)->getAttribute('data-directory-link'));
+        self::assertSame(0, $multiDisc->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->length);
+        self::assertSame(1, $multiDisc->query('//header//a[@data-primary-route="discussions" and @aria-current="page"]')->length);
 
         // Following a Secondary tag brings back Followed tags without duplicating the followed Primary tag.
         $this->assertRedirect($this->post('/tags/secondary-only/follow'));
@@ -432,7 +431,7 @@ final class AppTagTaxonomyTest extends TestCase
 
         $topicDom = $this->dom($this->get('/t/' . $pubThread['thread_id'] . '-' . $pubThread['slug']));
         $headerTags = [];
-        foreach ($topicDom->query('//*[contains(@class,"thread-study-tags")]//a') as $node) {
+        foreach ($topicDom->query('//header//*[contains(@class,"thread-study-tags")]//a') as $node) {
             $headerTags[] = [trim($node->textContent), $node->getAttribute('data-tag-kind'), $node->getAttribute('data-tag-tone')];
         }
         self::assertSame([

@@ -3,7 +3,7 @@
 /**
  * One axis of the Boards view as a run of native choices. A member's choice is
  * saved through the preference form, a visitor's is a link for this visit.
- * Boards prints each axis twice: in the computer's bar and in the phone's sheet.
+ * Boards prints each axis twice: in a computer's menu and in the phone's sheet.
  *
  *   axis      string                     'sort' or 'peek'
  *   options   array<int|string, string>  value => label

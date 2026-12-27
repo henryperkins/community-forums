@@ -44,9 +44,9 @@ $outputs = [
     // the historical application layer while package and operator styles
     // retain the final position in the document's stylesheet order.
     'forum-theme.css' => $banner . $tokens . "\n" . $section('theme.css') . "\n" . $section('discovery.css') . "\n" . $section('writing.css')
-        // The phone layout replaces the desktop presentation at 860px and
-        // narrower, so it follows everything it replaces (ADR 0077).
-        . "\n" . $section('phone.css'),
+        // The layout replaces older rules at every width, so it follows
+        // everything it replaces (ADRs 0077, 0078).
+        . "\n" . $section('layout.css'),
 ];
 
 $stale = [];

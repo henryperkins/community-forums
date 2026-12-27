@@ -103,7 +103,7 @@ test('a returning member can still log in from the topic and return there', asyn
 test.describe('native panes', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('Board rail stays on Account settings after a rejected profile save', async ({ page }, info) => {
+  test('Board rail stays on the profile settings after a rejected save', async ({ page }, info) => {
     await login(page, 'carol');
     await visit(page, '/settings/account');
     await page.getByLabel('Website', { exact: true }).fill('ftp://example.test');
@@ -118,7 +118,7 @@ test.describe('native panes', () => {
     const open = await rail.getAttribute('aria-pressed');
     await rail.click();
     await expect(page).toHaveURL('/settings/account');
-    await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
     await expect(rail).toHaveAttribute('aria-pressed', open === 'true' ? 'false' : 'true');
     await page.screenshot({ path: info.outputPath('account-settings-after-rail-toggle.png') });
   });
@@ -181,7 +181,7 @@ test('the inline preview explains itself when ready and the enhanced rail preser
   await expect(page.getByRole('link', { name: shortcutsTitle, exact: true })).toBeVisible();
 
   await visit(page, '/inbox?scope=mine');
-  const prompt = page.getByText('Choose a topic to read it here. Your place in the list is kept.');
+  const prompt = page.getByText('It opens here, and your place in the list is kept.');
   await expect(prompt).toBeVisible();
   const topic = page.locator('[data-inbox-preview-url]').first();
   await expect(topic).toHaveAttribute('href', /^\/t\/\d+-/);
@@ -325,8 +325,9 @@ test('desktop pane shortcuts keep focus visible and preserve focus outside the p
   await expect(rail).toHaveAttribute('aria-pressed', 'false');
   await expectVisibleFocus(rail);
   await page.screenshot({ path: info.outputPath('focus-after-rail-close.png') });
+  // The switch stands first in the header, over the list it closes (ADR 0078).
   await page.keyboard.press('Tab');
-  await expectVisibleFocus(reading);
+  await expectVisibleFocus(page.locator('.forum-bar-brand'));
 
   const search = page.getByRole('link', { name: 'Search forums', exact: true });
   await search.focus();
@@ -369,16 +370,18 @@ test('directory and feed tabs identify the actual destination', async ({ page },
   await visit(page, '/');
   const rail = page.getByRole('button', { name: 'Board rail', exact: true });
   if (await rail.getAttribute('aria-pressed') === 'false') await rail.click();
-  for (const [pane, title] of [['boards', 'Boards'], ['tags', 'Tags'], ['connections', 'Connections']]) {
-    await page.locator(`[data-directory-link="${pane}"]`).click();
-    await expect(page).toHaveURL('/?pane=' + pane);
+  // The header leads to Boards, the side list to the other two (ADR 0078).
+  for (const [link, url, title] of [
+    ['[data-primary-route="boards"]', '/?pane=boards', 'Boards'], ['[data-menu-link="tags"]', '/tags', 'Tags'], ['[data-menu-link="connections"]', '/?pane=connections', 'Connections'],
+  ]) {
+    await page.locator(link).click();
+    await expect(page).toHaveURL(url);
     await expect(page).toHaveTitle(title + ' · RetroBoards');
   }
   await page.locator('details.identity-menu > summary').click();
   await page.locator('details.identity-menu').getByRole('link', { name: 'Following feed', exact: true }).click();
   await expect(page).toHaveTitle('Following · RetroBoards');
-  await page.locator('.feed-view-menu > summary').click();
-  await page.getByRole('link', { name: 'Latest', exact: true }).click();
+  await page.locator('[data-subheader]').getByRole('link', { name: 'Latest', exact: true }).click();
   await expect(page).toHaveURL('/feed?view=latest');
   await expect(page.getByRole('heading', { name: 'Latest', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Latest · RetroBoards');

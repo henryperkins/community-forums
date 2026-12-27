@@ -22,13 +22,13 @@ final class BrandStyle
     public const PRESETS = [
         'classic' => [
             'label' => 'Forum',
-            'summary' => 'Neutral surfaces, a contrasting sidebar, system sans-serif text and standard corners.',
-            'rail' => 'sunken', 'type' => 'imladris', 'corners' => 'imladris',
+            'summary' => 'Neutral surfaces, a sidebar flush with the page, system sans-serif text and standard corners.',
+            'rail' => 'flush', 'type' => 'imladris', 'corners' => 'imladris',
         ],
         'retro' => [
             'label' => 'Retro',
             'summary' => 'Warm surfaces with the standard sidebar, system sans-serif text and corners.',
-            'rail' => 'sunken', 'type' => 'imladris', 'corners' => 'imladris',
+            'rail' => 'flush', 'type' => 'imladris', 'corners' => 'imladris',
         ],
         'ledger' => [
             'label' => 'Ledger',
@@ -121,7 +121,7 @@ final class BrandStyle
      */
     public static function attributes(array $style, bool $packageServed = false): array
     {
-        $defaults = ['rail' => 'sunken', 'type' => 'imladris', 'corners' => 'imladris'];
+        $defaults = ['rail' => 'flush', 'type' => 'imladris', 'corners' => 'imladris'];
         $names = ['rail' => 'data-rail', 'type' => 'data-type-pairing', 'corners' => 'data-corners'];
         $attributes = [];
         foreach ($names as $axis => $name) {

@@ -138,8 +138,8 @@ test.describe('Status history', () => {
     const history = page.locator('.thread-head .thread-status-history');
     await history.locator('summary').click();
     await expectWords(await history.locator('li').allInnerTexts());
-    // On a phone the head lays out the history's own parts, so the picture is of the head.
-    await (isPhone(info) ? page.locator('.thread-study-head') : history).screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
+    // The head lays out the history's own parts, so the picture is of the head (ADRs 0077, 0078).
+    await page.locator('.thread-study-head').screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
   });
 
   test('a member reads the same words in Topic tools', async ({ page }, info) => {
@@ -287,9 +287,8 @@ test('a long board name leaves New topic in reach on a phone, and nothing is pin
   await page.screenshot({ path: shot('board-long-name-320-rest') });
   // At the end of the list only the four sections stay: no bar of the board's covers its last lines.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('.board-identity-sticky')).toBeHidden();
   await expect(page.locator('.board-topics-heading')).toHaveCSS('position', 'static');
-  await expectExposed(page.locator('.pagination-board .pagination-count'));
+  await expectExposed(page.locator('.thread-row-board .thread-title').last());
   await expectExposed(page.locator('.forum-bar [data-primary-route="messages"]'));
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: shot('board-long-name-320-scrolled') });
@@ -389,8 +388,8 @@ test('the signed-in desktop bar keeps its standard single row', async ({ page },
     await page.goto('/discussions');
     const m = await bar(page);
     expect(m.stacked, `${width}: one row`).toBe(false);
-    expect(m.height, `${width}: 72 px`).toBe(72);
-    expect(m.token).toBe(72);
+    expect(m.height, `${width}: 56 px`).toBe(56);
+    expect(m.token).toBe(56);
     expect(m.inlineToken, `${width}: the stylesheet's height stands`).toBe('');
     expect(m.routesAfterLockup).toBe(true);
     expect(m.overflow).toBeLessThanOrEqual(0);
@@ -419,23 +418,23 @@ test('under enlarged text the signed-in desktop bar stays inside the window', as
         expect(m.routesAfterLockup, `${where}: routes beside the lockup`).toBe(true);
         expect(m.token, `${where}: offsets cover the bar`).toBeGreaterThanOrEqual(Math.ceil(m.height));
       }
-      if (width === 1440 && size === '200%') {
-        expect(m.stacked, 'at 200% text a 1440 px window stacks the bar').toBe(true);
-        await page.screenshot({ path: shot('top-bar-1440-200-percent'), clip: { x: 0, y: 0, width, height: 320 } });
+      if (width === 1024 && size === '200%') {
+        expect(m.stacked, 'at 200% text a 1024 px window stacks the bar').toBe(true);
+        await page.screenshot({ path: shot('top-bar-1024-200-percent'), clip: { x: 0, y: 0, width, height: 320 } });
       }
       if (width === 861 && size === 'large') await page.screenshot({ path: shot('top-bar-861-large'), clip: { x: 0, y: 0, width, height: 240 } });
     }
   }
 });
 
-test('a stacked desktop bar keeps long names and search on the first row', async ({ page }, info) => {
-  test.skip(isPhone(info), 'Desktop displays the name from 1280 px.');
+test('a stacked desktop bar keeps a long forum name and search on the first row', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The stacked bar is the desktop one.');
   await signIn(page, 'admin@retro.test');
   await page.goto('/inbox');
   await setText(page, '200%');
-  for (const name of ['Alexandra Montgomery-Kensington Smith', 'W'.repeat(64)]) {
-    await page.locator('.forum-bar-username').evaluate((el, text) => { el.textContent = text; }, name);
-    for (const width of [1280, 1360, 1440]) {
+  for (const name of ['The Montgomery and Kensington Community', 'W'.repeat(64)]) {
+    await page.locator('.forum-bar-wordmark').evaluate((el, text) => { el.textContent = text; }, name);
+    for (const width of [861, 1024, 1100]) {
       await page.setViewportSize({ width, height: 720 });
       await expect.poll(async () => (await bar(page)).stacked).toBe(true);
       const m = await bar(page);
@@ -452,7 +451,7 @@ test('a stacked desktop bar keeps long names and search on the first row', async
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.right).toBeLessThanOrEqual(m.viewport);
       }
-      if (width === 1280 && name.startsWith('Alexandra')) await page.locator('.forum-bar').screenshot({ path: shot('top-bar-1280-long-name') });
+      if (width === 1100 && name.startsWith('The ')) await page.locator('.forum-bar').screenshot({ path: shot('top-bar-1100-long-name') });
     }
   }
 });
@@ -460,7 +459,7 @@ test('a stacked desktop bar keeps long names and search on the first row', async
 test('a stacked desktop bar reads row by row and returns to one row', async ({ page }, info) => {
   test.skip(isPhone(info), 'The stacked bar is the desktop one.');
   await signIn(page, 'admin@retro.test');
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto('/discussions');
   await setText(page, '200%');
   await expect.poll(async () => (await bar(page)).stacked).toBe(true);
@@ -488,11 +487,11 @@ test('a stacked desktop bar reads row by row and returns to one row', async ({ p
   await expect.poll(async () => (await bar(page)).stacked).toBe(false);
   await expect(page.locator('.forum-bar-surface', { hasText: 'Inbox' })).toBeFocused();
   expect((await bar(page)).routesAfterLockup).toBe(true);
-  // Standard text again: the 72 px row and the stylesheet's height.
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Standard text again: the 56 px row and the stylesheet's height.
+  await page.setViewportSize({ width: 1100, height: 900 });
   await setText(page, 'standard');
   await expect.poll(async () => (await bar(page)).stacked).toBe(false);
-  await expect.poll(async () => (await bar(page)).height).toBe(72);
+  await expect.poll(async () => (await bar(page)).height).toBe(56);
   await expect.poll(async () => (await bar(page)).inlineToken).toBe('');
 });
 
@@ -505,7 +504,7 @@ test('without JavaScript the desktop bar keeps its single row', async ({ browser
     await page.goto('/discussions');
     const m = await bar(page);
     expect(m.stacked).toBe(false);
-    expect(m.height).toBe(72);
+    expect(m.height).toBe(56);
     expect(m.routesAfterLockup).toBe(true);
   } finally {
     await context.close();

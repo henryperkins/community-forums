@@ -503,7 +503,7 @@ test.describe('account settings repairs without JavaScript', () => {
     await page.goto('/compose');
     await expect(page.locator('#sidebar-nav')).not.toContainText('Reference reading');
     await expect(page.locator('[data-compose-board-picker="settings-repair-board"]')).toHaveCount(1);
-    await expect(page.locator('#sidebar-nav .board-rail-foot')).toBeVisible();
+    await expect(page.locator('#sidebar-nav [data-presence]')).toBeVisible();
     await page.goto('/settings/boards');
     await page.locator(`.org-manage:has(form[action="/settings/board-folders/${id}/rename"]) > summary`).click();
     await page.locator(`form[action="/settings/board-folders/${id}/boards/${data.board_id}/remove"] button`).click();

@@ -39,6 +39,45 @@ export async function signInAs(page: Page, email: string) {
   sessions.set(email, await page.context().cookies());
 }
 
+/** Keep the scripts fetched at sign-in out of the context that will hold them
+ * back. WebKit can reuse the cached bundle without reaching the route handler. */
+export async function signInBeforeScripts(page: Page, email: string, baseURL?: string) {
+  if (!sessions.has(email)) {
+    const login = await page.context().browser()!.newPage({ baseURL });
+    try { await signInAs(login, email); } finally { await login.close(); }
+  }
+  await signInAs(page, email);
+}
+
+/**
+ * Removes the account and device copies of drafts in these composer contexts.
+ * A layout check then starts with an empty composer even when an earlier check
+ * left its discard pending for Undo.
+ */
+export async function forgetDrafts(page: Page, contexts: string[]): Promise<void> {
+  await page.goto('/drafts');
+  const token = await page.locator('[name="_token"]').first().inputValue();
+  for (const context of contexts) {
+    const key = encodeURIComponent(context).replace(/%/g, '~');
+    const discarded = await page.request.post(`/api/drafts/${key}/discard`, { form: { _token: token } });
+    expect(discarded.ok(), `discard ${context}`).toBe(true);
+  }
+  await page.evaluate(() => {
+    for (const storage of [localStorage, sessionStorage]) {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith('rb-draft')) { storage.removeItem(key); }
+      }
+    }
+  });
+}
+
+/**
+ * A member's page asks who is online as soon as it is open, and the forum answers
+ * one address 120 times in five minutes. A file that opens many pages doesn't ask:
+ * Members online shares that limit, and would refuse the file that comes after.
+ */
+export const quietPresence = (page: Page) => page.route('**/presence?format=json', (route) => route.abort());
+
 export async function scrollTo(page: Page, y: number) {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
@@ -55,7 +94,12 @@ export async function tapAt(page: Page, selector: string) {
   await page.touchscreen.tap(at.x, at.y);
 }
 
+/** The laid-out page excludes the classic scrollbar gutter. Overlay scrollbars take no room. */
+export const layoutWidth = (page: Page) => page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+
 export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** A conversation scrolls by itself, so what is too wide for it doesn't widen the page. Empty when all of it fits. */
+export const conversationSideways = (page: Page) => page.locator('.dm-scroll').evaluateAll((all) => all.map((el) => el.scrollWidth - el.clientWidth).filter((over) => over > 0));
 
 export type Box = { name: string; left: number; right: number; top: number; bottom: number; width: number; height: number };
 
@@ -172,15 +216,31 @@ export const printedOver = (page: Page, selector: string) => page.locator(select
   return [...over];
 });
 
-/**
- * Opens a list's Subjects menu on a phone. It holds the subjects, the filter and
- * what the list leads to, all of which a computer prints in the page.
- */
+/** Opens a list's Tags menu, which holds the subjects, the filter and what the list leads to. */
 export async function openSubjects(page: Page) {
-  if (page.viewportSize()!.width > 860) { return; }
   const menu = page.locator('details.discussion-control').last();
   if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }
 }
+
+/** The words in `scope` that stand straight on the picture a theme package may lay behind the page. */
+export const overPicture = (page: Page, scope: string): Promise<string[]> => page.evaluate((within) => {
+  document.documentElement.style.setProperty('--surface-texture', 'url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")');
+  const bare = new Set<string>();
+  for (const box of document.querySelectorAll(within)) {
+    const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const text = words.currentNode.textContent!.trim();
+      const holder = words.currentNode.parentElement!;
+      if (!text || !holder.checkVisibility()) { continue; }
+      for (let at: Element | null = holder; at; at = at.parentElement) {
+        const ground = getComputedStyle(at);
+        if (ground.backgroundImage.includes('url(')) { bare.add(text.slice(0, 40)); break; }
+        if (ground.backgroundColor.startsWith('rgb(')) { break; }
+      }
+    }
+  }
+  return [...bare];
+}, scope);
 
 /** What stays on screen while the page scrolls, besides the header. */
 export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
@@ -194,31 +254,49 @@ export const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i 
   .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
   .map((b) => `${a.name} and ${b.name}`));
 
-export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string };
+export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string; end: number };
+
+/** A part stands on this line, or on the line of another part. */
+export const level = (part: Rect, line: Rect | number, what: string, by = 2) => expect(Math.abs(middle(part) - (typeof line === 'number' ? line : middle(line))), what).toBeLessThanOrEqual(by);
+
+/** Each part ends before the next one starts. */
+export const inOrder = (parts: Part[], where: string) => parts.forEach((part, i) => {
+  if (i > 0) { expect(parts[i - 1]!.right, `${where}: ${part.text} comes after ${parts[i - 1]!.text}`).toBeLessThanOrEqual(part.left + .5); }
+});
+
+/** What a style of this part comes to. */
+export const style = (part: Locator, of: string) => part.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), of);
 
 /** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
-export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
-  const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
-  const read = (el: Element) => {
-    const { left, right, top, bottom, width, height } = el.getBoundingClientRect(), style = getComputedStyle(el);
-    const words: string[] = [], lines = new Set<number>();
-    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
-      const node = walk.currentNode, range = document.createRange();
-      if (!seen(node.parentElement!)) { continue; }
-      range.selectNodeContents(node);
-      words.push(node.textContent!);
-      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
-    }
-    return {
-      left, right, top, bottom, width, height, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
-      lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
+export const rowsOf = async <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => {
+  // A color on its way to another is neither.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((one) => one instanceof CSSTransition).map((one) => one.finished)));
+  return await page.locator(row).evaluateAll((items, all) => {
+    const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
+    const read = (el: Element) => {
+      const style = getComputedStyle(el), words: string[] = [], drawn: DOMRect[] = [];
+      for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+        const node = walk.currentNode, range = document.createRange();
+        if (!seen(node.parentElement!) && getComputedStyle(node.parentElement!).display !== 'contents') { continue; }
+        range.selectNodeContents(node);
+        words.push(node.textContent!);
+        drawn.push(...Array.from(range.getClientRects()).filter((box) => box.width > 1));
+      }
+      // A link in a line of text is measured by the words it draws: its target may reach past them.
+      const own = el.getBoundingClientRect(), inline = style.display === 'inline' && drawn.length > 0;
+      const edge = (side: 'left' | 'right' | 'top' | 'bottom', furthest: (...all: number[]) => number) => inline ? furthest(...drawn.map((box) => box[side])) : own[side];
+      const left = edge('left', Math.min), right = edge('right', Math.max), top = edge('top', Math.min), bottom = edge('bottom', Math.max);
+      return {
+        left, right, top, bottom, width: right - left, height: bottom - top, end: Math.max(left, ...drawn.map((box) => box.right)), color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+        lines: new Set(drawn.map((box) => Math.round(box.bottom))).size, text: words.join('').replace(/\s+/g, ' ').trim(),
+      };
     };
-  };
-  return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
-    const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
-    return [name, el ? read(el) : null];
-  })));
-}, parts) as Promise<Array<Record<Name, Part | null>>>;
+    return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
+      const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
+      return [name, el ? read(el) : null];
+    })));
+  }, parts) as Array<Record<Name, Part | null>>;
+};
 
 /** The words a part draws, without the ones that are only read out. */
 export const drawnWords = (part: Locator) => part.evaluate((el) => {
@@ -271,11 +349,11 @@ export const answers = (control: Locator) => control.first().evaluate((el) => {
 
 /** What an open menu shows but a finger can't press: a control whose middle is off the screen or under something else. */
 export const outOfReach = (panel: Locator) => panel.evaluate((el) => {
-  const room = el.getBoundingClientRect();
+  const scroller = (at: Element): Element => (at === el || /auto|scroll/.test(getComputedStyle(at).overflowY) ? at : scroller(at.parentElement!));
   return Array.from(el.querySelectorAll('a[href], button, input, select, textarea')).filter((control) => {
-    const box = control.getBoundingClientRect(), y = box.top + box.height / 2;
-    // What a long menu still has to scroll to isn't shown yet.
-    return box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
+    const box = control.getBoundingClientRect(), y = box.top + box.height / 2, room = scroller(control.parentElement!).getBoundingClientRect();
+    // What a long menu still has to scroll to, or a closed row in it holds, isn't shown yet.
+    return control.checkVisibility() && box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
   }).map((control) => control.textContent!.trim().replace(/\s+/g, ' ') || control.getAttribute('name')!);
 });
 
@@ -302,7 +380,7 @@ export const writerButtons = (page: Page, form: string) => page.locator(`${form}
 
 /** On a phone what changes a row folds under it; a computer shows it already. */
 export async function unfold(part: Locator): Promise<void> {
-  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "phone-fold")][1]');
+  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "row-fold")][1]');
   const summary = fold.locator(':scope > summary');
   if (await fold.getAttribute('open') === null && await summary.isVisible()) { await summary.click(); }
 }
@@ -312,6 +390,36 @@ export const wordsStart = (page: Page, control: string) => page.locator(control)
   const range = document.createRange();
   range.selectNodeContents(el);
   return range.getBoundingClientRect().left;
+});
+
+/** Where the words a control draws are, without its marks and what is only read out. */
+export const wordsOf = (control: Locator): Promise<Rect> => control.first().evaluate((el) => {
+  const at = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const around = walk.currentNode.parentElement!, box = around.getBoundingClientRect(), range = document.createRange();
+    if (walk.currentNode.textContent!.trim() === '' || (getComputedStyle(around).display !== 'contents' && (box.width <= 1 || box.height <= 1))) { continue; }
+    range.selectNodeContents(walk.currentNode);
+    for (const line of Array.from(range.getClientRects())) {
+      at.left = Math.min(at.left, line.left); at.right = Math.max(at.right, line.right); at.top = Math.min(at.top, line.top); at.bottom = Math.max(at.bottom, line.bottom);
+    }
+  }
+  return { ...at, width: at.right - at.left, height: at.bottom - at.top };
+});
+
+/** How wide the forum's reading measure (65ch) is in a part's own type. Not for an editor: it would see the probe. */
+export const readingMeasure = (part: Locator): Promise<number> => part.first().evaluate((el) => {
+  const probe = el.appendChild(document.createElement('div'));
+  probe.style.inlineSize = '65ch';
+  const wide = probe.getBoundingClientRect().width;
+  probe.remove();
+  return wide;
+});
+
+/** The messages that are wholly between the line above them and the box below. */
+export const wholeMessages = (page: Page) => page.evaluate(() => {
+  const top = document.querySelector('.dm-thread-head')!.getBoundingClientRect().bottom;
+  const bottom = Math.min(document.querySelector('.dm-composer')!.getBoundingClientRect().top, window.innerHeight);
+  return Array.from(document.querySelectorAll('.dm-line .dm-body')).map((el) => el.getBoundingClientRect()).filter((box) => box.top >= top - .5 && box.bottom <= bottom + .5).length;
 });
 
 /** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */
@@ -326,5 +434,33 @@ export async function holdScripts(page: Page, never = false) {
   return release;
 }
 
+/** Where each part of a page stands, by its first class or id. */
+export const standing = (page: Page, parts: string) => page.locator(parts).evaluateAll((all) => all
+  .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+  .map((el) => { const box = el.getBoundingClientRect(); return [el.id || el.className.toString().split(' ')[0], ...[box.left, box.top, box.width].map(Math.round)].join(' '); }));
+
+/** Hold a page's scripts back until it stands still, then let them come: nothing they do may move `parts`. */
+export async function holdsStill(page: Page, route: string, parts: string) {
+  const release = await holdScripts(page);
+  await page.goto(route, { waitUntil: 'commit' });
+  await expect(page.locator(parts).last()).toBeAttached();
+  await expect(page.locator('html')).not.toHaveClass(/has-js/);
+  let before = await standing(page, parts);
+  await expect.poll(async () => { const now = await standing(page, parts); const same = now.join() === before.join(); before = now; return same; }).toBe(true);
+  release();
+  await expect(page.locator('html')).toHaveClass(/has-js/);
+  await page.waitForLoadState('load');
+  expect(before.length, 'there is something to hold still').toBeGreaterThan(3);
+  await expect.poll(() => standing(page, parts)).toEqual(before);
+}
+
 /** Text at twice its size, as a phone's own text setting makes it. */
 export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+
+/** A post permalink redirects to the reader's page of the topic, with the linked post present. */
+export async function expectPostDestination(page: Page, href: string) {
+  expect(href).toMatch(/^\/posts\/\d+$/);
+  const postId = href.slice('/posts/'.length);
+  await expect(page).toHaveURL(new RegExp(`/t/\\d+-[^#]+#p${postId}$`));
+  await expect(page.locator(`article#p${postId}`)).toBeVisible();
+}

@@ -118,6 +118,17 @@ final class InboxView
         ];
     }
 
+    /**
+     * Whether the view's name and count leave the order's full words no room on
+     * a line as wide as the list beside the reading pane. The words are fixed,
+     * so counting their letters is enough; the figure is each order's own.
+     */
+    public static function needsShortOrder(string $scope, string $order, int $total): bool
+    {
+        $room = ['active' => 9, 'newest' => 10, 'commended' => 6][$order] ?? 9;
+        return mb_strlen(self::LABELS[$scope] ?? '') + strlen((string) $total) > $room;
+    }
+
     /** @return list<string> */
     public static function availableScopes(bool $workflowEnabled, bool $mentionsEnabled): array
     {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, conversationSideways, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt, wholeMessages,
   type Fixture, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -14,7 +14,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * the words are for, the words, and one line to write on.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const WHOLE_HEADER = NAME_ROW + SECTIONS_ROW;
 const TOOLS = 44;
@@ -34,13 +34,6 @@ const conversations = (page: Page) => page.locator('.dm-list > li').evaluateAll(
   };
   return { row: part('.dm-row')!, picture: part('.monogram')!, name: part('.dm-other')!, time: part('.dm-time')!, preview: part('.dm-preview')!, dot: part('.dm-unread-dot') };
 })) as Promise<Array<{ row: Part; picture: Part; name: Part; time: Part; preview: Part; dot: Part | null }>>;
-
-/** The messages that are wholly between the line above them and the box below. */
-const wholeMessages = (page: Page) => page.evaluate(() => {
-  const top = document.querySelector('.dm-thread-head')!.getBoundingClientRect().bottom;
-  const bottom = Math.min(document.querySelector('.dm-composer')!.getBoundingClientRect().top, window.innerHeight);
-  return Array.from(document.querySelectorAll('.dm-line .dm-body')).map((el) => el.getBoundingClientRect()).filter((box) => box.top >= top - .5 && box.bottom <= bottom + .5).length;
-});
 
 test.describe('the conversations', () => {
   test.beforeAll(() => { fixture('setup'); });
@@ -212,6 +205,25 @@ test.describe('a conversation', () => {
     await expect.poll(async () => (await header(page)).top).toBe(-NAME_ROW);
     await scrollTo(page, 0);
     expect((await header(page)).top).toBe(0);
+  });
+
+  test('respects a scroll back to the header before the initial composer reveal', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 2000);
+    await page.goto(at.talk);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => window.scrollY)).toBe(NAME_ROW);
+    // Scroll after fonts settle but before the pending frame runs.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.clock.runFor(50);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // An explicit focus still brings the box back onto the screen.
+    await page.locator('.dm-composer :is(textarea, [contenteditable="true"]):visible').first()
+      .evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.clock.runFor(50);
+    expect(await page.locator('.dm-composer').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(664);
   });
 
   test('keeps its place when it opens at a message', async ({ page }) => {
@@ -416,7 +428,7 @@ test.describe('writing a message', () => {
       await page.setViewportSize({ width, height: 664 });
       await page.goto('/messages');
       await tapAt(page, '[data-create-trigger]');
-      await tapAt(page, '[data-new-message]');
+      await tapAt(page, '.create-menu-panel [data-new-message]');
       const where = `${width}px`;
       await expect(page, `${where}: a page of its own`).toHaveURL(/\/messages\/new$/);
       await expect.poll(async () => (await header(page)).top, { message: `${where}: only the sections stay` }).toBe(-NAME_ROW);
@@ -498,7 +510,7 @@ test.describe('writing a message', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/messages');
     await page.locator('[data-create-trigger]').click();
-    await page.locator('[data-new-message]').click();
+    await page.locator('.create-menu-panel [data-new-message]').click();
     await expect(page.locator('.dm-dialog')).toBeVisible();
     await expect(page).toHaveURL(/\/messages$/);
   });
@@ -520,6 +532,7 @@ test.describe('hard cases', () => {
         const where = `${route} at ${width}px with 32px text`;
         expect(await sideways(page), where).toBeLessThanOrEqual(0);
         expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await conversationSideways(page), where).toEqual([]);
       }
     }
   });

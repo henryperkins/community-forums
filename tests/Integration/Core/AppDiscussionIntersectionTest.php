@@ -205,15 +205,16 @@ final class AppDiscussionIntersectionTest extends TestCase
         $origin = '/discussions?tags=alpha,beta&sort=newest&page=2';
         $compose = '/compose?tags=alpha,beta&return=' . rawurlencode($origin);
         self::assertStringEndsWith($origin, $dom->evaluate('string(//link[@rel="canonical"]/@href)'));
-        self::assertSame($compose, $dom->evaluate('string(//a[contains(@class,"discussion-create")]/@href)'));
         self::assertSame($compose, $dom->evaluate('string(//*[@data-create-menu]//a[normalize-space(.)="New topic"]/@href)'));
+        self::assertCount(0, $dom->query('//main//a[normalize-space(.)="New topic"]'));
         self::assertStringEndsWith('?return=' . rawurlencode($origin), $dom->evaluate('string(//a[@class="discussion-title"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=newest&page=1', $dom->evaluate('string(//a[@rel="prev"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=solved', $dom->evaluate('string(//a[.="Solved"]/@href)'));
         self::assertSame('/discussions?tag=beta&sort=newest', $dom->evaluate('string(//a[@aria-label="Remove Alpha filter"]/@href)'));
         self::assertSame('/discussions?tag=alpha&sort=newest', $dom->evaluate('string(//a[@aria-label="Remove Beta filter"]/@href)'));
         self::assertSame('/search?tags=alpha,beta', $dom->evaluate('string(//a[.="Search within Alpha, Beta"]/@href)'));
-        self::assertCount(1, $dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page" and @data-directory-link="discussions"]'));
+        self::assertCount(0, $dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]'));
+        self::assertCount(1, $dom->query('//header//a[@aria-current="page" and @data-primary-route="discussions"]'));
         $expectedCounts = ['winner' => 2] + array_fill_keys(array_slice($manySlugs, 0, 7), 1);
         self::assertSame($expectedCounts, $this->relatedCounts($dom));
         // A related tag adds itself with Add from the set, not a typed plus,
